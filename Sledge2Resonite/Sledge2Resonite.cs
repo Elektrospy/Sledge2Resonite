@@ -21,7 +21,7 @@ namespace Sledge2Resonite
     {
         public override string Name => "Sledge2Resonite";
         public override string Author => "Elektrospy";
-        public override string Version => "0.3.1";
+        public override string Version => "0.3.2";
         public override string Link => "https://github.com/Elektrospy/Sledge2Resonite";
 
         internal static ModConfiguration config;
@@ -29,7 +29,7 @@ namespace Sledge2Resonite
         public override void DefineConfiguration(ModConfigurationDefinitionBuilder builder)
         {
             builder
-                .Version(new Version(0, 3, 1))
+                .Version(new Version(0, 3, 2))
                 .AutoSave(true);
         }
 
@@ -64,7 +64,7 @@ namespace Sledge2Resonite
 
         public override void OnEngineInit()
         {
-            new Harmony("net.Elektrospy.Sledge2Resonite").PatchAll();
+            new Harmony("net.Elektrospy.Sledge2Resonite").PatchAll(typeof(Sledge2Resonite).Assembly);
             config = GetConfiguration();
             Engine.Current.RunPostInit(() => AssetPatch());
         }
