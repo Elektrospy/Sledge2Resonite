@@ -1,0 +1,25 @@
+using Sledge.Formats.Texture.Vtf;
+using Sledge2Resonite.Utilities;
+using System.Collections.Generic;
+
+namespace Sledge2Resonite.Importing;
+
+/// <summary>
+/// Holds the VTF textures loaded during one import run, keyed by file name without extension,
+/// so material parsers can look up the textures a VMT references.
+/// </summary>
+internal static class SledgeAssetCache
+{
+    private static readonly Dictionary<string, VtfFile> Textures = new();
+
+    public static void Clear() => Textures.Clear();
+
+    public static void AddTexture(string name, VtfFile vtf) => Textures[name] = vtf;
+
+    public static bool TryGetTexture(string name, out VtfFile vtf) => Textures.TryGetValue(name, out vtf);
+
+    public static bool TryGetTextureByPath(string texturePath, out VtfFile vtf) =>
+        Textures.TryGetValue(TexturePathResolver.GetTextureName(texturePath), out vtf);
+
+    public static IEnumerable<string> TextureNames => Textures.Keys;
+}

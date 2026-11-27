@@ -76,9 +76,6 @@
       <HintPath>$(AppPath)Renderite.Shared.dll</HintPath>
       <Private>false</Private>
     </Reference>
-    <Content Include="Sledge2Resonite.cs" />
-    <Content Include="Preprocessor/Preprocessor.cs" />
-    <Content Include="Preprocessor/VMTPreprocessor.cs" />
   </ItemGroup>
 
   <ItemGroup>
