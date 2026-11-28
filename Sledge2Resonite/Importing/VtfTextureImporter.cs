@@ -55,55 +55,61 @@ internal static class VtfTextureImporter
         return TextureFactory.CreateBitmap(vtf, role, originalFormat: "VTF");
     }
 
+    /// <summary>
+    /// Lays the frames of the VTF out in a grid (see <see cref="AtlasLayout"/>), or returns the single image
+    /// when the VTF has only one frame. The layout is the one <see cref="VtfFileExtensions.GetAtlasLayout"/> reports.
+    /// </summary>
     internal static Bitmap2D CreateAtlasBitmap(VtfFile vtf, TextureRole role)
     {
-        int mipmapLevels = vtf.GetMipmapLevelCount();
-        int frameCount = vtf.GetFrameCount();
-        ModLog.Debug($"Atlas info: {frameCount} frames, {mipmapLevels} mipmap levels each");
+        List<VtfImage> frames = vtf.GetBaseFrames();
+        AtlasLayout layout = vtf.GetAtlasLayout();
+        ModLog.Debug($"Atlas info: {frames.Count} frames, {vtf.GetMipmapLevelCount()} mipmap levels each");
 
-        // Existing behaviour: textures without a mipmap chain are not atlased.
-        if (frameCount <= 1 || mipmapLevels <= 1)
+        if (!layout.IsAtlas)
         {
             return CreateSingleBitmap(vtf, role);
         }
 
-        VtfImage baseImage = vtf.GetBaseImage();
-        int frameWidth = baseImage.Width;
-        int frameHeight = baseImage.Height;
-        int atlasWidth = frameWidth * frameCount;
+        int frameWidth = frames[0].Width;
+        int frameHeight = frames[0].Height;
+        int atlasWidth = layout.AtlasWidth(frameWidth);
+        int atlasHeight = layout.AtlasHeight(frameHeight);
+        ModLog.Debug($"Atlas layout: {layout.Columns}x{layout.Rows} cells of {frameWidth}x{frameHeight}, {atlasWidth}x{atlasHeight} pixels");
 
-        byte[] atlasData = new byte[atlasWidth * frameHeight * BytesPerPixel];
-        CopyFramesToAtlas(vtf, frameCount, frameWidth, frameHeight, atlasData);
+        if (atlasHeight > AtlasLayout.MaxDimension)
+        {
+            ModLog.Info($"Warning: the frame atlas is {atlasWidth}x{atlasHeight}, which is more than {AtlasLayout.MaxDimension} pixels high and may not load");
+        }
+
+        byte[] atlasData = new byte[atlasWidth * atlasHeight * BytesPerPixel];
+        CopyFramesToAtlas(frames, layout, frameWidth, frameHeight, atlasData);
         TextureFactory.ApplyRoleProcessing(atlasData, role);
 
         return BitmapFactory.CreateBgra32(
-            atlasData, atlasWidth, frameHeight, TextureFactory.GetColorProfile(role), originalFormat: "VTF_Atlas");
+            atlasData, atlasWidth, atlasHeight, TextureFactory.GetColorProfile(role), originalFormat: "VTF_Atlas");
     }
 
     /// <summary>
-    /// Lays the full resolution frames out side by side, row by row.
+    /// Copies the full resolution frames into their grid cells, left to right, top to bottom.
     /// </summary>
-    private static void CopyFramesToAtlas(VtfFile vtf, int frameCount, int frameWidth, int frameHeight, byte[] atlasData)
+    private static void CopyFramesToAtlas(
+        List<VtfImage> frames, AtlasLayout layout, int frameWidth, int frameHeight, byte[] atlasData)
     {
-        List<VtfImage> frames = vtf.Images
-            .Where(image => image.Width == frameWidth && image.Height == frameHeight)
-            .Take(frameCount)
-            .ToList();
-        ModLog.Debug($"Found {frames.Count} base resolution images for atlas");
-
         int frameStride = frameWidth * BytesPerPixel;
-        int atlasStride = frameStride * frameCount;
+        int atlasStride = layout.AtlasWidth(frameWidth) * BytesPerPixel;
 
         for (int frame = 0; frame < frames.Count; frame++)
         {
             try
             {
                 byte[] frameData = frames[frame].GetBgra32Data();
-                int frameOffset = frame * frameStride;
+                (int cellX, int cellY) = layout.CellOrigin(frame, frameWidth, frameHeight);
 
                 for (int y = 0; y < frameHeight; y++)
                 {
-                    Buffer.BlockCopy(frameData, y * frameStride, atlasData, y * atlasStride + frameOffset, frameStride);
+                    int source = y * frameStride;
+                    int target = (cellY + y) * atlasStride + cellX * BytesPerPixel;
+                    Buffer.BlockCopy(frameData, source, atlasData, target, frameStride);
                 }
             }
             catch (Exception ex)

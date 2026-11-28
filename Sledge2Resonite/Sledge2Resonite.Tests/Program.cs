@@ -5,4 +5,5 @@ PathTests.Register();
 TextureTests.Register();
 TextureTests.RegisterLut();
 MaterialTests.Register();
+AtlasTests.Register();
 return TestRunner.Run();

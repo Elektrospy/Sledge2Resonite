@@ -97,16 +97,14 @@ internal static class TextureFactory
     }
 
     /// <summary>
-    /// Number of frames a texture gets when it is turned into an atlas, or 1 when it stays a single image
-    /// (atlas generation is off, the VTF has one frame, or it has no mipmap chain).
+    /// The atlas layout a texture gets when it is turned into an atlas, or <see cref="AtlasLayout.None"/> when
+    /// it stays a single image (atlas generation is off or the VTF has one frame).
     /// </summary>
-    public static int GetAtlasFrameCount(VtfFile vtf) =>
-        ModSettings.GenerateFrameAtlas && vtf.GetFrameCount() > 1 && vtf.GetMipmapLevelCount() > 1
-            ? vtf.GetFrameCount()
-            : 1;
+    public static AtlasLayout GetAtlasLayout(VtfFile vtf) =>
+        ModSettings.GenerateFrameAtlas ? vtf.GetAtlasLayout() : AtlasLayout.None;
 
     /// <summary>
-    /// Like <see cref="AttachTextureAsync"/>, but lays all frames of the VTF out side by side in one image,
+    /// Like <see cref="AttachTextureAsync"/>, but lays all frames of the VTF out in a grid in one image,
     /// for materials with an AnimatedTexture proxy. Ends on the world thread.
     /// </summary>
     public static async Task<StaticTexture2D> AttachAtlasTextureAsync(

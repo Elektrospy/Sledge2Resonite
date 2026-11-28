@@ -1,5 +1,6 @@
 using Elements.Core;
 using FrooxEngine;
+using Sledge2Resonite.Textures;
 using Sledge2Resonite.Utilities;
 using Sledge2Resonite.Valve;
 using System.Collections.Generic;
@@ -22,8 +23,8 @@ internal sealed class AnimatedTextureProxy
     private const float DefaultFramerate = 30f;
 
     private readonly Dictionary<string, float> framerateByProperty = new();
-    private int mainFrames = 1;
-    private int detailFrames = 1;
+    private AtlasLayout mainLayout = AtlasLayout.None;
+    private AtlasLayout detailLayout = AtlasLayout.None;
 
     /// <summary>Texture properties ("$basetexture") that an AnimatedTexture proxy animates.</summary>
     public static AnimatedTextureProxy Parse(Vmt material)
@@ -60,16 +61,16 @@ internal sealed class AnimatedTextureProxy
 
     public bool IsAnimated(string property) => framerateByProperty.ContainsKey(property);
 
-    /// <summary>Called when a texture of <paramref name="property"/> was imported as an atlas of <paramref name="frames"/> frames.</summary>
-    public void RegisterAtlas(string property, int frames)
+    /// <summary>Called when a texture of <paramref name="property"/> was imported as an atlas with <paramref name="layout"/>.</summary>
+    public void RegisterAtlas(string property, AtlasLayout layout)
     {
         if (property == "$detail")
         {
-            detailFrames = frames;
+            detailLayout = layout;
         }
         else
         {
-            mainFrames = frames;
+            mainLayout = layout;
         }
     }
 
@@ -86,8 +87,8 @@ internal sealed class AnimatedTextureProxy
         foreach (KeyValuePair<string, float> entry in framerateByProperty)
         {
             bool isDetail = entry.Key == "$detail";
-            int frames = isDetail ? detailFrames : mainFrames;
-            if (frames <= 1 || (isDetail ? detail : main))
+            AtlasLayout layout = isDetail ? detailLayout : mainLayout;
+            if (!layout.IsAtlas || (isDetail ? detail : main))
             {
                 continue;
             }
@@ -95,7 +96,7 @@ internal sealed class AnimatedTextureProxy
             await default(ToWorld);
             try
             {
-                CreateAnimation(slot, frames, entry.Value, isDetail ? detailScale : scale, isDetail ? detailOffset : offset);
+                CreateAnimation(slot, layout, entry.Value, isDetail ? detailScale : scale, isDetail ? detailOffset : offset);
                 if (isDetail)
                 {
                     detail = true;
@@ -116,12 +117,13 @@ internal sealed class AnimatedTextureProxy
         return (main, detail);
     }
 
-    private static void CreateAnimation(Slot slot, int frames, float framerate, IField<float2> scale, IField<float2> offset)
+    private static void CreateAnimation(Slot slot, AtlasLayout layout, float framerate, IField<float2> scale, IField<float2> offset)
     {
-        // The atlas lays the frames out in one row.
+        // The atlas lays the frames out in a grid, left to right and top to bottom, like AtlasInfo expects.
+        // GridFrames matters when the last row is not full.
         AtlasInfo atlas = slot.AttachComponent<AtlasInfo>();
-        ComponentReflection.SetValue(atlas, "GridSize", new int2(frames, 1));
-        ComponentReflection.SetValue(atlas, "GridFrames", frames);
+        ComponentReflection.SetValue(atlas, "GridSize", new int2(layout.Columns, layout.Rows));
+        ComponentReflection.SetValue(atlas, "GridFrames", layout.Frames);
 
         UVAtlasAnimator animator = slot.AttachComponent<UVAtlasAnimator>();
         ComponentReflection.SetTarget(animator, "AtlasInfo", atlas);
@@ -130,9 +132,9 @@ internal sealed class AnimatedTextureProxy
 
         TimeIntDriver driver = slot.AttachComponent<TimeIntDriver>();
         ComponentReflection.SetValue(driver, "Scale", framerate);
-        ComponentReflection.SetValue(driver, "Repeat", frames);
+        ComponentReflection.SetValue(driver, "Repeat", layout.Frames);
         ComponentReflection.SetTarget(driver, "Target", ComponentReflection.Get(animator, "Frame"));
 
-        ModLog.Info($"AnimatedTexture: {frames} frames at {framerate} fps");
+        ModLog.Info($"AnimatedTexture: {layout.Frames} frames ({layout.Columns}x{layout.Rows} grid) at {framerate} fps");
     }
 }

@@ -9,7 +9,7 @@
       "stopAtEntry": false,
       "externalConsole": false,
       "cwd": "/home/elektrospy/Projects/Resonite/Sledge2Resonite",
-      "program": "/home/elektrospy/Projects/Resonite/Sledge2Resonite/build/Debug/outDebug",
+      "program": "/home/elektrospy/Projects/Resonite/Sledge2Resonite/build/Release/outRelease",
       "MIMode": "gdb",
       "miDebuggerPath": "gdb",
       "setupCommands": [

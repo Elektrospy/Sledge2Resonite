@@ -75,11 +75,11 @@ internal sealed class RefractParser : IMaterialConverter
         }
 
         StaticTexture2D texture;
-        int atlasFrames = animated.IsAnimated(property) ? TextureFactory.GetAtlasFrameCount(vtf) : 1;
-        if (atlasFrames > 1)
+        AtlasLayout atlas = animated.IsAnimated(property) ? TextureFactory.GetAtlasLayout(vtf) : AtlasLayout.None;
+        if (atlas.IsAtlas)
         {
             texture = await TextureFactory.AttachAtlasTextureAsync(slot, vtf, name, role);
-            animated.RegisterAtlas(property, atlasFrames);
+            animated.RegisterAtlas(property, atlas);
         }
         else
         {

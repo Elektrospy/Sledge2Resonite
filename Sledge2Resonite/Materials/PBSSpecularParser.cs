@@ -186,11 +186,11 @@ internal abstract class PBSSpecularParser : IMaterialConverter
             string textureName = TexturePathResolver.GetTextureName(property.Value);
             TextureRole role = GetTextureRole(property.Key, textureName, vtf, vmtMarksSsBump);
             StaticTexture2D texture;
-            int atlasFrames = animated.IsAnimated(property.Key) ? TextureFactory.GetAtlasFrameCount(vtf) : 1;
-            if (atlasFrames > 1)
+            AtlasLayout atlas = animated.IsAnimated(property.Key) ? TextureFactory.GetAtlasLayout(vtf) : AtlasLayout.None;
+            if (atlas.IsAtlas)
             {
                 texture = await TextureFactory.AttachAtlasTextureAsync(slot, vtf, textureName, role);
-                animated.RegisterAtlas(property.Key, atlasFrames);
+                animated.RegisterAtlas(property.Key, atlas);
             }
             else
             {

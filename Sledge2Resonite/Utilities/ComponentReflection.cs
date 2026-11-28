@@ -12,21 +12,44 @@ internal static class ComponentReflection
 {
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-    /// <summary>Returns the value of the field or property called <paramref name="name"/>, or throws with the member list.</summary>
-    public static object Get(object component, string name)
+    /// <summary>
+    /// Returns the value of the field or property called <paramref name="name"/>, or throws with the member list.
+    /// </summary>
+    /// <param name="accept">Optional filter for the member value, to skip look-alike members.</param>
+    /// <remarks>
+    /// Newer Resonite versions expose both the sync member (<c>_speed</c>, a <c>Sync&lt;float2&gt;</c>) and a plain
+    /// convenience property (<c>Speed</c>, a <c>float2</c>) that normalize to the same name. Fields are searched first,
+    /// and <paramref name="accept"/> rejects values that are not the kind of member the caller needs.
+    /// </remarks>
+    public static object Get(object component, string name, Func<object, bool> accept = null)
     {
         Type type = component.GetType();
         string wanted = Normalize(name);
 
-        foreach (MemberInfo member in type.GetMembers(Flags))
+        // Fields first (the sync members), then properties.
+        foreach (MemberInfo member in type.GetMembers(Flags).OrderBy(m => m is FieldInfo ? 0 : 1))
         {
             if (member is not (FieldInfo or PropertyInfo) || Normalize(member.Name) != wanted)
             {
                 continue;
             }
 
-            object value = member is FieldInfo field ? field.GetValue(component) : ((PropertyInfo)member).GetValue(component);
-            if (value != null)
+            if (member is PropertyInfo indexer && indexer.GetIndexParameters().Length > 0)
+            {
+                continue;
+            }
+
+            object value;
+            try
+            {
+                value = member is FieldInfo field ? field.GetValue(component) : ((PropertyInfo)member).GetValue(component);
+            }
+            catch (Exception)
+            {
+                continue;
+            }
+
+            if (value != null && (accept == null || accept(value)))
             {
                 return value;
             }
@@ -34,13 +57,13 @@ internal static class ComponentReflection
 
         string available = string.Join(", ", type.GetMembers(Flags)
             .Where(m => m is FieldInfo or PropertyInfo).Select(m => m.Name).Distinct());
-        throw new MissingMemberException($"{type.Name} has no member '{name}'. Members: {available}");
+        throw new MissingMemberException($"{type.Name} has no usable member '{name}'. Members: {available}");
     }
 
     /// <summary>Sets <c>Value</c> of a sync member (<c>Sync&lt;T&gt;</c>), converting plain numbers to its type.</summary>
     public static void SetValue(object component, string name, object value)
     {
-        object sync = Get(component, name);
+        object sync = Get(component, name, v => HasWritable(v, "Value"));
         PropertyInfo valueProperty = sync.GetType().GetProperty("Value")
             ?? throw new MissingMemberException($"{name} of {component.GetType().Name} has no Value");
 
@@ -54,11 +77,14 @@ internal static class ComponentReflection
     /// <summary>Sets <c>Target</c> of a drive or reference member (<c>FieldDrive&lt;T&gt;</c> / <c>SyncRef&lt;T&gt;</c>).</summary>
     public static void SetTarget(object component, string name, object target)
     {
-        object drive = Get(component, name);
+        object drive = Get(component, name, v => HasWritable(v, "Target"));
         PropertyInfo targetProperty = drive.GetType().GetProperty("Target")
             ?? throw new MissingMemberException($"{name} of {component.GetType().Name} has no Target");
         targetProperty.SetValue(drive, target);
     }
+
+    private static bool HasWritable(object value, string property) =>
+        value.GetType().GetProperty(property) is { CanWrite: true };
 
     private static string Normalize(string name) => name.TrimStart('_').ToLowerInvariant();
 }
