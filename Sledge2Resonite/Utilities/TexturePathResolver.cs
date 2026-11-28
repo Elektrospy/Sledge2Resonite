@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Linq;
 
 namespace Sledge2Resonite.Utilities;
 
@@ -68,6 +70,59 @@ internal static class TexturePathResolver
 
         string relativePath = RemoveTextureExtension(NormalizeSeparators(textureName)).TrimStart('/');
         return gameRoot + MaterialsFolder + relativePath + TextureExtension;
+    }
+
+    /// <summary>
+    /// Source engine paths are case-insensitive, but Linux file systems are not ("Wood/foo" in a VMT,
+    /// "wood/foo" on disk). Returns the path as it exists on disk, matching each segment ignoring case,
+    /// or null when no match exists.
+    /// </summary>
+    public static string FindExistingPathIgnoreCase(string path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            return null;
+        }
+
+        if (File.Exists(path))
+        {
+            return path;
+        }
+
+        try
+        {
+            string full = Path.GetFullPath(path);
+            string root = Path.GetPathRoot(full);
+            string current = root;
+            string[] segments = full.Substring(root.Length)
+                .Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
+
+            for (int i = 0; i < segments.Length; i++)
+            {
+                string candidate = Path.Combine(current, segments[i]);
+                bool isLast = i == segments.Length - 1;
+                if (isLast ? File.Exists(candidate) : Directory.Exists(candidate))
+                {
+                    current = candidate;
+                    continue;
+                }
+
+                string match = Directory.EnumerateFileSystemEntries(current)
+                    .FirstOrDefault(entry => string.Equals(Path.GetFileName(entry), segments[i], StringComparison.OrdinalIgnoreCase));
+                if (match == null)
+                {
+                    return null;
+                }
+
+                current = match;
+            }
+
+            return File.Exists(current) ? current : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private static string NormalizeSeparators(string path) => path.Replace('\\', '/');

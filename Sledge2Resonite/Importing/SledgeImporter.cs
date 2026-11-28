@@ -33,16 +33,23 @@ internal sealed class SledgeImporter
 
     public static async Task ImportAsync(IEnumerable<string> files)
     {
+        ModLog.Info("ImportAsync: switching to background thread");
         await default(ToBackground);
+        ModLog.Info("ImportAsync: on background thread");
         try
         {
             await new SledgeImporter().ImportFilesAsync(files);
+        }
+        catch (Exception ex)
+        {
+            ModLog.Error($"Sledge import failed: {ex}");
         }
         finally
         {
             SledgeAssetCache.Clear();
         }
 
+        ModLog.Info("ImportAsync: done");
         await default(ToWorld);
     }
 
@@ -199,11 +206,14 @@ internal sealed class SledgeImporter
             return cached;
         }
 
-        if (!File.Exists(path))
+        string existingPath = TexturePathResolver.FindExistingPathIgnoreCase(path);
+        if (existingPath == null)
         {
-            ModLog.Debug($"Texture {path} does not exist");
+            ModLog.Info($"Texture not found on disk: {path}");
             return null;
         }
+
+        path = existingPath;
 
         try
         {

@@ -351,8 +351,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
     private static async Task AssignSpecularMapAsync(MaterialBuild build, Bitmap2D specularMap)
     {
         StaticTexture2D texture = await TextureFactory.AttachBitmapAsync(build.Slot, specularMap);
-        build.Material.SpecularMap.Target = texture;
-        await default(ToBackground);
+        await WorldThread.RunAsync(() => build.Material.SpecularMap.Target = texture);
     }
 
     private static async Task ApplySpecularColorAsync(MaterialBuild build)
@@ -424,8 +423,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         // The role blends the texture over black while it is decoded, so only the emissive parts remain.
         StaticTexture2D texture = await TextureFactory.AttachTextureAsync(
             build.Slot, albedoVtf, TexturePathResolver.GetTextureName(albedoPath), TextureRole.Emission);
-        build.Material.EmissiveMap.Target = texture;
-        await default(ToBackground);
+        await WorldThread.RunAsync(() => build.Material.EmissiveMap.Target = texture);
 
         await ApplyEmissionColorAsync(build);
     }

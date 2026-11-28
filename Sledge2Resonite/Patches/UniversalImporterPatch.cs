@@ -102,6 +102,7 @@ internal static class UniversalImporterPatch
             return null;
         }
 
+        ModLog.Info("Import hook called");
         List<string> all = ((IEnumerable<string>)args[index]).ToList();
         List<string> sledgeFiles = all.Where(IsSledgeAsset).ToList();
         if (sledgeFiles.Count == 0)
@@ -110,7 +111,11 @@ internal static class UniversalImporterPatch
         }
 
         ModLog.Info($"Importing {sledgeFiles.Count} sledge asset(s)");
-        Task task = SledgeImporter.ImportAsync(sledgeFiles);
+
+        // The importer awaits ToWorld, which only works inside a world coroutine, so start it on the
+        // target world's coroutine manager instead of calling it from plain code.
+        World world = args.OfType<World>().FirstOrDefault() ?? Engine.Current.WorldManager.FocusedWorld;
+        Task task = world.Coroutines.StartTask(() => SledgeImporter.ImportAsync(sledgeFiles));
 
         List<string> rest = all.Except(sledgeFiles).ToList();
         if (rest.Count == 0)
