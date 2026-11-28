@@ -91,7 +91,8 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         Slot Slot,
         Dictionary<string, string> Properties,
         VtfFile NormalMapVtf,
-        AlphaUsage Alpha);
+        AlphaUsage Alpha,
+        SpecularSettings Specular);
 
     /// <summary>
     /// Decides how the material uses alpha. Shaders that treat the alpha channels differently override this,
@@ -99,9 +100,15 @@ internal abstract class PBSSpecularParser : IMaterialConverter
     /// </summary>
     protected virtual AlphaUsage ResolveAlphaUsage(Vmt material) => AlphaUsage.FromEnvmapMaskRules(material);
 
+    /// <summary>
+    /// Decides the specular color of the material. Shaders with phong lighting override this.
+    /// </summary>
+    protected virtual SpecularSettings ResolveSpecularSettings(Vmt material) => SpecularSettings.FromEnvmapRules(material);
+
     public virtual async Task ConvertAsync(Vmt material, string materialName)
     {
         AlphaUsage alpha = ResolveAlphaUsage(material);
+        SpecularSettings specular = ResolveSpecularSettings(material);
 
         await default(ToWorld);
         Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
@@ -113,7 +120,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         Dictionary<string, string> propertyLookup = ToDictionary(propertyList);
         VtfFile normalMapVtf = await AssignTexturesAsync(propertyList, propertyLookup, slot, pbsMaterial);
 
-        var build = new MaterialBuild(pbsMaterial, slot, propertyLookup, normalMapVtf, alpha);
+        var build = new MaterialBuild(pbsMaterial, slot, propertyLookup, normalMapVtf, alpha, specular);
 
         await ApplyAlphaClipAsync(build);
         await ApplyAlphaBlendAsync(build);
@@ -246,6 +253,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
     /// <summary>
     /// "$envmapmask" / "$specmap_texture": merges the grayscale of the mask into the albedo alpha channel.
+    /// The albedo colors are converted to linear, as the specular map is sampled as linear data.
     /// </summary>
     private static async Task ApplySpecularFromSpecularMapAsync(MaterialBuild build)
     {
@@ -272,15 +280,13 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         // Both arrays end up inside bitmaps that are edited below, so work on copies to leave the VTFs untouched.
         byte[] albedoData = (byte[])albedoImage.GetBgra32Data().Clone();
         byte[] maskData = (byte[])maskImage.GetBgra32Data().Clone();
+        TextureFactory.ApplyRoleProcessing(albedoData, TextureRole.SpecularFromAlbedo);
 
-        // BGRA layout: use the mask's average brightness as alpha, then take the colors from the albedo
-        for (int i = 0; i < maskData.Length; i += BytesPerPixel)
+        // BGRA layout: the mask's average brightness becomes its alpha. Only that alpha is used, the colors
+        // come from the albedo, which does not need to have the size of the mask.
+        for (int i = 0; i + 3 < maskData.Length; i += BytesPerPixel)
         {
             maskData[i + 3] = (byte)((maskData[i] + maskData[i + 1] + maskData[i + 2]) / 3);
-
-            maskData[i] = albedoData[i];
-            maskData[i + 1] = albedoData[i + 1];
-            maskData[i + 2] = albedoData[i + 2];
         }
 
         Bitmap2D specularMap = CreateSpecularByAlphaTransfer(
@@ -303,7 +309,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         }
 
         await default(ToBackground);
-        Bitmap2D specularMap = TextureFactory.CreateBitmap(albedoVtf, TextureRole.Specular, generateMipmaps: true);
+        Bitmap2D specularMap = TextureFactory.CreateBitmap(albedoVtf, TextureRole.SpecularFromAlbedo, generateMipmaps: true);
         await AssignSpecularMapAsync(build, specularMap);
     }
 
@@ -327,10 +333,17 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         }
 
         await default(ToBackground);
-        Bitmap2D albedo = TextureFactory.CreateBitmap(albedoVtf, TextureRole.Specular);
 
         // Only the alpha channel of the normal map is used, so it is read as plain data.
         Bitmap2D normalMapAlpha = TextureFactory.CreateBitmap(build.NormalMapVtf, TextureRole.Mask);
+        if (!normalMapAlpha.HasTransparentPixels())
+        {
+            // A mask that is opaque everywhere selects everything, so the material needs no specular map.
+            ModLog.Debug("The alpha channel of the normal map is fully opaque, no specular map needed");
+            return;
+        }
+
+        Bitmap2D albedo = TextureFactory.CreateBitmap(albedoVtf, TextureRole.SpecularFromAlbedo);
         Bitmap2D specularMap = CreateSpecularByAlphaTransfer(albedo, normalMapAlpha);
         await AssignSpecularMapAsync(build, specularMap);
     }
@@ -344,20 +357,13 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
     private static async Task ApplySpecularColorAsync(MaterialBuild build)
     {
-        if (!build.Properties.TryGetValue("$envmaptint", out string tintText))
+        if (build.Specular.Tint is not { } tint)
         {
             return;
         }
 
-        ModLog.Info("Specular color tint: " + tintText);
-        if (ValveVectorParser.TryParseFloat3(tintText, out float3 tint))
-        {
-            await WorldThread.RunAsync(() => build.Material.SpecularColor.Value = ToColorX(tint));
-        }
-        else
-        {
-            ModLog.Error("Failed to parse float3 with " + tintText);
-        }
+        ModLog.Info($"Specular color tint: {tint.R} {tint.G} {tint.B}");
+        await WorldThread.RunAsync(() => build.Material.SpecularColor.Value = ToColorX(new float3(tint.R, tint.G, tint.B)));
     }
 
     // TODO: unfinished feature. The original code resolved a tint but never applied it to the
@@ -414,13 +420,11 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         }
 
         await default(ToBackground);
-        Bitmap2D emissionBitmap = TextureFactory.CreateBitmap(albedoVtf, TextureRole.Emission);
 
-        StaticTexture2D texture = await TextureFactory.AttachBitmapAsync(build.Slot, emissionBitmap);
+        // The role blends the texture over black while it is decoded, so only the emissive parts remain.
+        StaticTexture2D texture = await TextureFactory.AttachTextureAsync(
+            build.Slot, albedoVtf, TexturePathResolver.GetTextureName(albedoPath), TextureRole.Emission);
         build.Material.EmissiveMap.Target = texture;
-
-        // Blend the texture over black so only the emissive parts remain
-        await texture.ProcessPixels(pixel => color.AlphaBlend(pixel, color.Black));
         await default(ToBackground);
 
         await ApplyEmissionColorAsync(build);

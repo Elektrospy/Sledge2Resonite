@@ -11,6 +11,8 @@ internal static class BgraPixelOps
 {
     private const int BytesPerPixel = 4;
 
+    private static readonly byte[] SrgbToLinearTable = BuildSrgbToLinearTable();
+
     // Rows of the transposed Source engine bump basis, used by SSBump conversion.
     private const float OneOverSqrt3 = 0.57735025882720947f;
     private const float BasisX0 = 0.81649661064147949f;
@@ -52,6 +54,56 @@ internal static class BgraPixelOps
             bgra[i + 1] = y;
             bgra[i] = z;
         }
+    }
+
+    /// <summary>
+    /// Converts the color channels from sRGB encoding to linear, for color data that ends up in a texture
+    /// which is sampled as linear data (the RGB of a specular map built from an albedo). Alpha is data
+    /// already and is left alone.
+    /// </summary>
+    public static void ConvertSrgbToLinear(byte[] bgra)
+    {
+        for (int i = 0; i + 3 < bgra.Length; i += BytesPerPixel)
+        {
+            bgra[i] = SrgbToLinearTable[bgra[i]];
+            bgra[i + 1] = SrgbToLinearTable[bgra[i + 1]];
+            bgra[i + 2] = SrgbToLinearTable[bgra[i + 2]];
+        }
+    }
+
+    /// <summary>
+    /// Blends every pixel over opaque black, so only the parts selected by the alpha channel remain:
+    /// the color channels are multiplied by alpha and alpha becomes fully opaque. The multiplication is
+    /// done on the stored values as they are, which is what the engine's pixel processing does as well.
+    /// </summary>
+    public static void BlendOverBlack(byte[] bgra)
+    {
+        for (int i = 0; i + 3 < bgra.Length; i += BytesPerPixel)
+        {
+            int alpha = bgra[i + 3];
+            if (alpha != 255)
+            {
+                bgra[i] = MultiplyByAlpha(bgra[i], alpha);
+                bgra[i + 1] = MultiplyByAlpha(bgra[i + 1], alpha);
+                bgra[i + 2] = MultiplyByAlpha(bgra[i + 2], alpha);
+                bgra[i + 3] = 255;
+            }
+        }
+    }
+
+    private static byte MultiplyByAlpha(byte channel, int alpha) => (byte)((channel * alpha + 127) / 255);
+
+    private static byte[] BuildSrgbToLinearTable()
+    {
+        var table = new byte[256];
+        for (int i = 0; i < table.Length; i++)
+        {
+            double encoded = i / 255.0;
+            double linear = encoded <= 0.04045 ? encoded / 12.92 : Math.Pow((encoded + 0.055) / 1.055, 2.4);
+            table[i] = (byte)Math.Round(linear * 255.0);
+        }
+
+        return table;
     }
 
     /// <summary>Maps a -1..1 vector component to 0..255.</summary>

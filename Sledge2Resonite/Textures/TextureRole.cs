@@ -21,7 +21,13 @@ internal enum TextureRole
     /// <summary>Specular or reflectivity data.</summary>
     Specular,
 
-    /// <summary>Self-illumination color.</summary>
+    /// <summary>
+    /// An albedo that is reused as the color of a specular map. The map is sampled as linear data, so the
+    /// sRGB encoded color channels are converted to linear and alpha (the specular mask) is kept as is.
+    /// </summary>
+    SpecularFromAlbedo,
+
+    /// <summary>Self-illumination color. The alpha channel selects what glows, the rest is blended to black.</summary>
     Emission,
 
     /// <summary>Height or parallax data.</summary>

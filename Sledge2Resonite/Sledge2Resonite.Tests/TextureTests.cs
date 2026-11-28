@@ -45,6 +45,42 @@ internal static class TextureTests
             AssertNear(128, pixels[2], "x");
         });
 
+        TestRunner.Add("sRGB to linear: known values, endpoints fixed, alpha and trailing partial pixel untouched", () =>
+        {
+            // 188 is about 50% in sRGB encoding and 128 is about 21.6% (55/255) of it in linear light.
+            byte[] pixels = { 0, 128, 188, 77, 255, 255, 255, 0, 9, 9, 9 };
+            BgraPixelOps.ConvertSrgbToLinear(pixels);
+
+            Assert.Equal("0,55,128,77,255,255,255,0,9,9,9", string.Join(",", pixels));
+        });
+
+        TestRunner.Add("sRGB to linear: the dark end uses the linear segment and the table never decreases", () =>
+        {
+            byte[] ramp = new byte[256 * 4];
+            for (int i = 0; i < 256; i++)
+            {
+                ramp[i * 4] = ramp[i * 4 + 1] = ramp[i * 4 + 2] = (byte)i;
+            }
+
+            BgraPixelOps.ConvertSrgbToLinear(ramp);
+            Assert.Equal((byte)0, ramp[5 * 4], "5 is on the linear segment and rounds to 0");
+            Assert.Equal((byte)1, ramp[10 * 4], "10 is on the linear segment and rounds to 1");
+            Assert.Equal((byte)2, ramp[20 * 4], "20 is on the power curve");
+            for (int i = 1; i < 256; i++)
+            {
+                Assert.True(ramp[i * 4] >= ramp[(i - 1) * 4], $"monotonic at {i}");
+            }
+        });
+
+        TestRunner.Add("blend over black: matches alpha * color, becomes opaque, opaque pixels untouched", () =>
+        {
+            // 200,128,64 at alpha 128 -> 100,64,32 (what the old engine blend produced), then alpha 0 and 255
+            byte[] pixels = { 200, 128, 64, 128, 90, 80, 70, 0, 10, 20, 30, 255, 5 };
+            BgraPixelOps.BlendOverBlack(pixels);
+
+            Assert.Equal("100,64,32,255,0,0,0,255,10,20,30,255,5", string.Join(",", pixels));
+        });
+
         TestRunner.Add("texture roles: color data vs data textures, normal maps", () =>
         {
             Assert.True(TextureRole.Albedo.IsColorData());
@@ -52,6 +88,7 @@ internal static class TextureTests
             Assert.True(TextureRole.Emission.IsColorData());
             Assert.False(TextureRole.Normal.IsColorData());
             Assert.False(TextureRole.Specular.IsColorData());
+            Assert.False(TextureRole.SpecularFromAlbedo.IsColorData(), "stored linear, converted by the pixel op");
             Assert.False(TextureRole.Height.IsColorData());
             Assert.False(TextureRole.Mask.IsColorData());
 
@@ -65,6 +102,18 @@ internal static class TextureTests
             Assert.Equal(TextureKey.Create("Models/Lamp", TextureRole.Albedo), TextureKey.Create("models/lamp", TextureRole.Albedo));
             Assert.False(TextureKey.Create("lamp", TextureRole.Albedo).Equals(TextureKey.Create("lamp", TextureRole.Normal)));
             Assert.False(TextureKey.Create("lamp", TextureRole.Specular).Equals(TextureKey.Create("lamp", TextureRole.Specular, true)));
+        });
+    }
+
+    public static void RegisterLut()
+    {
+        TestRunner.Add("LUT layout: a 32x32x32 RGB file is accepted, any other size is not", () =>
+        {
+            Assert.Equal(98304, Sledge2Resonite.Importing.LutLayout.ExpectedByteCount);
+            Assert.True(Sledge2Resonite.Importing.LutLayout.IsValidLength(98304));
+            Assert.False(Sledge2Resonite.Importing.LutLayout.IsValidLength(98303));
+            Assert.False(Sledge2Resonite.Importing.LutLayout.IsValidLength(32768), "pixel count is not the byte count");
+            Assert.False(Sledge2Resonite.Importing.LutLayout.IsValidLength(0));
         });
     }
 

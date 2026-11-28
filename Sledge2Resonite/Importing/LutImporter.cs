@@ -1,5 +1,4 @@
 using Elements.Assets;
-using Elements.Core;
 using FrooxEngine;
 using Renderite.Shared;
 using System;
@@ -14,22 +13,19 @@ namespace Sledge2Resonite.Importing;
 /// </summary>
 internal static class LutImporter
 {
-    // The raw file is 32 slices of 32x32 pixels stacked vertically into a 32x1024 image.
-    private const int SliceSize = 32;
-    private const int RawWidth = SliceSize;
-    private const int RawHeight = SliceSize * SliceSize;
-
     public static async Task ImportAsync(string path, Slot targetSlot)
     {
         await default(ToBackground);
 
-        Bitmap2D rawBitmap = TryLoadRawBitmap(path);
-        if (rawBitmap == null)
+        byte[] rawBytes = TryReadRawBytes(path);
+        if (rawBytes == null)
         {
             return;
         }
 
-        Bitmap3D cube = BuildCube(rawBitmap);
+        Bitmap2D rawBitmap = new(
+            rawBytes, LutLayout.RawWidth, LutLayout.RawHeight, TextureFormat.RGB24, false, ColorProfile.Linear, false);
+        Bitmap3D cube = BuildCube(rawBytes);
 
         // TODO: the 2D texture is only kept for debugging, remove it when done testing.
         Uri rawUri = await targetSlot.Engine.LocalDB.SaveAssetAsync(rawBitmap).ConfigureAwait(false);
@@ -39,13 +35,24 @@ internal static class LutImporter
         AttachLutComponents(targetSlot, rawUri, cubeUri);
     }
 
-    private static Bitmap2D TryLoadRawBitmap(string path)
+    /// <summary>
+    /// Reads the file and checks that it has the size of a 32x32x32 LUT, so a different file does not end
+    /// up as a garbled texture.
+    /// </summary>
+    private static byte[] TryReadRawBytes(string path)
     {
         try
         {
             byte[] rawBytes = File.ReadAllBytes(path);
-            ModLog.Debug($"read *.raw byte size: {rawBytes.Length} of {RawWidth * RawHeight}");
-            return new Bitmap2D(rawBytes, RawWidth, RawHeight, TextureFormat.RGB24, false, ColorProfile.Linear, false);
+            ModLog.Debug($"read *.raw byte size: {rawBytes.Length} of {LutLayout.ExpectedByteCount}");
+
+            if (!LutLayout.IsValidLength(rawBytes.Length))
+            {
+                ModLog.Error($"LUT {path} has {rawBytes.Length} bytes, a 32x32x32 RGB LUT has {LutLayout.ExpectedByteCount}");
+                return null;
+            }
+
+            return rawBytes;
         }
         catch (Exception ex)
         {
@@ -55,26 +62,12 @@ internal static class LutImporter
     }
 
     /// <summary>
-    /// Each 32x32 block of the raw image becomes one depth slice of the 3D texture.
+    /// Each 32x32 block of the raw data is one depth slice of the 3D texture, which is the order the
+    /// volume expects its data in, so the bytes are used as they are (copied, the 2D texture owns the original).
     /// </summary>
-    private static Bitmap3D BuildCube(Bitmap2D raw)
-    {
-        var cube = new Bitmap3D(SliceSize, SliceSize, SliceSize, TextureFormat.RGB24, false, ColorProfile.Linear);
-
-        for (int depth = 0; depth < SliceSize; depth++)
-        {
-            for (int y = 0; y < SliceSize; y++)
-            {
-                for (int x = 0; x < SliceSize; x++)
-                {
-                    color pixel = raw.GetPixel(x, y + depth * SliceSize);
-                    cube.SetPixel(x, y, depth, in pixel);
-                }
-            }
-        }
-
-        return cube;
-    }
+    private static Bitmap3D BuildCube(byte[] rawBytes) =>
+        new((byte[])rawBytes.Clone(), LutLayout.SliceSize, LutLayout.SliceSize, LutLayout.SliceSize,
+            TextureFormat.RGB24, false, ColorProfile.Linear);
 
     private static void AttachLutComponents(Slot slot, Uri rawUri, Uri cubeUri)
     {

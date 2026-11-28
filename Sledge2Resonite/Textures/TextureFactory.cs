@@ -20,7 +20,8 @@ internal static class TextureFactory
 
     /// <summary>
     /// Applies the conversions a role needs to BGRA32 pixel data, in place:
-    /// an SSBump becomes a normal map first, then normal maps get their green channel inverted.
+    /// an SSBump becomes a normal map first, then normal maps get their green channel inverted,
+    /// emission is blended over black and an albedo used as specular color is converted to linear.
     /// </summary>
     public static void ApplyRoleProcessing(byte[] bgra, TextureRole role)
     {
@@ -32,6 +33,16 @@ internal static class TextureFactory
         if (role.IsNormalMap() && ModSettings.InvertNormalMapGreen)
         {
             BgraPixelOps.InvertGreen(bgra);
+        }
+
+        if (role == TextureRole.Emission)
+        {
+            BgraPixelOps.BlendOverBlack(bgra);
+        }
+
+        if (role == TextureRole.SpecularFromAlbedo)
+        {
+            BgraPixelOps.ConvertSrgbToLinear(bgra);
         }
     }
 

@@ -74,6 +74,6 @@ internal static class TexturePathResolver
 
     private static string RemoveTextureExtension(string path) =>
         path.EndsWith(TextureExtension, StringComparison.OrdinalIgnoreCase)
-            ? path.Substring(0, path.Length - TextureExtension.Length)
+            ? path[..^TextureExtension.Length]
             : path;
 }

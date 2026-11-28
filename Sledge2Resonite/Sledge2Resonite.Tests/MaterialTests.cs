@@ -127,6 +127,82 @@ internal static class MaterialTests
             Assert.False(usage.BaseAlphaIsSpecularMask);
         });
 
+        TestRunner.Add("phong alpha rules: without $phong they are the envmap rules", () =>
+        {
+            Vmt vmt = Material("\"$bumpmap\" \"n\" \"$basemapalphaphongmask\" \"1\" \"$basealphaenvmapmask\" \"1\"");
+            Assert.Equal(AlphaUsage.FromEnvmapMaskRules(Material("\"$basealphaenvmapmask\" \"1\"")), AlphaUsage.FromPhongRules(vmt));
+        });
+
+        TestRunner.Add("phong alpha rules: a bump mapped phong material masks with the normal map alpha", () =>
+        {
+            AlphaUsage usage = AlphaUsage.FromPhongRules(Material("\"$phong\" \"1\" \"$bumpmap\" \"n\""));
+            Assert.True(usage.NormalAlphaIsSpecularMask, "normal");
+            Assert.False(usage.BaseAlphaIsSpecularMask, "base");
+
+            AlphaUsage normalmapKey = AlphaUsage.FromPhongRules(Material("\"$phong\" \"1\" \"$normalmap\" \"n\""));
+            Assert.True(normalmapKey.NormalAlphaIsSpecularMask, "$normalmap spelling");
+        });
+
+        TestRunner.Add("phong alpha rules: $basemapalphaphongmask moves the mask to the base alpha", () =>
+        {
+            AlphaUsage usage = AlphaUsage.FromPhongRules(Material("\"$phong\" \"1\" \"$bumpmap\" \"n\" \"$basemapalphaphongmask\" \"1\""));
+            Assert.True(usage.BaseAlphaIsSpecularMask, "base");
+            Assert.False(usage.NormalAlphaIsSpecularMask, "normal");
+        });
+
+        TestRunner.Add("phong alpha rules: no normal map and no mask flag means no mask; opacity is kept", () =>
+        {
+            AlphaUsage usage = AlphaUsage.FromPhongRules(Material("\"$phong\" \"1\" \"$translucent\" \"1\""));
+            Assert.False(usage.BaseAlphaIsSpecularMask, "base");
+            Assert.False(usage.NormalAlphaIsSpecularMask, "normal");
+            Assert.True(usage.Translucent, "translucent");
+        });
+
+        TestRunner.Add("phong alpha rules: an explicit envmap mask on the base alpha is not overridden", () =>
+        {
+            AlphaUsage usage = AlphaUsage.FromPhongRules(Material("\"$phong\" \"1\" \"$bumpmap\" \"n\" \"$basealphaenvmapmask\" \"1\""));
+            Assert.True(usage.BaseAlphaIsSpecularMask, "base");
+            Assert.False(usage.NormalAlphaIsSpecularMask, "normal");
+        });
+
+        // --- specular settings -------------------------------------------------------------------
+        TestRunner.Add("specular: envmap rules take $envmaptint, in both vector notations", () =>
+        {
+            Assert.Null(SpecularSettings.FromEnvmapRules(Material("")).Tint, "no tint");
+
+            var floats = SpecularSettings.FromEnvmapRules(Material("\"$envmaptint\" \"[.5 .25 1]\"")).Tint.Value;
+            Assert.Floats(new[] { .5f, .25f, 1f }, new[] { floats.R, floats.G, floats.B });
+
+            var bytes = SpecularSettings.FromEnvmapRules(Material("\"$envmaptint\" \"{255 0 51}\"")).Tint.Value;
+            Assert.Floats(new[] { 1f, 0f, .2f }, new[] { bytes.R, bytes.G, bytes.B });
+        });
+
+        TestRunner.Add("specular: phong rules ignore phong parameters without $phong 1", () =>
+        {
+            SpecularSettings settings = SpecularSettings.FromPhongRules(Material("\"$phongtint\" \"[1 0 0]\" \"$phongboost\" \"3\" \"$envmaptint\" \"[.5 .5 .5]\""));
+            Assert.Floats(new[] { .5f, .5f, .5f }, new[] { settings.Tint.Value.R, settings.Tint.Value.G, settings.Tint.Value.B });
+        });
+
+        TestRunner.Add("specular: $phongtint wins over $envmaptint and $phongboost scales the result", () =>
+        {
+            var tint = SpecularSettings.FromPhongRules(Material("\"$phong\" \"1\" \"$phongtint\" \"[.5 .25 0]\" \"$envmaptint\" \"[1 1 1]\"")).Tint.Value;
+            Assert.Floats(new[] { .5f, .25f, 0f }, new[] { tint.R, tint.G, tint.B }, "tint");
+
+            var envFallback = SpecularSettings.FromPhongRules(Material("\"$phong\" \"1\" \"$envmaptint\" \"[.2 .4 .6]\" \"$phongboost\" \"2\"")).Tint.Value;
+            Assert.Floats(new[] { .4f, .8f, 1.2f }, new[] { envFallback.R, envFallback.G, envFallback.B }, "boosted env tint");
+
+            var boostOnly = SpecularSettings.FromPhongRules(Material("\"$phong\" \"1\" \"$phongboost\" \"2\"")).Tint.Value;
+            Assert.Floats(new[] { 2f, 2f, 2f }, new[] { boostOnly.R, boostOnly.G, boostOnly.B }, "boost of the default");
+        });
+
+        TestRunner.Add("specular: plain $phong 1 keeps the material default; negative boost is clamped to zero", () =>
+        {
+            Assert.Null(SpecularSettings.FromPhongRules(Material("\"$phong\" \"1\"")).Tint, "no tint, no boost");
+
+            var black = SpecularSettings.FromPhongRules(Material("\"$phong\" \"1\" \"$phongboost\" \"-3\"")).Tint.Value;
+            Assert.Floats(new[] { 0f, 0f, 0f }, new[] { black.R, black.G, black.B });
+        });
+
         TestRunner.Add("alpha usage: the keys it reads are marked as read", () =>
         {
             Vmt vmt = Material("\"$alphatest\" \"1\" \"$basealphaenvmapmask\" \"1\" \"$normalalphaenvmapmask\" \"0\" \"$rimlight\" \"1\"");

@@ -41,6 +41,30 @@ internal sealed record AlphaUsage
                                         | material.GetBool("$normalalphaenvmapmask"),
         };
 
+    /// <summary>
+    /// The rules of shaders with phong lighting: the envmap rules, plus the phong mask. With "$phong 1" the
+    /// base texture alpha is the mask when "$basemapalphaphongmask" says so, and otherwise the alpha of the
+    /// normal map is, which is the Source default for a bump mapped material.
+    /// </summary>
+    public static AlphaUsage FromPhongRules(Vmt material)
+    {
+        AlphaUsage envmap = FromEnvmapMaskRules(material);
+        if (!material.GetBool("$phong"))
+        {
+            return envmap;
+        }
+
+        bool baseAlphaMask = material.GetBool("$basemapalphaphongmask");
+        bool hasNormalMap = material.Has("$bumpmap") || material.Has("$normalmap");
+        bool baseAlphaTaken = baseAlphaMask || envmap.BaseAlphaIsSpecularMask;
+
+        return envmap with
+        {
+            BaseAlphaIsSpecularMask = baseAlphaTaken,
+            NormalAlphaIsSpecularMask = envmap.NormalAlphaIsSpecularMask || (!baseAlphaTaken && hasNormalMap),
+        };
+    }
+
     /// <summary>Reads the opacity parameters shared by all shaders, leaving the specular mask flags off.</summary>
     public static AlphaUsage ReadOpacity(Vmt material)
     {
