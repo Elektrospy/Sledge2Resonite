@@ -55,7 +55,7 @@ internal static class VtfTextureImporter
         return TextureFactory.CreateBitmap(vtf, role, originalFormat: "VTF");
     }
 
-    private static Bitmap2D CreateAtlasBitmap(VtfFile vtf, TextureRole role)
+    internal static Bitmap2D CreateAtlasBitmap(VtfFile vtf, TextureRole role)
     {
         int mipmapLevels = vtf.GetMipmapLevelCount();
         int frameCount = vtf.GetFrameCount();

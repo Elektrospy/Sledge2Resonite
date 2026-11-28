@@ -97,6 +97,38 @@ internal static class TextureFactory
     }
 
     /// <summary>
+    /// Number of frames a texture gets when it is turned into an atlas, or 1 when it stays a single image
+    /// (atlas generation is off, the VTF has one frame, or it has no mipmap chain).
+    /// </summary>
+    public static int GetAtlasFrameCount(VtfFile vtf) =>
+        ModSettings.GenerateFrameAtlas && vtf.GetFrameCount() > 1 && vtf.GetMipmapLevelCount() > 1
+            ? vtf.GetFrameCount()
+            : 1;
+
+    /// <summary>
+    /// Like <see cref="AttachTextureAsync"/>, but lays all frames of the VTF out side by side in one image,
+    /// for materials with an AnimatedTexture proxy. Ends on the world thread.
+    /// </summary>
+    public static async Task<StaticTexture2D> AttachAtlasTextureAsync(
+        Slot slot, VtfFile vtf, string textureName, TextureRole role)
+    {
+        TextureKey key = TextureKey.Create(textureName + "@atlas", role, false);
+        if (!SledgeAssetCache.TryGetSavedTexture(key, out Uri uri))
+        {
+            Bitmap2D bitmap = VtfTextureImporter.CreateAtlasBitmap(vtf, role);
+            uri = await slot.World.Engine.LocalDB.SaveAssetAsync(bitmap);
+            SledgeAssetCache.AddSavedTexture(key, uri);
+        }
+
+        await default(ToWorld);
+        StaticTexture2D texture = slot.AttachComponent<StaticTexture2D>();
+        texture.URL.Value = uri;
+        texture.IsNormalMap.Value = role.IsNormalMap();
+        TextureFilterConfigurator.Apply(texture, vtf);
+        return texture;
+    }
+
+    /// <summary>
     /// Saves a bitmap that was built or edited by hand and attaches a texture component for it.
     /// Ends on the world thread.
     /// </summary>

@@ -1,0 +1,85 @@
+using Elements.Core;
+using FrooxEngine;
+using Sledge2Resonite.Utilities;
+using Sledge2Resonite.Valve;
+using System;
+using System.Globalization;
+using System.Threading.Tasks;
+
+namespace Sledge2Resonite.Materials;
+
+/// <summary>
+/// "TextureScroll" proxies become a Panner2D that drives the texture offset of the material:
+/// "$bumptransform" / "$basetexturetransform" / "$texturetransform" -> the main texture offset,
+/// "$bumptransform2" / "$detailtexturetransform" -> the detail texture offset.
+/// "texturescrollrate" is the speed and "texturescrollangle" (degrees) the direction.
+/// </summary>
+internal static class TextureScroll
+{
+    public static async Task ApplyAsync(
+        Slot slot, Vmt material, IField<float2> offset, IField<float2> detailOffset,
+        bool offsetInUse = false, bool detailOffsetInUse = false)
+    {
+        Kv1Block proxies = material.Data.GetBlock("proxies");
+        if (proxies == null)
+        {
+            return;
+        }
+
+        foreach (Kv1Entry proxy in proxies.Entries)
+        {
+            if (!proxy.IsBlock || proxy.Key != "texturescroll")
+            {
+                continue;
+            }
+
+            proxy.Block.TryGetValue("texturescrollvar", out string variable);
+            proxy.Block.TryGetValue("texturescrollrate", out string rateText);
+            proxy.Block.TryGetValue("texturescrollangle", out string angleText);
+
+            float rate = TryParse(rateText, out float parsedRate) ? parsedRate : 1f;
+            float angle = TryParse(angleText, out float parsedAngle) ? parsedAngle : 0f;
+            double radians = angle * Math.PI / 180.0;
+            var speed = new float2((float)(rate * Math.Cos(radians)), (float)(rate * Math.Sin(radians)));
+
+            IField<float2> target = (variable ?? "").Trim().ToLowerInvariant() switch
+            {
+                "$bumptransform" or "$basetexturetransform" or "$texturetransform" => offset,
+                "$bumptransform2" or "$detailtexturetransform" => detailOffset,
+                _ => null,
+            };
+
+            if (target != null && ((target == offset && offsetInUse) || (target == detailOffset && detailOffsetInUse)))
+            {
+                ModLog.Info($"TextureScroll for '{variable}' skipped, the offset is already driven by an AnimatedTexture");
+                continue;
+            }
+
+            if (target == null)
+            {
+                ModLog.Info($"TextureScroll for '{variable}' is not supported, skipped");
+                continue;
+            }
+
+            await default(ToWorld);
+            try
+            {
+                Panner2D panner = slot.AttachComponent<Panner2D>();
+                ComponentReflection.SetValue(panner, "speed", speed);
+                ComponentReflection.SetTarget(panner, "target", target);
+            }
+            catch (Exception ex)
+            {
+                ModLog.Error($"Creating the Panner2D for '{variable}' failed: {ex.Message}");
+            }
+
+            await default(ToBackground);
+        }
+    }
+
+    private static bool TryParse(string text, out float value)
+    {
+        value = 0;
+        return text != null && float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+    }
+}

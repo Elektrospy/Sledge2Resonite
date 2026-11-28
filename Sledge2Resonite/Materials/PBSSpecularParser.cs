@@ -81,7 +81,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
     // ApplySpecularFromSpecularMapAsync, so it was left out to keep the behaviour unchanged.
     private static readonly HashSet<string> TextureProperties = new()
     {
-        "$basetexture", "$detail", "$normalmap", "$bumpmap", "$heightmap", "$specmap_texture",
+        "$basetexture", "$detail", "$normalmap", "$bumpmap", "$normalmap2", "$heightmap", "$specmap_texture",
     };
 
     private static readonly char[] MultiValueDelimiters = { '{', '}', '[', ']' };
@@ -118,7 +118,8 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
         var propertyList = new List<KeyValuePair<string, string>>(material.Parameters);
         Dictionary<string, string> propertyLookup = ToDictionary(propertyList);
-        VtfFile normalMapVtf = await AssignTexturesAsync(propertyList, propertyLookup, slot, pbsMaterial);
+        AnimatedTextureProxy animated = AnimatedTextureProxy.Parse(material);
+        VtfFile normalMapVtf = await AssignTexturesAsync(propertyList, propertyLookup, slot, pbsMaterial, animated);
 
         var build = new MaterialBuild(pbsMaterial, slot, propertyLookup, normalMapVtf, alpha, specular);
 
@@ -133,6 +134,13 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         await ApplySpecularMapTintAsync(build);
         await ApplyDetailScaleAsync(build);
         await ApplyHeightMapScaleAsync(build);
+
+        (bool mainAnimated, bool detailAnimated) = await animated.ApplyAsync(
+            build.Slot, build.Material.TextureScale, build.Material.TextureOffset,
+            build.Material.DetailTextureScale, build.Material.DetailTextureOffset);
+        await TextureScroll.ApplyAsync(
+            build.Slot, material, build.Material.TextureOffset, build.Material.DetailTextureOffset,
+            mainAnimated, detailAnimated);
     }
 
     private static Dictionary<string, string> ToDictionary(List<KeyValuePair<string, string>> properties)
@@ -156,7 +164,8 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         List<KeyValuePair<string, string>> properties,
         Dictionary<string, string> propertyLookup,
         Slot slot,
-        PBS_Specular material)
+        PBS_Specular material,
+        AnimatedTextureProxy animated)
     {
         VtfFile normalMapVtf = null;
         bool vmtMarksSsBump = IsEnabled(propertyLookup, "$ssbump");
@@ -176,7 +185,17 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
             string textureName = TexturePathResolver.GetTextureName(property.Value);
             TextureRole role = GetTextureRole(property.Key, textureName, vtf, vmtMarksSsBump);
-            StaticTexture2D texture = await TextureFactory.AttachTextureAsync(slot, vtf, textureName, role);
+            StaticTexture2D texture;
+            int atlasFrames = animated.IsAnimated(property.Key) ? TextureFactory.GetAtlasFrameCount(vtf) : 1;
+            if (atlasFrames > 1)
+            {
+                texture = await TextureFactory.AttachAtlasTextureAsync(slot, vtf, textureName, role);
+                animated.RegisterAtlas(property.Key, atlasFrames);
+            }
+            else
+            {
+                texture = await TextureFactory.AttachTextureAsync(slot, vtf, textureName, role);
+            }
 
             await default(ToWorld);
             switch (property.Key)
@@ -191,6 +210,9 @@ internal abstract class PBSSpecularParser : IMaterialConverter
                 case "$bumpmap":
                     material.NormalMap.Target = texture;
                     normalMapVtf = vtf;
+                    break;
+                case "$normalmap2":
+                    material.DetailNormalMap.Target = texture;
                     break;
                 case "$heightmap":
                     material.HeightMap.Target = texture;
@@ -208,7 +230,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         {
             "$basetexture" => TextureRole.Albedo,
             "$detail" => TextureRole.Detail,
-            "$normalmap" or "$bumpmap" => TextureRoleResolver.ForNormalMap(textureName, vtf, vmtMarksSsBump),
+            "$normalmap" or "$bumpmap" or "$normalmap2" => TextureRoleResolver.ForNormalMap(textureName, vtf, vmtMarksSsBump),
             "$heightmap" => TextureRole.Height,
             _ => TextureRole.Specular,
         };

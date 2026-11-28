@@ -14,6 +14,7 @@ internal static class MaterialConverters
         // Unknown shaders used to go through the vertex lit conversion unconditionally, which stays the fallback.
         return new MaterialConverterRegistry(fallback: vertexLit)
             .Register("vertexlitgeneric", vertexLit)
-            .Register("lightmappedgeneric", new LightMappedGeneric());
+            .Register("lightmappedgeneric", new LightMappedGeneric())
+            .Register("refract", new RefractParser());
     }
 }
