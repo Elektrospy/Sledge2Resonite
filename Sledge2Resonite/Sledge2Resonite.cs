@@ -2,7 +2,7 @@ using FrooxEngine;
 using HarmonyLib;
 using ResoniteModLoader;
 using Sledge2Resonite.Importing;
-using System.Reflection;
+using Sledge2Resonite.Patches;
 
 namespace Sledge2Resonite;
 
@@ -56,10 +56,16 @@ public class Sledge2Resonite : ResoniteMod
     {
         ModConfig = GetConfiguration();
 
-        // Patch an explicit assembly: the parameterless PatchAll() infers the caller from the
-        // stack, which can pick the wrong assembly after inlining or tail calls.
-        new Harmony(HarmonyId).PatchAll(Assembly.GetExecutingAssembly());
-
+        // Register the extensions first, so they still work if patching fails below.
         Engine.Current.RunPostInit(() => ImportExtensionRegistrar.Register());
+
+        try
+        {
+            UniversalImporterPatch.Apply(new Harmony(HarmonyId));
+        }
+        catch (System.Exception ex)
+        {
+            Error($"Failed to apply Harmony patches: {ex}");
+        }
     }
 }
