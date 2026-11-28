@@ -4,13 +4,12 @@ using Sledge2Resonite.Textures;
 using Sledge2Resonite.Utilities;
 using Sledge2Resonite.Valve;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading.Tasks;
 
 namespace Sledge2Resonite.Materials;
 
 /// <summary>
-/// "AnimatedTexture" proxies. The frames of the VTF are imported as a sprite sheet (atlas) and played by
+/// "AnimatedTexture" and "MaterialModifyAnimated" proxies. The frames of the VTF are imported as a sprite sheet (atlas) and played by
 /// an AtlasInfo (grid), a UVAtlasAnimator (drives the texture scale and offset of the material) and a
 /// TimeIntDriver (counts the frame number from "animatedtextureframerate").
 /// </summary>
@@ -20,40 +19,17 @@ namespace Sledge2Resonite.Materials;
 /// </remarks>
 internal sealed class AnimatedTextureProxy
 {
-    private const float DefaultFramerate = 30f;
-
     private readonly Dictionary<string, float> framerateByProperty = new();
     private AtlasLayout mainLayout = AtlasLayout.None;
     private AtlasLayout detailLayout = AtlasLayout.None;
 
-    /// <summary>Texture properties ("$basetexture") that an AnimatedTexture proxy animates.</summary>
+    /// <summary>Texture properties ("$basetexture") that an animation proxy plays.</summary>
     public static AnimatedTextureProxy Parse(Vmt material)
     {
         var result = new AnimatedTextureProxy();
-        Kv1Block proxies = material.Data.GetBlock("proxies");
-        if (proxies == null)
+        foreach (KeyValuePair<string, float> entry in AnimatedTextureProxies.ParseFramerates(material))
         {
-            return result;
-        }
-
-        foreach (Kv1Entry proxy in proxies.Entries)
-        {
-            if (!proxy.IsBlock || proxy.Key != "animatedtexture")
-            {
-                continue;
-            }
-
-            proxy.Block.TryGetValue("animatedtexturevar", out string variable);
-            proxy.Block.TryGetValue("animatedtextureframerate", out string framerateText);
-            if (string.IsNullOrWhiteSpace(variable))
-            {
-                continue;
-            }
-
-            float framerate = float.TryParse(framerateText, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
-                ? parsed
-                : DefaultFramerate;
-            result.framerateByProperty[variable.Trim().ToLowerInvariant()] = framerate;
+            result.framerateByProperty[entry.Key] = entry.Value;
         }
 
         return result;

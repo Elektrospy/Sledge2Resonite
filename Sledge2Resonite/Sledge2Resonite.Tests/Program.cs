@@ -6,4 +6,5 @@ TextureTests.Register();
 TextureTests.RegisterLut();
 MaterialTests.Register();
 AtlasTests.Register();
+AnimationProxyTests.Register();
 return TestRunner.Run();
