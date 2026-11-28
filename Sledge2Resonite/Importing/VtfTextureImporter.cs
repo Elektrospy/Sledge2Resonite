@@ -3,6 +3,7 @@ using Elements.Core;
 using FrooxEngine;
 using Renderite.Shared;
 using Sledge.Formats.Texture.Vtf;
+using Sledge2Resonite.Textures;
 using Sledge2Resonite.Utilities;
 using System;
 using System.Collections.Generic;
@@ -23,9 +24,12 @@ internal static class VtfTextureImporter
         ModLog.Debug("CreateTextureQuadFromVtf");
         await default(ToWorld);
 
+        TextureRole role = TextureRoleResolver.ForStandaloneTexture(textureName, vtf);
+        ModLog.Debug($"Texture role of {textureName}: {role}");
+
         Bitmap2D bitmap = ModSettings.GenerateFrameAtlas && vtf.GetFrameCount() > 1
-            ? CreateAtlasBitmap(vtf)
-            : CreateSingleBitmap(vtf);
+            ? CreateAtlasBitmap(vtf, role)
+            : CreateSingleBitmap(vtf, role);
 
         ModLog.Info($"Saving asset {textureName} to local database");
         Uri uri = await slot.World.Engine.LocalDB.SaveAssetAsync(bitmap);
@@ -33,60 +37,25 @@ internal static class VtfTextureImporter
         ModLog.Info($"Attach component 'StaticTexture2D' to {slot.Name}");
         StaticTexture2D texture = slot.AttachComponent<StaticTexture2D>();
         texture.URL.Value = uri;
+        texture.IsNormalMap.Value = role.IsNormalMap();
         TextureFilterConfigurator.Apply(texture, vtf);
 
         ImageImporter.SetupTextureProxyComponents(slot, texture, StereoLayout.None, ImageProjection.Perspective, false);
         ImageImporter.CreateQuad(slot, texture, StereoLayout.None, true);
         slot.AttachComponent<Grabbable>().Scalable.Value = true;
-
-        await ApplyNormalMapSettingsAsync(textureName, vtf, texture);
     }
 
-    private static async Task ApplyNormalMapSettingsAsync(string textureName, VtfFile vtf, StaticTexture2D texture)
-    {
-        string lowerName = textureName.ToLower();
-
-        bool isNormalMap = vtf.HasImageFlag(VtfImageFlag.Normal)
-            && (lowerName.Contains("_normal") || lowerName.Contains("_bump"));
-        if (isNormalMap)
-        {
-            texture.IsNormalMap.Value = true;
-
-            if (ModSettings.InvertNormalMapGreen)
-            {
-                await texture.InvertG();
-            }
-        }
-
-        bool isSSBump = ModSettings.AutoConvertSSBump
-            && vtf.HasImageFlag(VtfImageFlag.SsBump)
-            && (lowerName.Contains("_ssbump") || lowerName.Contains("_bump"));
-        if (isSSBump)
-        {
-            texture.IsNormalMap.Value = true;
-            await SSBumpConverter.ConvertToNormalMapAsync(texture);
-        }
-    }
-
-    private static Bitmap2D CreateSingleBitmap(VtfFile vtf)
+    private static Bitmap2D CreateSingleBitmap(VtfFile vtf, TextureRole role)
     {
         ModLog.Debug("Creating single texture");
 
         VtfImage baseImage = vtf.GetBaseImage();
         ModLog.Debug($"Using base mip level: {baseImage.Width}x{baseImage.Height}");
 
-        return new Bitmap2D(
-            baseImage.GetBgra32Data(),
-            baseImage.Width,
-            baseImage.Height,
-            TextureFormat.BGRA32,
-            false,
-            ColorProfile.sRGB,
-            false,
-            "VTF");
+        return TextureFactory.CreateBitmap(vtf, role, originalFormat: "VTF");
     }
 
-    private static Bitmap2D CreateAtlasBitmap(VtfFile vtf)
+    private static Bitmap2D CreateAtlasBitmap(VtfFile vtf, TextureRole role)
     {
         int mipmapLevels = vtf.GetMipmapLevelCount();
         int frameCount = vtf.GetFrameCount();
@@ -95,7 +64,7 @@ internal static class VtfTextureImporter
         // Existing behaviour: textures without a mipmap chain are not atlased.
         if (frameCount <= 1 || mipmapLevels <= 1)
         {
-            return CreateSingleBitmap(vtf);
+            return CreateSingleBitmap(vtf, role);
         }
 
         VtfImage baseImage = vtf.GetBaseImage();
@@ -105,16 +74,10 @@ internal static class VtfTextureImporter
 
         byte[] atlasData = new byte[atlasWidth * frameHeight * BytesPerPixel];
         CopyFramesToAtlas(vtf, frameCount, frameWidth, frameHeight, atlasData);
+        TextureFactory.ApplyRoleProcessing(atlasData, role);
 
-        return new Bitmap2D(
-            atlasData,
-            atlasWidth,
-            frameHeight,
-            TextureFormat.BGRA32,
-            false,
-            ColorProfile.sRGB,
-            false,
-            "VTF_Atlas");
+        return BitmapFactory.CreateBgra32(
+            atlasData, atlasWidth, frameHeight, TextureFactory.GetColorProfile(role), originalFormat: "VTF_Atlas");
     }
 
     /// <summary>

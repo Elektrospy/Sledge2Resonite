@@ -1,4 +1,5 @@
 using Sledge.Formats.Texture.Vtf;
+using Sledge2Resonite.Textures;
 using Sledge2Resonite.Utilities;
 using System;
 using System.Collections.Generic;
@@ -11,16 +12,27 @@ namespace Sledge2Resonite.Importing;
 /// </summary>
 internal static class SledgeAssetCache
 {
-    private static readonly Dictionary<string, VtfFile> Textures = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, VtfFile> LoadedTextures = new(StringComparer.OrdinalIgnoreCase);
 
-    public static void Clear() => Textures.Clear();
+    private static readonly Dictionary<TextureKey, Uri> SavedTextures = new();
 
-    public static void AddTexture(string name, VtfFile vtf) => Textures[name] = vtf;
+    public static void Clear()
+    {
+        LoadedTextures.Clear();
+        SavedTextures.Clear();
+    }
 
-    public static bool TryGetTexture(string name, out VtfFile vtf) => Textures.TryGetValue(name, out vtf);
+    /// <summary>Converted textures that were already saved to the local database during this import.</summary>
+    public static bool TryGetSavedTexture(TextureKey key, out Uri uri) => SavedTextures.TryGetValue(key, out uri);
+
+    public static void AddSavedTexture(TextureKey key, Uri uri) => SavedTextures[key] = uri;
+
+    public static void AddTexture(string name, VtfFile vtf) => LoadedTextures[name] = vtf;
+
+    public static bool TryGetTexture(string name, out VtfFile vtf) => LoadedTextures.TryGetValue(name, out vtf);
 
     public static bool TryGetTextureByPath(string texturePath, out VtfFile vtf) =>
-        Textures.TryGetValue(TexturePathResolver.GetTextureName(texturePath), out vtf);
+        LoadedTextures.TryGetValue(TexturePathResolver.GetTextureName(texturePath), out vtf);
 
-    public static IEnumerable<string> TextureNames => Textures.Keys;
+    public static IEnumerable<string> TextureNames => LoadedTextures.Keys;
 }

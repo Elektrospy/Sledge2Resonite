@@ -4,6 +4,7 @@ using FrooxEngine;
 using Renderite.Shared;
 using Sledge.Formats.Texture.Vtf;
 using Sledge2Resonite.Importing;
+using Sledge2Resonite.Textures;
 using Sledge2Resonite.Utilities;
 using System.Collections.Generic;
 using System.Globalization;
@@ -88,7 +89,7 @@ public abstract class PBSSpecularParser
         PBS_Specular Material,
         Slot Slot,
         Dictionary<string, string> Properties,
-        Bitmap2D NormalMapBitmap);
+        VtfFile NormalMapVtf);
 
     public virtual async Task<PBS_Specular> ParseMaterial(IEnumerable<KeyValuePair<string, string>> properties, string name)
     {
@@ -99,9 +100,10 @@ public abstract class PBSSpecularParser
         await default(ToBackground);
 
         var propertyList = new List<KeyValuePair<string, string>>(properties);
-        Bitmap2D normalMapBitmap = await AssignTexturesAsync(propertyList, slot, material);
+        Dictionary<string, string> propertyLookup = ToDictionary(propertyList);
+        VtfFile normalMapVtf = await AssignTexturesAsync(propertyList, propertyLookup, slot, material);
 
-        var build = new MaterialBuild(material, slot, ToDictionary(propertyList), normalMapBitmap);
+        var build = new MaterialBuild(material, slot, propertyLookup, normalMapVtf);
 
         await ApplyAlphaClipAsync(build);
         await ApplyAlphaBlendAsync(build);
@@ -133,12 +135,16 @@ public abstract class PBSSpecularParser
 
     /// <summary>
     /// Creates a texture for every texture property and assigns it to the matching material slot.
-    /// Returns the normal map bitmap (if any), which is needed later to extract a specular map.
+    /// Returns the VTF of the normal map (if any), which is needed later to extract a specular map.
     /// </summary>
-    private static async Task<Bitmap2D> AssignTexturesAsync(
-        List<KeyValuePair<string, string>> properties, Slot slot, PBS_Specular material)
+    private static async Task<VtfFile> AssignTexturesAsync(
+        List<KeyValuePair<string, string>> properties,
+        Dictionary<string, string> propertyLookup,
+        Slot slot,
+        PBS_Specular material)
     {
-        Bitmap2D normalMapBitmap = null;
+        VtfFile normalMapVtf = null;
+        bool vmtMarksSsBump = IsEnabled(propertyLookup, "$ssbump");
 
         foreach (KeyValuePair<string, string> property in properties)
         {
@@ -153,10 +159,9 @@ public abstract class PBSSpecularParser
                 continue;
             }
 
-            // VTF contains mip-maps, but only the original (base) image is needed
-            Bitmap2D bitmap = vtf.GetBaseImage().ToBitmap(ColorProfile.Linear);
-            StaticTexture2D texture = await AttachSavedTextureAsync(slot, bitmap);
-            TextureFilterConfigurator.Apply(texture, vtf);
+            string textureName = TexturePathResolver.GetTextureName(property.Value);
+            TextureRole role = GetTextureRole(property.Key, textureName, vtf, vmtMarksSsBump);
+            StaticTexture2D texture = await TextureFactory.AttachTextureAsync(slot, vtf, textureName, role);
 
             await default(ToWorld);
             switch (property.Key)
@@ -170,8 +175,7 @@ public abstract class PBSSpecularParser
                 case "$normalmap":
                 case "$bumpmap":
                     material.NormalMap.Target = texture;
-                    normalMapBitmap = bitmap;
-                    await PrepareNormalMapAsync(texture, vtf, TexturePathResolver.GetTextureName(property.Value));
+                    normalMapVtf = vtf;
                     break;
                 case "$heightmap":
                     material.HeightMap.Target = texture;
@@ -181,45 +185,23 @@ public abstract class PBSSpecularParser
             await default(ToBackground);
         }
 
-        return normalMapBitmap;
+        return normalMapVtf;
     }
 
-    private static async Task PrepareNormalMapAsync(StaticTexture2D texture, VtfFile vtf, string textureName)
-    {
-        texture.IsNormalMap.Value = true;
-
-        string lowerName = textureName.ToLower();
-        bool isSSBump = vtf.HasImageFlag(VtfImageFlag.SsBump)
-            && (lowerName.Contains("_bump") || lowerName.Contains("_ssbump"));
-        if (isSSBump && ModSettings.AutoConvertSSBump)
+    private static TextureRole GetTextureRole(string propertyKey, string textureName, VtfFile vtf, bool vmtMarksSsBump) =>
+        propertyKey switch
         {
-            await SSBumpConverter.ConvertToNormalMapAsync(texture);
-        }
-
-        // Source engine uses the DirectX convention for normal maps (Y- / top-down),
-        // Resonite uses OpenGL (Y+ / bottom-up), so the green channel has to be inverted.
-        if (ModSettings.InvertNormalMapGreen)
-        {
-            await texture.InvertG();
-        }
-    }
+            "$basetexture" => TextureRole.Albedo,
+            "$detail" => TextureRole.Detail,
+            "$normalmap" or "$bumpmap" => TextureRoleResolver.ForNormalMap(textureName, vtf, vmtMarksSsBump),
+            "$heightmap" => TextureRole.Height,
+            _ => TextureRole.Specular,
+        };
 
     private static void LogMissingTexture(string texturePath)
     {
         ModLog.Error($"Texture was not found in dictionary with name {TexturePathResolver.GetTextureName(texturePath)}");
         ModLog.Debug("Known textures: " + string.Join(", ", SledgeAssetCache.TextureNames));
-    }
-
-    /// <summary>
-    /// Saves the bitmap to the local database and attaches a texture component for it. Ends on the world thread.
-    /// </summary>
-    private static async Task<StaticTexture2D> AttachSavedTextureAsync(Slot slot, Bitmap2D bitmap)
-    {
-        await default(ToWorld);
-        StaticTexture2D texture = slot.AttachComponent<StaticTexture2D>();
-        texture.URL.Value = await slot.World.Engine.LocalDB.SaveAssetAsync(bitmap);
-        await default(ToWorld);
-        return texture;
     }
 
     #endregion
@@ -283,8 +265,9 @@ public abstract class PBSSpecularParser
         await default(ToBackground);
         VtfImage albedoImage = albedoVtf.GetBaseImage();
         VtfImage maskImage = maskVtf.GetBaseImage();
-        byte[] albedoData = albedoImage.GetBgra32Data();
-        byte[] maskData = maskImage.GetBgra32Data();
+        // Both arrays end up inside bitmaps that are edited below, so work on copies to leave the VTFs untouched.
+        byte[] albedoData = (byte[])albedoImage.GetBgra32Data().Clone();
+        byte[] maskData = (byte[])maskImage.GetBgra32Data().Clone();
 
         // BGRA layout: use the mask's average brightness as alpha, then take the colors from the albedo
         for (int i = 0; i < maskData.Length; i += BytesPerPixel)
@@ -316,7 +299,7 @@ public abstract class PBSSpecularParser
         }
 
         await default(ToBackground);
-        Bitmap2D specularMap = albedoVtf.GetBaseImage().ToBitmap(ColorProfile.Linear, generateMipmaps: true);
+        Bitmap2D specularMap = TextureFactory.CreateBitmap(albedoVtf, TextureRole.Specular, generateMipmaps: true);
         await AssignSpecularMapAsync(build, specularMap);
     }
 
@@ -325,7 +308,7 @@ public abstract class PBSSpecularParser
     /// </summary>
     private static async Task ApplySpecularFromNormalMapAlphaAsync(MaterialBuild build)
     {
-        if (build.NormalMapBitmap == null
+        if (build.NormalMapVtf == null
             || !IsEnabled(build.Properties, "$normalmapalphaenvmapmask")
             || !build.Properties.TryGetValue("$basetexture", out string albedoPath))
         {
@@ -340,14 +323,17 @@ public abstract class PBSSpecularParser
         }
 
         await default(ToBackground);
-        Bitmap2D albedo = albedoVtf.GetBaseImage().ToBitmap(ColorProfile.Linear);
-        Bitmap2D specularMap = CreateSpecularByAlphaTransfer(albedo, build.NormalMapBitmap);
+        Bitmap2D albedo = TextureFactory.CreateBitmap(albedoVtf, TextureRole.Specular);
+
+        // Only the alpha channel of the normal map is used, so it is read as plain data.
+        Bitmap2D normalMapAlpha = TextureFactory.CreateBitmap(build.NormalMapVtf, TextureRole.Mask);
+        Bitmap2D specularMap = CreateSpecularByAlphaTransfer(albedo, normalMapAlpha);
         await AssignSpecularMapAsync(build, specularMap);
     }
 
     private static async Task AssignSpecularMapAsync(MaterialBuild build, Bitmap2D specularMap)
     {
-        StaticTexture2D texture = await AttachSavedTextureAsync(build.Slot, specularMap);
+        StaticTexture2D texture = await TextureFactory.AttachBitmapAsync(build.Slot, specularMap);
         build.Material.SpecularMap.Target = texture;
         await default(ToBackground);
     }
@@ -424,9 +410,9 @@ public abstract class PBSSpecularParser
         }
 
         await default(ToBackground);
-        Bitmap2D emissionBitmap = albedoVtf.GetBaseImage().ToBitmap(ColorProfile.Linear);
+        Bitmap2D emissionBitmap = TextureFactory.CreateBitmap(albedoVtf, TextureRole.Emission);
 
-        StaticTexture2D texture = await AttachSavedTextureAsync(build.Slot, emissionBitmap);
+        StaticTexture2D texture = await TextureFactory.AttachBitmapAsync(build.Slot, emissionBitmap);
         build.Material.EmissiveMap.Target = texture;
 
         // Blend the texture over black so only the emissive parts remain

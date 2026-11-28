@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <Compile Include="../Valve/**/*.cs" LinkBase="Valve" />
+    <Compile Include="../Textures/BgraPixelOps.cs;../Textures/TextureRole.cs;../Textures/TextureKey.cs" LinkBase="Textures" />
     <Compile Include="../Utilities/TexturePathResolver.cs" LinkBase="Utilities" />
     <Compile Include="../Importing/LooseVmtIncludeLoader.cs" LinkBase="Importing" />
   </ItemGroup>

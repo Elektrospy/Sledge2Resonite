@@ -1,5 +1,3 @@
-using Elements.Assets;
-using Renderite.Shared;
 using Sledge.Formats.Texture.Vtf;
 using System;
 using System.Linq;
@@ -20,7 +18,4 @@ internal static class VtfFileExtensions
         vtf.Images.Count / Math.Max(1, vtf.GetMipmapLevelCount());
 
     public static bool HasImageFlag(this VtfFile vtf, VtfImageFlag flag) => vtf.Header.Flags.HasFlag(flag);
-
-    public static Bitmap2D ToBitmap(this VtfImage image, ColorProfile profile, bool generateMipmaps = false) =>
-        BitmapFactory.CreateBgra32(image.GetBgra32Data(), image.Width, image.Height, profile, generateMipmaps);
 }
