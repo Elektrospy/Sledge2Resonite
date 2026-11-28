@@ -16,5 +16,6 @@
     <Compile Include="../Textures/BgraPixelOps.cs;../Textures/TextureRole.cs;../Textures/TextureKey.cs" LinkBase="Textures" />
     <Compile Include="../Utilities/TexturePathResolver.cs" LinkBase="Utilities" />
     <Compile Include="../Importing/LooseVmtIncludeLoader.cs" LinkBase="Importing" />
+    <Compile Include="../Materials/IMaterialConverter.cs;../Materials/MaterialConverterRegistry.cs;../Materials/AlphaUsage.cs" LinkBase="Materials" />
   </ItemGroup>
 </Project>

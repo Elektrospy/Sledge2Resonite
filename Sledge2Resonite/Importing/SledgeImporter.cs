@@ -177,9 +177,14 @@ internal sealed class SledgeImporter
     {
         ModLog.Info($"Current material shader: {material.Shader}");
 
-        // TODO: pick a parser based on the shader name (e.g. LightMappedGeneric)
+        IMaterialConverter converter = MaterialConverters.Default.Resolve(material.Shader, out bool isFallback);
+        if (isFallback)
+        {
+            ModLog.Info($"No converter for shader '{material.Shader}', using {converter.GetType().Name} instead");
+        }
+
         await default(ToBackground);
-        await new VertexLitGenericParser().ParseMaterial(material.Parameters, materialName);
+        await converter.ConvertAsync(material, materialName);
     }
 
     /// <summary>

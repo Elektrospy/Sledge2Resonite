@@ -47,6 +47,20 @@ internal static class Assert
 
     public static void False(bool condition, string what = "") => Equal(false, condition, what);
 
+    public static void Throws<TException>(Action body, string what = "") where TException : Exception
+    {
+        try
+        {
+            body();
+        }
+        catch (TException)
+        {
+            return;
+        }
+
+        throw new Exception($"{what} expected {typeof(TException).Name} but nothing was thrown");
+    }
+
     public static void Null(object value, string what = "")
     {
         if (value != null)

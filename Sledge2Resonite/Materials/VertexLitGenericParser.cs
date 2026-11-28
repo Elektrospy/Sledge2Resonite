@@ -1,8 +1,11 @@
 namespace Sledge2Resonite.Materials;
 
 /// <summary>
-/// Parser for the VertexLitGeneric shader. Currently uses the shared PBS specular conversion as is.
+/// Converter for the VertexLitGeneric shader (models). Currently uses the shared PBS specular conversion as is.
 /// </summary>
-public class VertexLitGenericParser : PBSSpecularParser
+/// <remarks>
+/// TODO: "$phong" and its mask parameters belong here, by overriding <see cref="PBSSpecularParser.ResolveAlphaUsage"/>.
+/// </remarks>
+internal class VertexLitGenericParser : PBSSpecularParser
 {
 }

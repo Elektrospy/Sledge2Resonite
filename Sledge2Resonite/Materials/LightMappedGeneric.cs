@@ -1,9 +1,9 @@
 namespace Sledge2Resonite.Materials;
 
 /// <summary>
-/// Parser for the LightMappedGeneric shader. Currently uses the shared PBS specular conversion as is,
-/// and is not selected by the importer yet.
+/// Converter for the LightmappedGeneric shader (map geometry). Currently uses the shared PBS specular
+/// conversion as is.
 /// </summary>
-public class LightMappedGeneric : PBSSpecularParser
+internal class LightMappedGeneric : PBSSpecularParser
 {
 }

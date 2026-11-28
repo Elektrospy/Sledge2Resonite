@@ -6,6 +6,7 @@ using Sledge.Formats.Texture.Vtf;
 using Sledge2Resonite.Importing;
 using Sledge2Resonite.Textures;
 using Sledge2Resonite.Utilities;
+using Sledge2Resonite.Valve;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
@@ -71,7 +72,7 @@ namespace Sledge2Resonite.Materials;
 /// <see href="https://developer.valvesoftware.com/wiki/Category:List_of_Shader_Parameters"/>
 
 // TODO: fails specular creation on securitystation_bits.vmt -> inside normalmap
-public abstract class PBSSpecularParser
+internal abstract class PBSSpecularParser : IMaterialConverter
 {
     private const int BytesPerPixel = 4;
 
@@ -89,21 +90,30 @@ public abstract class PBSSpecularParser
         PBS_Specular Material,
         Slot Slot,
         Dictionary<string, string> Properties,
-        VtfFile NormalMapVtf);
+        VtfFile NormalMapVtf,
+        AlphaUsage Alpha);
 
-    public virtual async Task<PBS_Specular> ParseMaterial(IEnumerable<KeyValuePair<string, string>> properties, string name)
+    /// <summary>
+    /// Decides how the material uses alpha. Shaders that treat the alpha channels differently override this,
+    /// the conversion below only follows the result.
+    /// </summary>
+    protected virtual AlphaUsage ResolveAlphaUsage(Vmt material) => AlphaUsage.FromEnvmapMaskRules(material);
+
+    public virtual async Task ConvertAsync(Vmt material, string materialName)
     {
+        AlphaUsage alpha = ResolveAlphaUsage(material);
+
         await default(ToWorld);
-        Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + name);
+        Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
         slot.PositionInFrontOfUser();
-        PBS_Specular material = slot.CreateMaterialOrb<PBS_Specular>();
+        PBS_Specular pbsMaterial = slot.CreateMaterialOrb<PBS_Specular>();
         await default(ToBackground);
 
-        var propertyList = new List<KeyValuePair<string, string>>(properties);
+        var propertyList = new List<KeyValuePair<string, string>>(material.Parameters);
         Dictionary<string, string> propertyLookup = ToDictionary(propertyList);
-        VtfFile normalMapVtf = await AssignTexturesAsync(propertyList, propertyLookup, slot, material);
+        VtfFile normalMapVtf = await AssignTexturesAsync(propertyList, propertyLookup, slot, pbsMaterial);
 
-        var build = new MaterialBuild(material, slot, propertyLookup, normalMapVtf);
+        var build = new MaterialBuild(pbsMaterial, slot, propertyLookup, normalMapVtf, alpha);
 
         await ApplyAlphaClipAsync(build);
         await ApplyAlphaBlendAsync(build);
@@ -116,8 +126,6 @@ public abstract class PBSSpecularParser
         await ApplySpecularMapTintAsync(build);
         await ApplyDetailScaleAsync(build);
         await ApplyHeightMapScaleAsync(build);
-
-        return material;
     }
 
     private static Dictionary<string, string> ToDictionary(List<KeyValuePair<string, string>> properties)
@@ -210,15 +218,14 @@ public abstract class PBSSpecularParser
 
     private static async Task ApplyAlphaClipAsync(MaterialBuild build)
     {
-        if (!IsEnabled(build.Properties, "$alphatest"))
+        if (!build.Alpha.AlphaTest)
         {
             return;
         }
 
         await WorldThread.RunAsync(() => build.Material.BlendMode.Value = BlendMode.Cutout);
 
-        if (build.Properties.TryGetValue("$alphatestreference", out string cutoffText)
-            && TryParseFloat(cutoffText, out float cutoff))
+        if (build.Alpha.AlphaTestReference is float cutoff)
         {
             await WorldThread.RunAsync(() => build.Material.AlphaCutoff.Value = cutoff);
         }
@@ -226,13 +233,10 @@ public abstract class PBSSpecularParser
 
     private static async Task ApplyAlphaBlendAsync(MaterialBuild build)
     {
-        if (build.Properties.TryGetValue("$translucent", out string translucent))
+        if (build.Alpha.Translucent)
         {
-            ModLog.Info("alphablend: " + translucent);
-            if (translucent == "1")
-            {
-                await WorldThread.RunAsync(() => build.Material.BlendMode.Value = BlendMode.Alpha);
-            }
+            ModLog.Info("alphablend: translucent");
+            await WorldThread.RunAsync(() => build.Material.BlendMode.Value = BlendMode.Alpha);
         }
     }
 
@@ -287,11 +291,11 @@ public abstract class PBSSpecularParser
     }
 
     /// <summary>
-    /// "$basealphaenvmapmask": the albedo contains the specular map in its alpha channel.
+    /// The albedo contains the specular map in its alpha channel (see <see cref="AlphaUsage.BaseAlphaIsSpecularMask"/>).
     /// </summary>
     private static async Task ApplySpecularFromAlbedoAlphaAsync(MaterialBuild build)
     {
-        if (!IsEnabled(build.Properties, "$basealphaenvmapmask")
+        if (!build.Alpha.BaseAlphaIsSpecularMask
             || !build.Properties.TryGetValue("$basetexture", out string albedoPath)
             || !SledgeAssetCache.TryGetTextureByPath(albedoPath, out VtfFile albedoVtf))
         {
@@ -304,12 +308,12 @@ public abstract class PBSSpecularParser
     }
 
     /// <summary>
-    /// "$normalmapalphaenvmapmask": the normal map contains the specular map in its alpha channel.
+    /// The normal map contains the specular map in its alpha channel (see <see cref="AlphaUsage.NormalAlphaIsSpecularMask"/>).
     /// </summary>
     private static async Task ApplySpecularFromNormalMapAlphaAsync(MaterialBuild build)
     {
         if (build.NormalMapVtf == null
-            || !IsEnabled(build.Properties, "$normalmapalphaenvmapmask")
+            || !build.Alpha.NormalAlphaIsSpecularMask
             || !build.Properties.TryGetValue("$basetexture", out string albedoPath))
         {
             return;
