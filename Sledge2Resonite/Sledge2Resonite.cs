@@ -8,7 +8,7 @@ namespace Sledge2Resonite;
 
 public class Sledge2Resonite : ResoniteMod
 {
-    private const string ModVersion = "0.3.1";
+    private const string ModVersion = "0.4.0";
     private const string HarmonyId = "net.Elektrospy.Sledge2Resonite";
 
     public override string Name => "Sledge2Resonite";

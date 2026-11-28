@@ -2,15 +2,13 @@ using Elements.Core;
 using FrooxEngine;
 using FrooxEngine.Undo;
 using Sledge.Formats.Texture.Vtf;
-using Sledge.Formats.Valve;
 using Sledge2Resonite.Materials;
-using Sledge2Resonite.Preprocessing;
 using Sledge2Resonite.Utilities;
+using Sledge2Resonite.Valve;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using File = System.IO.File;
 using Path = System.IO.Path;
@@ -31,7 +29,6 @@ internal sealed class SledgeImporter
         "$envmapmask", "$selfillumtexture", "$selfillummask",
     };
 
-    private readonly SerialisedObjectFormatter valveFormatter = new();
     private readonly ImportGrid grid = new();
 
     public static async Task ImportAsync(IEnumerable<string> files)
@@ -123,14 +120,15 @@ internal sealed class SledgeImporter
             return;
         }
 
-        // Clean up the vmt before handing it over to the format library for parsing
-        if (!VmtPreprocessor.TryPreprocess(vmtText, out string cleanedVmt))
+        var loader = new LooseVmtIncludeLoader(path);
+        Vmt material = Vmt.Parse(vmtText, materialName, loader.Load);
+
+        foreach (string diagnostic in material.Diagnostics)
         {
-            return;
+            ModLog.Debug(diagnostic);
         }
 
-        SerialisedObject material = TryDeserializeFirstObject(cleanedVmt);
-        if (material == null)
+        if (!material.IsLoaded)
         {
             ModLog.Error($"{path} does not contain a material definition");
             return;
@@ -155,23 +153,9 @@ internal sealed class SledgeImporter
         await LutImporter.ImportAsync(path, slot);
     }
 
-    private SerialisedObject TryDeserializeFirstObject(string valveText)
+    private static void LoadReferencedTextures(Vmt material, string vmtPath)
     {
-        try
-        {
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(valveText));
-            return valveFormatter.Deserialize(stream).ToList().FirstOrDefault();
-        }
-        catch (Exception ex)
-        {
-            ModLog.Error($"valve deserialize error: {ex.Message}");
-            return null;
-        }
-    }
-
-    private static void LoadReferencedTextures(SerialisedObject material, string vmtPath)
-    {
-        foreach (KeyValuePair<string, string> property in material.Properties)
+        foreach (KeyValuePair<string, string> property in material.Parameters)
         {
             if (!TextureProperties.Contains(property.Key))
             {
@@ -189,13 +173,13 @@ internal sealed class SledgeImporter
         }
     }
 
-    private static async Task CreateMaterialOrbAsync(string materialName, SerialisedObject material)
+    private static async Task CreateMaterialOrbAsync(string materialName, Vmt material)
     {
-        ModLog.Info($"Current material shader: {material.Name}");
+        ModLog.Info($"Current material shader: {material.Shader}");
 
         // TODO: pick a parser based on the shader name (e.g. LightMappedGeneric)
         await default(ToBackground);
-        await new VertexLitGenericParser().ParseMaterial(material.Properties, materialName);
+        await new VertexLitGenericParser().ParseMaterial(material.Parameters, materialName);
     }
 
     /// <summary>

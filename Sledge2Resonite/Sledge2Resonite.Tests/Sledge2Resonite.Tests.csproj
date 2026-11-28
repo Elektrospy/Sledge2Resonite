@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Tests for the engine independent parts of the mod (the Valve/ folder). The sources are linked in,
+    so no Resonite install is needed. Run it with "dotnet run" from this folder.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <UseAppHost>false</UseAppHost>
+    <RootNamespace>Sledge2Resonite.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../Valve/**/*.cs" LinkBase="Valve" />
+    <Compile Include="../Utilities/TexturePathResolver.cs" LinkBase="Utilities" />
+    <Compile Include="../Importing/LooseVmtIncludeLoader.cs" LinkBase="Importing" />
+  </ItemGroup>
+</Project>

@@ -20,6 +20,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Sledge.Formats", "..\sledge
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Sledge.Formats.Texture", "..\sledge-formats\Sledge.Formats.Texture\Sledge.Formats.Texture.csproj", "{0A29FE6D-A5C9-4D0D-9F18-0152498848E7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Sledge2Resonite.Tests", "Sledge2Resonite.Tests\Sledge2Resonite.Tests.csproj", "{E64C59A2-E74F-4606-972C-B3B10CAF5BBA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -41,6 +43,10 @@ Global
 		{0A29FE6D-A5C9-4D0D-9F18-0152498848E7}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0A29FE6D-A5C9-4D0D-9F18-0152498848E7}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0A29FE6D-A5C9-4D0D-9F18-0152498848E7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E64C59A2-E74F-4606-972C-B3B10CAF5BBA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E64C59A2-E74F-4606-972C-B3B10CAF5BBA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E64C59A2-E74F-4606-972C-B3B10CAF5BBA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E64C59A2-E74F-4606-972C-B3B10CAF5BBA}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
