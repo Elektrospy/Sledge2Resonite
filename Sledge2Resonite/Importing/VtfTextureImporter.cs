@@ -76,9 +76,9 @@ internal static class VtfTextureImporter
         int atlasHeight = layout.AtlasHeight(frameHeight);
         ModLog.Debug($"Atlas layout: {layout.Columns}x{layout.Rows} cells of {frameWidth}x{frameHeight}, {atlasWidth}x{atlasHeight} pixels");
 
-        if (atlasHeight > AtlasLayout.MaxDimension)
+        if (atlasWidth > AtlasLayout.MaxDimension || atlasHeight > AtlasLayout.MaxDimension)
         {
-            ModLog.Info($"Warning: the frame atlas is {atlasWidth}x{atlasHeight}, which is more than {AtlasLayout.MaxDimension} pixels high and may not load");
+            ModLog.Info($"Warning: the frame atlas is {atlasWidth}x{atlasHeight}, which is more than {AtlasLayout.MaxDimension} pixels in one direction and may not load");
         }
 
         byte[] atlasData = new byte[atlasWidth * atlasHeight * BytesPerPixel];

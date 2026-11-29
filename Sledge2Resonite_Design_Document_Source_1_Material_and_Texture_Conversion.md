@@ -1,6 +1,6 @@
 # Sledge2Resonite: Source 1 Material and Texture Conversion
 
-Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 8 added)
+Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 8 and atlas layout optimizer added)
 
 ## 1. Purpose and scope
 
@@ -28,7 +28,7 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 | Materials | `Materials/` | Converter registry, shader names and aliases, converters (PBS, unlit, refract), alpha, specular and unlit rules, animation and scroll proxies | Rules yes, converters no |
 | Textures | `Textures/` | Texture roles, pixel operations, atlas layout, texture factory with per-import cache | Partly |
 | Utilities | `Utilities/` | Path resolving, reflection helpers, texture transform lookup, bitmap helpers | Partly |
-| Tests | `Sledge2Resonite.Tests/` | 105 tests over the engine-free sources, no packages needed | n/a |
+| Tests | `Sledge2Resonite.Tests/` | 110 tests over the engine-free sources, no packages needed | n/a |
 
 **Design principles**
 
@@ -67,7 +67,7 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 
 ### 3.3 Animation and scrolling
 
-- The frames of a multi-frame VTF are laid out as a grid sprite sheet, wrapping at 8192 px wide, and imported as one texture.
+- The frames of a multi-frame VTF are laid out as a grid sprite sheet and imported as one texture. `AtlasLayout.For` tries every column count and keeps the grid that fits 8192 px in both directions with the lowest cost: share of empty cells plus 0.25 times the distance from a square (in pixels). So a count that divides evenly wastes nothing and an awkward count (a prime, say) takes a few empty cells rather than becoming a strip. If no grid fits, the one overflowing least is used and the importer warns.
 - `AnimatedTexture` and `MaterialModifyAnimated` proxies attach `AtlasInfo` (grid size and frame count), `UVAtlasAnimator` (drives the texture scale and offset) and `TimeIntDriver` (the frame counter, at `animatedTextureFrameRate`, default 30).
 - Maps made from the animated base texture (emission, specular from albedo alpha) use the same sheet, so every map stays in step.
 - `TextureScroll` proxies attach a `Panner2D` to the texture offset. An animation wins if both want the same field.
@@ -86,6 +86,7 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 | 5 | Importer hook for the runtime-async `ImportTask` on .NET 11, file logging | Done |
 | 6 | Animated textures as sprite sheets, refract conversion | Done |
 | 8 | Static texture transforms: engine-free `StaticTransformSettings` with tests, applied by all converters after animation and scroll | Done in code, 13 new tests, vertical direction needs an in-game check |
+| 8b | Squareness-aware atlas layout: least waste first, compact shape, both directions within the limit | Done, in-game check of a long animation pending |
 | 7 | `MaterialModifyAnimated`, material-agnostic animator and scroll, emission and specular follow the atlas, unlit family, shader aliases | Delivered as a patch, needs an in-game test and a commit |
 
 **Verification status**
@@ -174,7 +175,7 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 
 ## 8. Testing approach
 
-- **Unit tests** (105) cover everything engine-free: parsing, static texture transforms, conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, unlit rules and the shader name table. They run with `dotnet run` in the test project and need no packages.
+- **Unit tests** (110) cover everything engine-free: parsing, static texture transforms, conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, unlit rules and the shader name table. They run with `dotnet run` in the test project and need no packages.
 - **Compile check against the real engine** catches wrong engine calls. Reflection-based calls are checked separately against the assemblies.
 - **In-game checks** remain manual, which is why stage 15 adds a sample set with expected results.
 - New rules should be added as engine-free classes with tests first, then wired into a converter.

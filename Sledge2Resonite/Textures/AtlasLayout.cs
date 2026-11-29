@@ -21,21 +21,80 @@ internal readonly record struct AtlasLayout(int Columns, int Rows, int Frames)
     public bool IsAtlas => Frames > 1;
 
     /// <summary>
-    /// Keeps all frames in one row as long as that fits into <paramref name="maxDimension"/>, otherwise wraps
-    /// them into the fewest rows that fit, with the frames spread evenly over the columns.
+    /// How much the squareness of the atlas counts against the empty cells, from 0 (only waste matters) to 1
+    /// (only squareness matters). A low value keeps the waste small and still avoids long strips: with 0.25 a prime
+    /// number of frames takes a few empty cells in exchange for a compact atlas, but a count that divides evenly
+    /// never gets empty cells for the sake of a slightly squarer shape.
     /// </summary>
-    public static AtlasLayout For(int frames, int frameWidth, int frameHeight, int maxDimension = MaxDimension)
+    public const float DefaultSquarenessWeight = 0.25f;
+
+    /// <summary>Number of cells that hold no frame.</summary>
+    public int EmptyCells => Columns * Rows - Frames;
+
+    /// <summary>
+    /// Picks the grid for <paramref name="frames"/> frames of the given size by trying every number of columns.
+    /// The atlas must fit into <paramref name="maxDimension"/> in both directions, and among the grids that fit the
+    /// one with the lowest cost wins, where the cost is the share of empty cells plus the squareness weight times
+    /// how far the atlas is from a square (<c>1 - shorter side / longer side</c>, in pixels, so non square frames
+    /// are taken into account). Ties go to fewer empty cells, then to the wider atlas.
+    /// </summary>
+    /// <remarks>
+    /// When no grid fits (a frame wider than the limit, or so many tall frames that even the best grid is too big),
+    /// the grid that overflows the least is used, so the import still happens and only the importer warns.
+    /// </remarks>
+    public static AtlasLayout For(
+        int frames, int frameWidth, int frameHeight, int maxDimension = MaxDimension,
+        float squarenessWeight = DefaultSquarenessWeight)
     {
         if (frames <= 1)
         {
             return None;
         }
 
-        int maxColumns = Math.Max(1, maxDimension / Math.Max(1, frameWidth));
-        int columns = Math.Min(frames, maxColumns);
-        int rows = (frames + columns - 1) / columns;
-        columns = (frames + rows - 1) / rows;
-        return new AtlasLayout(columns, rows, frames);
+        long width = Math.Max(1, frameWidth);
+        long height = Math.Max(1, frameHeight);
+        double weight = Math.Min(1.0, Math.Max(0.0, squarenessWeight));
+
+        AtlasLayout best = default;
+        long bestOverflow = long.MaxValue;
+        double bestCost = double.MaxValue;
+        const double tolerance = 1e-9;
+
+        for (int columns = 1; columns <= frames; columns++)
+        {
+            int rows = (frames + columns - 1) / columns;
+            long atlasWidth = columns * width;
+            long atlasHeight = rows * height;
+            long overflow = Math.Max(0, atlasWidth - maxDimension) + Math.Max(0, atlasHeight - maxDimension);
+
+            int empty = columns * rows - frames;
+            double squareness = 1.0 - (double)Math.Min(atlasWidth, atlasHeight) / Math.Max(atlasWidth, atlasHeight);
+            double cost = (double)empty / (columns * rows) + weight * squareness;
+
+            bool better;
+            if (overflow != bestOverflow)
+            {
+                better = overflow < bestOverflow;
+            }
+            else if (Math.Abs(cost - bestCost) > tolerance)
+            {
+                better = cost < bestCost;
+            }
+            else
+            {
+                // equal cost: fewer empty cells, then more columns (the loop goes up, so later means wider)
+                better = empty <= best.EmptyCells;
+            }
+
+            if (better)
+            {
+                best = new AtlasLayout(columns, rows, frames);
+                bestOverflow = overflow;
+                bestCost = cost;
+            }
+        }
+
+        return best;
     }
 
     public int AtlasWidth(int frameWidth) => Columns * frameWidth;

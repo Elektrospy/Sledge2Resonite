@@ -13,36 +13,92 @@ internal static class AtlasTests
             Assert.Equal(AtlasLayout.None, layout);
         });
 
-        TestRunner.Add("Atlas: frames that fit stay in one row", () =>
+        TestRunner.Add("Atlas: frames that divide evenly form a square grid", () =>
         {
             AtlasLayout layout = AtlasLayout.For(16, 256, 256);
-            Assert.Equal(16, layout.Columns, "columns");
-            Assert.Equal(1, layout.Rows, "rows");
-            Assert.Equal(4096, layout.AtlasWidth(256), "width");
+            Assert.Equal(4, layout.Columns, "columns");
+            Assert.Equal(4, layout.Rows, "rows");
+            Assert.Equal(0, layout.EmptyCells, "empty");
         });
 
-        TestRunner.Add("Atlas: a long animation wraps into rows", () =>
+        TestRunner.Add("Atlas: a long animation becomes a compact atlas instead of a strip", () =>
         {
-            // 64 frames of 512 px would be 32768 px wide in one row
+            // 64 frames of 512 px: 16 x 4 would be 8192 x 2048, 8 x 8 is 4096 x 4096 without waste
             AtlasLayout layout = AtlasLayout.For(64, 512, 512);
-            Assert.True(layout.AtlasWidth(512) <= AtlasLayout.MaxDimension, "width");
-            Assert.True(layout.Columns * layout.Rows >= 64, "all frames have a cell");
-            Assert.Equal(64, layout.Frames, "frames");
-            Assert.Equal(16, layout.Columns, "columns");
+            Assert.Equal(8, layout.Columns, "columns");
+            Assert.Equal(8, layout.Rows, "rows");
+        });
+
+        TestRunner.Add("Atlas: frames that are not square give a squarish atlas in pixels", () =>
+        {
+            // 8 frames of 256 x 64: 1 x 8 is 256 x 512, 2 x 4 is 512 x 256, 4 x 2 is 1024 x 128; wider wins the tie
+            AtlasLayout layout = AtlasLayout.For(8, 256, 64);
+            Assert.Equal(2, layout.Columns, "columns");
             Assert.Equal(4, layout.Rows, "rows");
         });
 
-        TestRunner.Add("Atlas: wrapped frames are spread evenly and an incomplete last row is allowed", () =>
+        TestRunner.Add("Atlas: a prime number of frames trades a few empty cells for a compact atlas", () =>
         {
-            // at most 4 columns fit; 10 frames need 3 rows, which 4 columns fill with 2 cells to spare
-            AtlasLayout layout = AtlasLayout.For(10, 2048, 64, maxDimension: 8192);
-            Assert.Equal(4, layout.Columns, "columns");
-            Assert.Equal(3, layout.Rows, "rows");
+            AtlasLayout layout = AtlasLayout.For(17, 64, 64);
+            Assert.True(layout.EmptyCells <= 3, "little waste");
+            Assert.True(layout.Columns <= 8 && layout.Rows >= 2, "no strip");
+        });
 
-            // 9 frames: 3 rows of 3 instead of 4 + 4 + 1
-            AtlasLayout even = AtlasLayout.For(9, 2048, 64, maxDimension: 8192);
-            Assert.Equal(3, even.Columns, "even columns");
-            Assert.Equal(3, even.Rows, "even rows");
+        TestRunner.Add("Atlas: squareness weight 0 only minimises the waste, 1 only the shape", () =>
+        {
+            AtlasLayout wasteOnly = AtlasLayout.For(17, 64, 64, squarenessWeight: 0f);
+            Assert.Equal(0, wasteOnly.EmptyCells, "no waste");
+            AtlasLayout shapeOnly = AtlasLayout.For(17, 64, 64, squarenessWeight: 1f);
+            Assert.Equal(5, shapeOnly.Columns, "columns");
+            Assert.Equal(4, shapeOnly.Rows, "rows");
+        });
+
+        TestRunner.Add("Atlas: both directions stay within the limit when a grid can fit", () =>
+        {
+            // wide frames: only 4 columns fit, and 10 frames fit into a 8192 high atlas at any grid
+            AtlasLayout layout = AtlasLayout.For(10, 2048, 64, maxDimension: 8192);
+            Assert.True(layout.AtlasWidth(2048) <= 8192, "width");
+            Assert.True(layout.AtlasHeight(64) <= 8192, "height");
+            // tall frames must not end up in one overly tall column
+            AtlasLayout tall = AtlasLayout.For(20, 64, 1024, maxDimension: 8192);
+            Assert.True(tall.AtlasHeight(1024) <= 8192, "tall height");
+            Assert.True(tall.AtlasWidth(64) <= 8192, "tall width");
+        });
+
+        TestRunner.Add("Atlas: every frame count gets a valid layout that respects the limit when possible", () =>
+        {
+            int[][] sizes = { new[] { 64, 64 }, new[] { 256, 256 }, new[] { 512, 128 }, new[] { 32, 512 }, new[] { 128, 128 } };
+            foreach (int[] size in sizes)
+            {
+                for (int frames = 2; frames <= 300; frames++)
+                {
+                    AtlasLayout layout = AtlasLayout.For(frames, size[0], size[1]);
+                    string what = $"{frames} frames of {size[0]}x{size[1]}";
+                    Assert.Equal(frames, layout.Frames, what + " frames");
+                    Assert.True(layout.Columns * layout.Rows >= frames, what + " has a cell for every frame");
+                    Assert.True(layout.EmptyCells < layout.Columns, what + " has no empty row");
+                    Assert.True(layout.AtlasWidth(size[0]) <= AtlasLayout.MaxDimension, what + " width");
+                    Assert.True(layout.AtlasHeight(size[1]) <= AtlasLayout.MaxDimension, what + " height");
+                }
+            }
+        });
+
+        TestRunner.Add("Atlas: the chosen layout is never costlier than a plain strip", () =>
+        {
+            for (int frames = 2; frames <= 200; frames++)
+            {
+                AtlasLayout layout = AtlasLayout.For(frames, 128, 128);
+                double Cost(int columns)
+                {
+                    int rows = (frames + columns - 1) / columns;
+                    double w = columns * 128.0;
+                    double h = rows * 128.0;
+                    return (double)(columns * rows - frames) / (columns * rows)
+                        + AtlasLayout.DefaultSquarenessWeight * (1 - System.Math.Min(w, h) / System.Math.Max(w, h));
+                }
+
+                Assert.True(Cost(layout.Columns) <= Cost(frames) + 1e-9, $"{frames} frames beats the strip");
+            }
         });
 
         TestRunner.Add("Atlas: a frame wider than the limit still gets one column", () =>

@@ -109,15 +109,16 @@ internal static class AnimationProxyTests
             Assert.Equal(10f, framerates["$detail"]);
         });
 
-        TestRunner.Add("Animation: the flare's 23 frames of 1024x512 become an 8x3 atlas", () =>
+        TestRunner.Add("Animation: the flare's 23 frames of 1024x512 become a 4x6 atlas with one empty cell", () =>
         {
             AtlasLayout layout = AtlasLayout.For(23, 1024, 512);
 
-            Assert.Equal(8, layout.Columns);
-            Assert.Equal(3, layout.Rows);
+            Assert.Equal(4, layout.Columns);
+            Assert.Equal(6, layout.Rows);
             Assert.Equal(23, layout.Frames);
-            Assert.Equal(8192, layout.AtlasWidth(1024));
-            Assert.Equal(1536, layout.AtlasHeight(512));
+            Assert.Equal(1, layout.EmptyCells);
+            Assert.Equal(4096, layout.AtlasWidth(1024));
+            Assert.Equal(3072, layout.AtlasHeight(512));
         });
     }
 }
