@@ -8,8 +8,8 @@
       "args": [],
       "stopAtEntry": false,
       "externalConsole": false,
-      "cwd": "/home/elektrospy/Projects/Resonite/Sledge2Resonite",
-      "program": "/home/elektrospy/Projects/Resonite/Sledge2Resonite/build/Release/outRelease",
+      "cwd": "${workspaceFolder}/Sledge2Resonite",
+      "program": "${workspaceFolder}/Sledge2Resonite/build/Release/outRelease",
       "MIMode": "gdb",
       "miDebuggerPath": "gdb",
       "setupCommands": [
