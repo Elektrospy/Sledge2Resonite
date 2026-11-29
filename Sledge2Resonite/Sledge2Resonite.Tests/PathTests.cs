@@ -1,4 +1,4 @@
-using Sledge2Resonite.Importing;
+using Sledge2Resonite.Content;
 using Sledge2Resonite.Utilities;
 using Sledge2Resonite.Valve;
 using System;
@@ -28,14 +28,12 @@ internal static class PathTests
             Assert.False(TexturePathResolver.TryGetGameRoot("/home/u/downloads/a.vmt", out _));
         });
 
-        TestRunner.Add("resolve builds the texture path from the material path", () =>
+        TestRunner.Add("texture key keeps the folder and ignores case, separators and extension", () =>
         {
-            Assert.Equal("/g/bms/materials/models/lamp.vtf",
-                TexturePathResolver.Resolve("models\\lamp", "/g/bms/materials/models/a.vmt"));
-            Assert.Equal("/g/bms/materials/models/lamp.vtf",
-                TexturePathResolver.Resolve("/models/lamp.vtf", "/g/bms/materials/models/a.vmt"));
-            Assert.Equal(string.Empty, TexturePathResolver.Resolve("x", "/nowhere/a.vmt"));
-            Assert.Equal(string.Empty, TexturePathResolver.Resolve(null, "/g/materials/a.vmt"));
+            Assert.Equal("models/props/lamp", TexturePathResolver.GetTextureKey("Models\\Props\\Lamp.VTF"));
+            Assert.Equal("models/props/lamp", TexturePathResolver.GetTextureKey("/models/props/lamp"));
+            Assert.True(TexturePathResolver.GetTextureKey("a/foo") != TexturePathResolver.GetTextureKey("b/foo"),
+                "same file name in different folders");
         });
 
         TestRunner.Add("include loader finds the base of a patch material on disk", () =>
@@ -51,19 +49,20 @@ internal static class PathTests
                 File.WriteAllText(patchPath,
                     "\"patch\" { \"include\" \"materials/models/base.vmt\" \"insert\" { \"$alpha\" \"0.5\" } }");
 
-                var loader = new LooseVmtIncludeLoader(patchPath);
-                Vmt vmt = Vmt.Parse(File.ReadAllText(patchPath), "patched", loader.Load);
+                ContentManager content = ContentManager.ForImportedFile(patchPath);
+                Vmt vmt = Vmt.Parse(File.ReadAllText(patchPath), "patched", content.LoadVmtInclude);
 
                 Assert.Equal("vertexlitgeneric", vmt.Shader);
                 Assert.Equal("models/base", vmt.GetString("$basetexture"));
                 Assert.Equal("0.5", vmt.GetString("$alpha"));
 
                 // Also works without the "materials/" prefix and the extension.
-                Assert.True(loader.Load("models/base") != null, "short include path");
-                Assert.Null(loader.Load("models/missing"), "missing file");
+                Assert.True(content.LoadVmtInclude("models/base") != null, "short include path");
+                Assert.Null(content.LoadVmtInclude("models/missing"), "missing file");
             }
             finally
             {
+                ContentManager.ClearCache();
                 Directory.Delete(root, true);
             }
         });

@@ -185,7 +185,8 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
             string textureName = TexturePathResolver.GetTextureName(property.Value);
             TextureRole role = GetTextureRole(property.Key, textureName, vtf, vmtMarksSsBump);
-            StaticTexture2D texture = await animated.AttachTextureAsync(slot, property.Key, vtf, textureName, role);
+            StaticTexture2D texture = await animated.AttachTextureAsync(
+                slot, property.Key, vtf, TexturePathResolver.GetTextureKey(property.Value), role);
 
             await default(ToWorld);
             switch (property.Key)
@@ -476,8 +477,8 @@ internal abstract class PBSSpecularParser : IMaterialConverter
     private static Task<StaticTexture2D> AttachBaseDerivedTextureAsync(
         MaterialBuild build, VtfFile albedoVtf, string albedoPath, TextureRole role)
     {
-        string name = TexturePathResolver.GetTextureName(albedoPath);
-        return build.Animation.AttachTextureAsync(build.Slot, "$basetexture", albedoVtf, name, role);
+        string key = TexturePathResolver.GetTextureKey(albedoPath);
+        return build.Animation.AttachTextureAsync(build.Slot, "$basetexture", albedoVtf, key, role);
     }
 
     private static async Task ApplyEmissionColorAsync(MaterialBuild build)

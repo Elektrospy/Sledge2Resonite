@@ -94,8 +94,8 @@ internal sealed class UnlitGenericParser : IMaterialConverter
             return;
         }
 
-        string name = TexturePathResolver.GetTextureName(path);
-        StaticTexture2D texture = await animated.AttachTextureAsync(slot, property, vtf, name, TextureRole.Albedo);
+        string key = TexturePathResolver.GetTextureKey(path);
+        StaticTexture2D texture = await animated.AttachTextureAsync(slot, property, vtf, key, TextureRole.Albedo);
 
         await WorldThread.RunAsync(() => unlit.Texture.Target = texture);
     }

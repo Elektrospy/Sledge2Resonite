@@ -1,3 +1,4 @@
+using Sledge2Resonite.Content;
 using System;
 using System.IO;
 using System.Linq;
@@ -13,7 +14,8 @@ internal static class TexturePathResolver
     private const string TextureExtension = ".vtf";
 
     /// <summary>
-    /// "models/props/lamp" or "models\props\lamp.vtf" -> "lamp". VTF files are cached by file name only.
+    /// "models/props/lamp" or "models\props\lamp.vtf" -> "lamp". The file name only, for display and for textures
+    /// dropped on their own. Use <see cref="GetTextureKey"/> to tell textures apart.
     /// </summary>
     public static string GetTextureName(string texturePath)
     {
@@ -21,6 +23,12 @@ internal static class TexturePathResolver
         int lastSlash = path.LastIndexOf('/');
         return lastSlash < 0 ? path : path.Substring(lastSlash + 1);
     }
+
+    /// <summary>
+    /// "Models\Props\Lamp.vtf" -> "models/props/lamp". Unlike <see cref="GetTextureName"/> the folder is kept, so two
+    /// textures with the same file name in different folders stay apart.
+    /// </summary>
+    public static string GetTextureKey(string texturePath) => ContentPath.TextureId(texturePath);
 
     /// <summary>
     /// Finds the folder that contains "materials" in the path of a material, e.g.
@@ -47,44 +55,23 @@ internal static class TexturePathResolver
     }
 
     /// <summary>
-    /// Builds the absolute .vtf path of a texture from the path of the VMT that references it.
-    /// <code>
-    /// texture (from vmt): models/props_blackmesa/lamppost03_grey_on
-    /// material path:      C:/Steam/.../bms/materials/models/props_blackmesa/lamppost.vmt
-    /// result:             C:/Steam/.../bms/materials/models/props_blackmesa/lamppost03_grey_on.vtf
-    /// </code>
-    /// Returns an empty string when the path cannot be resolved.
-    /// </summary>
-    public static string Resolve(string textureName, string materialPath)
-    {
-        if (string.IsNullOrEmpty(textureName))
-        {
-            return string.Empty;
-        }
-
-        if (!TryGetGameRoot(materialPath, out string gameRoot))
-        {
-            ModLog.Error($"Material path does not contain a 'materials' folder: {materialPath}");
-            return string.Empty;
-        }
-
-        string relativePath = RemoveTextureExtension(NormalizeSeparators(textureName)).TrimStart('/');
-        return gameRoot + MaterialsFolder + relativePath + TextureExtension;
-    }
-
-    /// <summary>
     /// Source engine paths are case-insensitive, but Linux file systems are not ("Wood/foo" in a VMT,
     /// "wood/foo" on disk). Returns the path as it exists on disk, matching each segment ignoring case,
     /// or null when no match exists.
     /// </summary>
-    public static string FindExistingPathIgnoreCase(string path)
+    public static string FindExistingPathIgnoreCase(string path) => FindIgnoreCase(path, wantDirectory: false);
+
+    /// <summary>Like <see cref="FindExistingPathIgnoreCase"/>, for a folder.</summary>
+    public static string FindExistingDirectoryIgnoreCase(string path) => FindIgnoreCase(path, wantDirectory: true);
+
+    private static string FindIgnoreCase(string path, bool wantDirectory)
     {
         if (string.IsNullOrEmpty(path))
         {
             return null;
         }
 
-        if (File.Exists(path))
+        if (wantDirectory ? Directory.Exists(path) : File.Exists(path))
         {
             return path;
         }
@@ -100,8 +87,8 @@ internal static class TexturePathResolver
             for (int i = 0; i < segments.Length; i++)
             {
                 string candidate = Path.Combine(current, segments[i]);
-                bool isLast = i == segments.Length - 1;
-                if (isLast ? File.Exists(candidate) : Directory.Exists(candidate))
+                bool needsFile = !wantDirectory && i == segments.Length - 1;
+                if (needsFile ? File.Exists(candidate) : Directory.Exists(candidate))
                 {
                     current = candidate;
                     continue;
@@ -117,7 +104,7 @@ internal static class TexturePathResolver
                 current = match;
             }
 
-            return File.Exists(current) ? current : null;
+            return (wantDirectory ? Directory.Exists(current) : File.Exists(current)) ? current : null;
         }
         catch (Exception)
         {

@@ -75,7 +75,8 @@ internal sealed class RefractParser : IMaterialConverter
             role = TextureRoleResolver.ForNormalMap(name, vtf, false);
         }
 
-        StaticTexture2D texture = await animated.AttachTextureAsync(slot, property, vtf, name, role);
+        StaticTexture2D texture = await animated.AttachTextureAsync(
+            slot, property, vtf, TexturePathResolver.GetTextureKey(path), role);
 
         await WorldThread.RunAsync(() => assign(texture));
     }

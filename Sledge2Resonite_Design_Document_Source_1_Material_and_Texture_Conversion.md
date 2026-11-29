@@ -1,6 +1,6 @@
 # Sledge2Resonite: Source 1 Material and Texture Conversion
 
-Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 8, atlas layout optimizer and shared animation grid added)
+Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 9, content manager with VPK and gameinfo support added)
 
 ## 1. Purpose and scope
 
@@ -22,13 +22,14 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 
 | Layer | Location | Responsibility | Engine-free |
 | --- | --- | --- | --- |
-| Importing | `Importing/` | Dispatch of dropped files, VTF loading and cache, sprite sheet and LUT import, include loading | No |
+| Importing | `Importing/` | Dispatch of dropped files, VTF loading and cache, sprite sheet and LUT import | No |
+| Content | `Content/` | Game file lookup: content provider interface, case-insensitive loose folders, VPK reader, `gameinfo.txt` search paths, search order, VMT include loading | Yes |
 | Patches | `Patches/` | Harmony prefix that routes `.vtf`, `.vmt` and `.raw` files to the importer | No |
 | Valve | `Valve/` | KV1 lexer and parser, conditions, patch materials, typed getters, vectors, transforms, animation proxy parsing | Yes |
 | Materials | `Materials/` | Converter registry, shader names and aliases, converters (PBS, unlit, refract), alpha, specular and unlit rules, animation and scroll proxies | Rules yes, converters no |
 | Textures | `Textures/` | Texture roles, pixel operations, atlas layout, texture factory with per-import cache | Partly |
 | Utilities | `Utilities/` | Path resolving, reflection helpers, texture transform lookup, bitmap helpers | Partly |
-| Tests | `Sledge2Resonite.Tests/` | 115 tests over the engine-free sources, no packages needed | n/a |
+| Tests | `Sledge2Resonite.Tests/` | 130 tests over the engine-free sources, no packages needed | n/a |
 
 **Design principles**
 
@@ -76,6 +77,14 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 - Static `$basetexturetransform`, `$bumptransform` (main textures) and `$detailtexturetransform`, `$bumptransform2` (detail) become the material's texture scale and offset, with `offset = centre * (1 - scale) + translate`. The first transform set wins for the main group; a differing one is logged. Rotation is logged and ignored. With the setting `flipTransformVertical` (default on, because Resonite's V runs up) the vertical centre is mirrored and the vertical translate negated. A field that an animation or scroll drives is left alone: an animation owns scale and offset, a scroll only the offset.
 - Both work on any material with `TextureScale` and `TextureOffset` fields, found by name. Checked against the real engine types: 28 of 67 concrete material types qualify, including the PBS family and `UnlitMaterial`. Others are skipped with a log line.
 
+### 3.4 Content lookup
+
+- Everything a material needs from disk is requested through `ContentManager.ForImportedFile(vmtPath)`: texture VTFs and `patch` includes. The game folder is the parent of the `materials` folder in the path of the imported VMT, as before; without one there is nothing to search.
+- Requests use game-relative paths (`materials/models/foo.vtf`, built by `ContentPath`) and every provider matches ignoring case, so `Models/Foo` finds `models/foo.vtf` on a case-sensitive file system. A folder is listed once and remembered for the import.
+- Search order: the dropped game folder, then the content `SearchPaths` of the nearest `gameinfo.txt` (in the game folder or up to five levels above), in file order. Keys count as content when one of their `+` parts is `game`, `mod` or `platform`. `|gameinfo_path|` is the gameinfo folder. `|all_source_engine_paths|` and relative paths start in the folder above the game, then in the folders beside it, then in the games of a Steam `common` folder next to it. `name.vpk` stands for `name_dir.vpk`, `dir/*` adds the folder and its archives, `dir/*.vpk` the archives. The first location that has a file wins, like in Source.
+- `VpkArchive` reads version 1 and 2 packages with our own code (about 200 lines), so there is no library licence to check. The directory tree is read when the archive is opened, file data when it is asked for, from the directory file or the numbered data files (found ignoring case). Preload bytes are joined to the data. Checksums and signatures are not checked.
+- Textures read this way are cached by path, so `a/foo` and `b/foo` are different textures. The saved texture cache uses the same key. Textures dropped on their own have no folder and are still found by file name.
+
 ## 4. Current progress
 
 | Stage | Content | Status |
@@ -90,11 +99,12 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 | 8 | Static texture transforms: engine-free `StaticTransformSettings` with tests, applied by all converters after animation and scroll | Done in code, 13 new tests, vertical direction needs an in-game check |
 | 8b | Squareness-aware atlas layout: least waste first, compact shape, both directions within the limit | Done, in-game check of a long animation pending |
 | 8c | Shared animation grid: every map of a material is imported with the grid of the material, specular maps from normal map or `$envmapmask` alpha become sprite sheets, phong boost clamped | Done, compiled against the engine, in-game check pending |
+| 9 | Content manager: `Content/` with case-insensitive loose folders, VPK v1/v2 reader, `gameinfo.txt` search paths, VMT include loading; textures cached by path | Done in code with 15 new tests, not compiled or run yet, needs an in-game check with real VPK content |
 | 7 | `MaterialModifyAnimated`, material-agnostic animator and scroll, emission and specular follow the atlas, unlit family, shader aliases | Delivered as a patch, needs an in-game test and a commit |
 
 **Verification status**
 
-- 92 unit tests pass over the engine-free code.
+- 115 unit tests passed over the engine-free code before stage 9. Stage 9 added 15 (130 in total), written where no .NET SDK was available: they have not been run yet, and neither has the compile check against the engine for the stage 9 changes.
 - The whole mod compiles with no errors against the real `FrooxEngine.dll`, `Elements.*`, `Renderite.Shared` and `ResoniteModLoader`. This was done by rewriting the .NET 11 assembly references in copies to 8 and stubbing Harmony. A deliberately wrong call was caught, so the check is real.
 - The calls made by name through reflection were checked against the engine: `AssetHelper.associatedExtensions`, its `ImportExtension` struct, `UniversalImporter.Import` and `ImportTask`, and the animation component members.
 - Not verified: the Harmony API signatures (stubbed from memory of Harmony 2.x) and anything that needs the running engine.
@@ -107,9 +117,11 @@ Effort: S is under a day, M is a few days, L is a week or more.
 
 Apply `$basetexturetransform`, `$bumptransform` and `$detailtexturetransform` as a fixed scale and offset on the material. Source's centre, scale and translate map to Resonite's `uv * scale + offset` as `offset = centre * (1 - scale) + translate`. Rotation has no equivalent and is logged. Skip a field that an animation or scroll already drives. Check the vertical direction in game with a test material (a translate of 0.25 on a texture with a marked top edge) and flip the `flipTransformVertical` setting if the shift runs the wrong way.
 
-### Stage 9: content manager and case-correct lookup (M)
+### Stage 9: content manager and case-correct lookup (M), implemented
 
 Replace the `materials` folder heuristic with an `IContentProvider` abstraction: loose files, `gameinfo.txt` search paths and VPK archives (check the licence of any VPK library first). Source paths are case-insensitive, so lookups must correct the case on case-sensitive file systems. Texture and include resolution both go through it. This is the biggest unlock for real game content, and it matters most on Linux.
+
+Implemented in `Content/` (section 3.4). Still to do: build and run the tests, compile against the engine, and try it in game with a real game folder (a `gameinfo.txt` with VPKs, on Linux with mixed-case names).
 
 ### Stage 10: typed converters and an unsupported-parameter report (M)
 
@@ -164,6 +176,7 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 5. **Unknown shaders.** Fallback to the PBS conversion (current) or skip with a clear message. The fallback usually gives something usable, but can look wrong.
 6. **Import hook.** The current workaround patches every `UniversalImporter` method that takes a file list, because Harmony cannot patch the runtime-async `ImportTask`. Revisit if Resonite exposes an official hook.
 7. **Transform V direction.** `flipTransformVertical` defaults to on on the reasoning that Resonite's V runs up. Confirm in game, then drop the setting if one value is clearly right.
+8. **Engine folders of a mod.** `|all_source_engine_paths|` is guessed from the folders around the game. A setting with extra content folders (for a game installed in another library) would be exact. Add it if the guess fails for real installs.
 
 ## 7. Known limitations
 
@@ -174,12 +187,14 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 - Static texture transform rotation is ignored, and the main textures share one transform (base wins over bump). The vertical direction of the translate is unconfirmed in game.
 - Animation drives one scale and offset per material. Maps with a different frame count than the grid are resampled onto it, so they stay in step, but Source would cycle them with their own period. A static map under an animated one is repeated in every cell, which costs memory. When a specular map is taken from a smaller normal map alpha, the whole atlas is rescaled, so the mask bleeds a few pixels across frame borders.
 - `$additive` is not mapped for lit shaders.
-- Texture lookup is case-sensitive on the file system and relies on the `materials` folder in the path (stage 9).
+- Content lookup needs a `materials` folder in the path of the imported VMT to find the game folder. Engine folders that a mod's `gameinfo.txt` refers to are guessed from the folders around the game (section 3.4); a game installed somewhere else is not found.
+- VPK checksums are not verified, and Respawn style or encrypted packages are not supported.
+- A static `$detailtexturetransform` overwrites the detail scale that `$detailscale` set, because it is applied last. Source combines both.
 - Only 8 bit textures are decoded, so HDR VTFs lose range (stage 12).
 
 ## 8. Testing approach
 
-- **Unit tests** (115) cover everything engine-free: parsing, static texture transforms, conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, unlit rules and the shader name table. They run with `dotnet run` in the test project and need no packages.
+- **Unit tests** (130) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, unlit rules and the shader name table. They run with `dotnet run` in the test project and need no packages.
 - **Compile check against the real engine** catches wrong engine calls. Reflection-based calls are checked separately against the assemblies.
 - **In-game checks** remain manual, which is why stage 15 adds a sample set with expected results.
 - New rules should be added as engine-free classes with tests first, then wired into a converter.

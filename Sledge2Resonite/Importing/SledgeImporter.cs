@@ -2,6 +2,7 @@ using Elements.Core;
 using FrooxEngine;
 using FrooxEngine.Undo;
 using Sledge.Formats.Texture.Vtf;
+using Sledge2Resonite.Content;
 using Sledge2Resonite.Materials;
 using Sledge2Resonite.Utilities;
 using Sledge2Resonite.Valve;
@@ -12,6 +13,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using File = System.IO.File;
 using Path = System.IO.Path;
+using Stream = System.IO.Stream;
 
 namespace Sledge2Resonite.Importing;
 
@@ -48,6 +50,7 @@ internal sealed class SledgeImporter
         finally
         {
             SledgeAssetCache.Clear();
+            ContentManager.ClearCache();
         }
 
         ModLog.Info("ImportAsync: done");
@@ -88,7 +91,7 @@ internal sealed class SledgeImporter
     {
         string name = Path.GetFileNameWithoutExtension(path);
 
-        VtfFile vtf = LoadVtfIntoCache(path);
+        VtfFile vtf = LoadDroppedVtf(path);
         if (vtf == null)
         {
             return;
@@ -128,8 +131,8 @@ internal sealed class SledgeImporter
             return;
         }
 
-        var loader = new LooseVmtIncludeLoader(path);
-        Vmt material = Vmt.Parse(vmtText, materialName, loader.Load);
+        ContentManager content = ContentManager.ForImportedFile(path);
+        Vmt material = Vmt.Parse(vmtText, materialName, content.LoadVmtInclude);
 
         foreach (string diagnostic in material.Diagnostics)
         {
@@ -142,7 +145,7 @@ internal sealed class SledgeImporter
             return;
         }
 
-        LoadReferencedTextures(material, path);
+        LoadReferencedTextures(material, content);
         await CreateMaterialOrbAsync(materialName, material);
     }
 
@@ -161,7 +164,7 @@ internal sealed class SledgeImporter
         await LutImporter.ImportAsync(path, slot);
     }
 
-    private static void LoadReferencedTextures(Vmt material, string vmtPath)
+    private static void LoadReferencedTextures(Vmt material, ContentManager content)
     {
         foreach (KeyValuePair<string, string> property in material.Parameters)
         {
@@ -170,14 +173,7 @@ internal sealed class SledgeImporter
                 continue;
             }
 
-            string texturePath = TexturePathResolver.Resolve(property.Value, vmtPath);
-            if (string.IsNullOrEmpty(texturePath))
-            {
-                ModLog.Error("Texture path is empty or null!");
-                continue;
-            }
-
-            LoadVtfIntoCache(texturePath);
+            LoadContentTexture(content, property.Value);
         }
     }
 
@@ -196,25 +192,55 @@ internal sealed class SledgeImporter
     }
 
     /// <summary>
-    /// Returns the VTF at <paramref name="path"/>, reading it from disk the first time.
-    /// Returns null when it cannot be loaded.
+    /// Returns the VTF a VMT refers to ("models/props/lamp"), reading it from the game content the first time:
+    /// loose files next to the material or the archives and folders of the game's gameinfo.txt.
+    /// Returns null when it cannot be found or loaded.
     /// </summary>
-    private static VtfFile LoadVtfIntoCache(string path)
+    private static VtfFile LoadContentTexture(ContentManager content, string texturePath)
+    {
+        if (string.IsNullOrWhiteSpace(texturePath))
+        {
+            ModLog.Error("Texture path is empty or null!");
+            return null;
+        }
+
+        if (SledgeAssetCache.TryGetContentTexture(texturePath, out VtfFile cached))
+        {
+            return cached;
+        }
+
+        string contentPath = ContentPath.Texture(texturePath);
+        using Stream stream = content.Open(contentPath);
+        if (stream == null)
+        {
+            ModLog.Info($"Texture not found in the game content: {contentPath}");
+            return null;
+        }
+
+        try
+        {
+            var vtf = new VtfFile(stream);
+            SledgeAssetCache.AddTextureByPath(texturePath, vtf);
+            return vtf;
+        }
+        catch (Exception ex)
+        {
+            ModLog.Error($"Couldn't load vtf {contentPath}, error: {ex.Message}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Returns the VTF that was dropped as a file, reading it from disk the first time. It is remembered by file
+    /// name, so a material imported in the same run can use it. Returns null when it cannot be loaded.
+    /// </summary>
+    private static VtfFile LoadDroppedVtf(string path)
     {
         string name = Path.GetFileNameWithoutExtension(path);
         if (SledgeAssetCache.TryGetTexture(name, out VtfFile cached))
         {
             return cached;
         }
-
-        string existingPath = TexturePathResolver.FindExistingPathIgnoreCase(path);
-        if (existingPath == null)
-        {
-            ModLog.Info($"Texture not found on disk: {path}");
-            return null;
-        }
-
-        path = existingPath;
 
         try
         {
