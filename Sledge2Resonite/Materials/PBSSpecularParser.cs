@@ -92,7 +92,8 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         Dictionary<string, string> Properties,
         VtfFile NormalMapVtf,
         AlphaUsage Alpha,
-        SpecularSettings Specular);
+        SpecularSettings Specular,
+        AnimatedTextureProxy Animation);
 
     /// <summary>
     /// Decides how the material uses alpha. Shaders that treat the alpha channels differently override this,
@@ -121,7 +122,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         AnimatedTextureProxy animated = AnimatedTextureProxy.Parse(material);
         VtfFile normalMapVtf = await AssignTexturesAsync(propertyList, propertyLookup, slot, pbsMaterial, animated);
 
-        var build = new MaterialBuild(pbsMaterial, slot, propertyLookup, normalMapVtf, alpha, specular);
+        var build = new MaterialBuild(pbsMaterial, slot, propertyLookup, normalMapVtf, alpha, specular, animated);
 
         await ApplyAlphaClipAsync(build);
         await ApplyAlphaBlendAsync(build);
@@ -135,12 +136,8 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         await ApplyDetailScaleAsync(build);
         await ApplyHeightMapScaleAsync(build);
 
-        (bool mainAnimated, bool detailAnimated) = await animated.ApplyAsync(
-            build.Slot, build.Material.TextureScale, build.Material.TextureOffset,
-            build.Material.DetailTextureScale, build.Material.DetailTextureOffset);
-        await TextureScroll.ApplyAsync(
-            build.Slot, material, build.Material.TextureOffset, build.Material.DetailTextureOffset,
-            mainAnimated, detailAnimated);
+        (bool mainAnimated, bool detailAnimated) = await animated.ApplyAsync(build.Slot, build.Material);
+        await TextureScroll.ApplyAsync(build.Slot, material, build.Material, mainAnimated, detailAnimated);
     }
 
     private static Dictionary<string, string> ToDictionary(List<KeyValuePair<string, string>> properties)
@@ -331,6 +328,17 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         }
 
         await default(ToBackground);
+
+        if (build.Animation.GetLayout("$basetexture").IsAtlas)
+        {
+            // The albedo is an animated sprite sheet and the material has one scale and offset for all its
+            // maps, so this map needs the same sheet or it would show the wrong part while playing.
+            StaticTexture2D atlasTexture = await AttachBaseDerivedTextureAsync(
+                build, albedoVtf, albedoPath, TextureRole.SpecularFromAlbedo);
+            await WorldThread.RunAsync(() => build.Material.SpecularMap.Target = atlasTexture);
+            return;
+        }
+
         Bitmap2D specularMap = TextureFactory.CreateBitmap(albedoVtf, TextureRole.SpecularFromAlbedo, generateMipmaps: true);
         await AssignSpecularMapAsync(build, specularMap);
     }
@@ -443,11 +451,24 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         await default(ToBackground);
 
         // The role blends the texture over black while it is decoded, so only the emissive parts remain.
-        StaticTexture2D texture = await TextureFactory.AttachTextureAsync(
-            build.Slot, albedoVtf, TexturePathResolver.GetTextureName(albedoPath), TextureRole.Emission);
+        // When the albedo is an animated sprite sheet the emission map is the same sheet, so both stay in step.
+        StaticTexture2D texture = await AttachBaseDerivedTextureAsync(build, albedoVtf, albedoPath, TextureRole.Emission);
         await WorldThread.RunAsync(() => build.Material.EmissiveMap.Target = texture);
 
         await ApplyEmissionColorAsync(build);
+    }
+
+    /// <summary>
+    /// Attaches a texture made from the base texture. If the base texture was imported as an animated sprite sheet
+    /// the new texture is the same sheet, otherwise a single image.
+    /// </summary>
+    private static Task<StaticTexture2D> AttachBaseDerivedTextureAsync(
+        MaterialBuild build, VtfFile albedoVtf, string albedoPath, TextureRole role)
+    {
+        string name = TexturePathResolver.GetTextureName(albedoPath);
+        return build.Animation.GetLayout("$basetexture").IsAtlas
+            ? TextureFactory.AttachAtlasTextureAsync(build.Slot, albedoVtf, name, role)
+            : TextureFactory.AttachTextureAsync(build.Slot, albedoVtf, name, role);
     }
 
     private static async Task ApplyEmissionColorAsync(MaterialBuild build)

@@ -16,7 +16,7 @@
     <Compile Include="../Textures/BgraPixelOps.cs;../Textures/TextureRole.cs;../Textures/TextureKey.cs;../Textures/AtlasLayout.cs" LinkBase="Textures" />
     <Compile Include="../Utilities/TexturePathResolver.cs" LinkBase="Utilities" />
     <Compile Include="../Importing/LooseVmtIncludeLoader.cs" LinkBase="Importing" />
-    <Compile Include="../Materials/IMaterialConverter.cs;../Materials/MaterialConverterRegistry.cs;../Materials/AlphaUsage.cs;../Materials/SpecularSettings.cs" LinkBase="Materials" />
+    <Compile Include="../Materials/IMaterialConverter.cs;../Materials/MaterialConverterRegistry.cs;../Materials/AlphaUsage.cs;../Materials/SpecularSettings.cs;../Materials/UnlitSettings.cs;../Materials/ShaderNames.cs" LinkBase="Materials" />
     <Compile Include="../Importing/LutLayout.cs" LinkBase="Importing" />
   </ItemGroup>
 </Project>

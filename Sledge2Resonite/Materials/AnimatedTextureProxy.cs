@@ -14,14 +14,15 @@ namespace Sledge2Resonite.Materials;
 /// TimeIntDriver (counts the frame number from "animatedtextureframerate").
 /// </summary>
 /// <remarks>
-/// A Resonite material has one scale and offset for its main textures and one for its detail texture, so the
-/// animation is applied per group: "$detail" uses the detail fields, every other texture the main fields.
+/// Works with every material that has a texture scale and offset (see <see cref="MaterialTextureTransform"/>).
+/// Such a material has one scale and offset for its main textures and, for some, one for its detail texture, so
+/// the animation is applied per group: "$detail" uses the detail fields, every other texture the main fields.
+/// All textures of a group must use the same atlas, or they would show different frames.
 /// </remarks>
 internal sealed class AnimatedTextureProxy
 {
     private readonly Dictionary<string, float> framerateByProperty = new();
-    private AtlasLayout mainLayout = AtlasLayout.None;
-    private AtlasLayout detailLayout = AtlasLayout.None;
+    private readonly Dictionary<string, AtlasLayout> layoutByProperty = new();
 
     /// <summary>Texture properties ("$basetexture") that an animation proxy plays.</summary>
     public static AnimatedTextureProxy Parse(Vmt material)
@@ -38,41 +39,48 @@ internal sealed class AnimatedTextureProxy
     public bool IsAnimated(string property) => framerateByProperty.ContainsKey(property);
 
     /// <summary>Called when a texture of <paramref name="property"/> was imported as an atlas with <paramref name="layout"/>.</summary>
-    public void RegisterAtlas(string property, AtlasLayout layout)
-    {
-        if (property == "$detail")
-        {
-            detailLayout = layout;
-        }
-        else
-        {
-            mainLayout = layout;
-        }
-    }
+    public void RegisterAtlas(string property, AtlasLayout layout) => layoutByProperty[property] = layout;
+
+    /// <summary>
+    /// The atlas the texture of <paramref name="property"/> was imported with, or <see cref="AtlasLayout.None"/>.
+    /// Textures made from another texture (an emission map from the albedo) use this to follow its animation.
+    /// </summary>
+    public AtlasLayout GetLayout(string property) =>
+        layoutByProperty.TryGetValue(property, out AtlasLayout layout) ? layout : AtlasLayout.None;
 
     /// <summary>
     /// Creates the animation components. Returns whether the main and the detail offset are driven now, so
     /// that a TextureScroll proxy does not fight over the same field.
     /// </summary>
-    public async Task<(bool Main, bool Detail)> ApplyAsync(
-        Slot slot, IField<float2> scale, IField<float2> offset, IField<float2> detailScale, IField<float2> detailOffset)
+    public async Task<(bool Main, bool Detail)> ApplyAsync(Slot slot, Component material)
     {
         bool main = false;
         bool detail = false;
+        MaterialTextureTransform transform = MaterialTextureTransform.For(material);
 
         foreach (KeyValuePair<string, float> entry in framerateByProperty)
         {
             bool isDetail = entry.Key == "$detail";
-            AtlasLayout layout = isDetail ? detailLayout : mainLayout;
+            AtlasLayout layout = GetLayout(entry.Key);
             if (!layout.IsAtlas || (isDetail ? detail : main))
             {
+                continue;
+            }
+
+            if (isDetail ? !transform.SupportsDetail : !transform.SupportsMain)
+            {
+                ModLog.Info($"Animation of '{entry.Key}' skipped: {material.GetType().Name} has no " +
+                            $"{(isDetail ? "detail " : string.Empty)}texture scale and offset");
                 continue;
             }
 
             await default(ToWorld);
             try
             {
-                CreateAnimation(slot, layout, entry.Value, isDetail ? detailScale : scale, isDetail ? detailOffset : offset);
+                CreateAnimation(
+                    slot, layout, entry.Value,
+                    isDetail ? transform.DetailScale : transform.Scale,
+                    isDetail ? transform.DetailOffset : transform.Offset);
                 if (isDetail)
                 {
                     detail = true;

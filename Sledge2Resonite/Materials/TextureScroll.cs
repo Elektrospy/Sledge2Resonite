@@ -16,15 +16,19 @@ namespace Sledge2Resonite.Materials;
 /// </summary>
 internal static class TextureScroll
 {
+    /// <param name="target">The material to scroll. Any material with a texture offset works.</param>
     public static async Task ApplyAsync(
-        Slot slot, Vmt material, IField<float2> offset, IField<float2> detailOffset,
-        bool offsetInUse = false, bool detailOffsetInUse = false)
+        Slot slot, Vmt material, Component target, bool offsetInUse = false, bool detailOffsetInUse = false)
     {
         Kv1Block proxies = material.Data.GetBlock("proxies");
         if (proxies == null)
         {
             return;
         }
+
+        MaterialTextureTransform transform = MaterialTextureTransform.For(target);
+        IField<float2> offset = transform.Offset;
+        IField<float2> detailOffset = transform.DetailOffset;
 
         foreach (Kv1Entry proxy in proxies.Entries)
         {
@@ -42,22 +46,22 @@ internal static class TextureScroll
             double radians = angle * Math.PI / 180.0;
             var speed = new float2((float)(rate * Math.Cos(radians)), (float)(rate * Math.Sin(radians)));
 
-            IField<float2> target = (variable ?? "").Trim().ToLowerInvariant() switch
+            IField<float2> driven = (variable ?? "").Trim().ToLowerInvariant() switch
             {
                 "$bumptransform" or "$basetexturetransform" or "$texturetransform" => offset,
                 "$bumptransform2" or "$detailtexturetransform" => detailOffset,
                 _ => null,
             };
 
-            if (target != null && ((target == offset && offsetInUse) || (target == detailOffset && detailOffsetInUse)))
+            if (driven != null && ((driven == offset && offsetInUse) || (driven == detailOffset && detailOffsetInUse)))
             {
                 ModLog.Info($"TextureScroll for '{variable}' skipped, the offset is already driven by an AnimatedTexture");
                 continue;
             }
 
-            if (target == null)
+            if (driven == null)
             {
-                ModLog.Info($"TextureScroll for '{variable}' is not supported, skipped");
+                ModLog.Info($"TextureScroll for '{variable}' is not supported by {target.GetType().Name}, skipped");
                 continue;
             }
 
@@ -66,7 +70,7 @@ internal static class TextureScroll
             {
                 Panner2D panner = slot.AttachComponent<Panner2D>();
                 ComponentReflection.SetValue(panner, "speed", speed);
-                ComponentReflection.SetTarget(panner, "target", target);
+                ComponentReflection.SetTarget(panner, "target", driven);
             }
             catch (Exception ex)
             {

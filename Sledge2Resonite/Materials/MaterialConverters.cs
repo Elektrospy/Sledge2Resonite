@@ -1,7 +1,8 @@
 namespace Sledge2Resonite.Materials;
 
 /// <summary>
-/// The converters the importer knows about. Add new shaders in <see cref="CreateDefault"/>.
+/// The converters the importer knows about. Shader names are listed in <see cref="ShaderNames"/>;
+/// add a new shader there and register its converter in <see cref="CreateDefault"/>.
 /// </summary>
 internal static class MaterialConverters
 {
@@ -12,9 +13,19 @@ internal static class MaterialConverters
         var vertexLit = new VertexLitGenericParser();
 
         // Unknown shaders used to go through the vertex lit conversion unconditionally, which stays the fallback.
-        return new MaterialConverterRegistry(fallback: vertexLit)
-            .Register("vertexlitgeneric", vertexLit)
-            .Register("lightmappedgeneric", new LightMappedGeneric())
-            .Register("refract", new RefractParser());
+        var registry = new MaterialConverterRegistry(fallback: vertexLit)
+            .Register(ShaderNames.VertexLitGeneric, vertexLit)
+            .Register(ShaderNames.LightmappedGeneric, new LightMappedGeneric())
+            .Register(ShaderNames.UnlitGeneric, new UnlitGenericParser())
+            .Register(ShaderNames.Modulate, new UnlitGenericParser(UnlitBlend.Multiply))
+            .Register(ShaderNames.DecalModulate, new UnlitGenericParser(UnlitBlend.Multiply))
+            .Register(ShaderNames.Refract, new RefractParser());
+
+        foreach (var alias in ShaderNames.Aliases)
+        {
+            registry.RegisterAlias(alias.Key, alias.Value);
+        }
+
+        return registry;
     }
 }
