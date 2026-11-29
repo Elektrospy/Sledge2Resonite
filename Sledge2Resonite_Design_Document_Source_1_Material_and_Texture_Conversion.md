@@ -1,0 +1,187 @@
+# Sledge2Resonite: Source 1 Material and Texture Conversion
+
+Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 8 added)
+
+## 1. Purpose and scope
+
+Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped into the world: `.vtf` textures, `.vmt` materials and `.raw` colour correction LUTs. This document describes how the importer is built, what is done, and the recommended order for the remaining work.
+
+**Goals**
+
+- Convert Source 1 materials and textures to the closest fitting Resonite materials, as faithfully as the Resonite material set allows.
+- Never fail an import because of an unknown shader or parameter: degrade, log what was skipped, and carry on.
+- Keep the conversion rules testable without a Resonite install.
+
+**Non-goals (for now)**
+
+- Importing geometry (BSP, MDL). Features that need mesh data, such as vertex blending and lightmaps, are out of scope unless model import is added.
+- Source 2 assets.
+- Reproducing Source's lighting model exactly.
+
+## 2. Architecture
+
+| Layer | Location | Responsibility | Engine-free |
+| --- | --- | --- | --- |
+| Importing | `Importing/` | Dispatch of dropped files, VTF loading and cache, sprite sheet and LUT import, include loading | No |
+| Patches | `Patches/` | Harmony prefix that routes `.vtf`, `.vmt` and `.raw` files to the importer | No |
+| Valve | `Valve/` | KV1 lexer and parser, conditions, patch materials, typed getters, vectors, transforms, animation proxy parsing | Yes |
+| Materials | `Materials/` | Converter registry, shader names and aliases, converters (PBS, unlit, refract), alpha, specular and unlit rules, animation and scroll proxies | Rules yes, converters no |
+| Textures | `Textures/` | Texture roles, pixel operations, atlas layout, texture factory with per-import cache | Partly |
+| Utilities | `Utilities/` | Path resolving, reflection helpers, texture transform lookup, bitmap helpers | Partly |
+| Tests | `Sledge2Resonite.Tests/` | 105 tests over the engine-free sources, no packages needed | n/a |
+
+**Design principles**
+
+1. Rules live in engine-free classes (`Vmt`, `AlphaUsage`, `SpecularSettings`, `UnlitSettings`, `AtlasLayout`, `BgraPixelOps`) so they can be unit tested. Converters only apply the result to engine objects.
+2. A converter decides, the importer follows. Each shader has one converter behind `IMaterialConverter`, registered by name in a registry with aliases and a fallback.
+3. Textures are decoded by role, not by file. The same VTF is decoded differently as albedo, normal map or emission map, and is saved once per texture and role.
+4. VMT values are read leniently, as Source does: padded vectors, stray characters and vendor typos are common in real content.
+
+## 3. Conversion rules
+
+### 3.1 Shader mapping
+
+| Source shader | Resonite result | Status |
+| --- | --- | --- |
+| `vertexlitgeneric`, `sdk_vertexlitgeneric` | `PBS_Specular`, with phong and envmap rules | Done |
+| `lightmappedgeneric` and aliases: `sdk_lightmappedgeneric`, `worldvertextransition`, `lightmappedreflective`, `lightmapped_4wayblend`, `bms_lightmapped_4wayblend` | `PBS_Specular`, envmap rules | Done, first layer only |
+| `unlitgeneric`, `sdk_unlitgeneric`, `unlittwotexture`, `sprite`, `spritecard` | `UnlitMaterial` with blend, tint, culling, vertex colours, animation and scroll | Done, no second texture, no billboarding |
+| `modulate`, `decalmodulate` | `UnlitMaterial`, multiply blend | Done, approximation (Source multiplies by 2) |
+| `refract` | Transparent `PBS_Metallic` with two normal maps | Done, approximation |
+| `patch` | Resolved in the VMT layer into its base shader | Done for loose files |
+| `water`, `eyes`, `eyerefract`, `teeth`, `cable`, `splinerope`, sky shaders | None | Not started |
+| Unknown shaders | Fallback: the vertex lit conversion | Done |
+
+### 3.2 Texture roles
+
+| Role | Colour profile | Processing |
+| --- | --- | --- |
+| Albedo, Detail | sRGB | none |
+| Normal | Linear | green channel flipped (DirectX to OpenGL convention) |
+| SsBump | Linear | converted to a normal map, then green flipped |
+| Specular, Height, Mask | Linear | none |
+| SpecularFromAlbedo | Linear | colour converted from sRGB to linear, alpha (the mask) kept |
+| Emission | sRGB | blended over black so only the glowing parts remain |
+
+Pixel operations work on the BGRA bytes before the bitmap is created, so the saved asset is already correct. VTF data is copied before it is edited.
+
+### 3.3 Animation and scrolling
+
+- The frames of a multi-frame VTF are laid out as a grid sprite sheet, wrapping at 8192 px wide, and imported as one texture.
+- `AnimatedTexture` and `MaterialModifyAnimated` proxies attach `AtlasInfo` (grid size and frame count), `UVAtlasAnimator` (drives the texture scale and offset) and `TimeIntDriver` (the frame counter, at `animatedTextureFrameRate`, default 30).
+- Maps made from the animated base texture (emission, specular from albedo alpha) use the same sheet, so every map stays in step.
+- `TextureScroll` proxies attach a `Panner2D` to the texture offset. An animation wins if both want the same field.
+- Static `$basetexturetransform`, `$bumptransform` (main textures) and `$detailtexturetransform`, `$bumptransform2` (detail) become the material's texture scale and offset, with `offset = centre * (1 - scale) + translate`. The first transform set wins for the main group; a differing one is logged. Rotation is logged and ignored. With the setting `flipTransformVertical` (default on, because Resonite's V runs up) the vertical centre is mirrored and the vertical translate negated. A field that an animation or scroll drives is left alone: an animation owns scale and offset, a scroll only the offset.
+- Both work on any material with `TextureScale` and `TextureOffset` fields, found by name. Checked against the real engine types: 28 of 67 concrete material types qualify, including the PBS family and `UnlitMaterial`. Others are skipped with a log line.
+
+## 4. Current progress
+
+| Stage | Content | Status |
+| --- | --- | --- |
+| 0 | Refactor into focused classes, fix the `PatchAll` warning | Done |
+| 1 | VMT layer: KV1 parser, conditions, patch materials, lenient getters, vector fix (`{}` is 0-255, `[]` is 0-1), test project | Done |
+| 2 | Texture roles, correct sRGB and linear profiles, pixel-level SSBump and normal conversion, per-import cache, version 0.4.0 | Done |
+| 3 | Converter registry with aliases and fallback, alpha rules moved out of the parser | Done |
+| 4 | Phong and specular settings rules | Done |
+| 5 | Importer hook for the runtime-async `ImportTask` on .NET 11, file logging | Done |
+| 6 | Animated textures as sprite sheets, refract conversion | Done |
+| 8 | Static texture transforms: engine-free `StaticTransformSettings` with tests, applied by all converters after animation and scroll | Done in code, 13 new tests, vertical direction needs an in-game check |
+| 7 | `MaterialModifyAnimated`, material-agnostic animator and scroll, emission and specular follow the atlas, unlit family, shader aliases | Delivered as a patch, needs an in-game test and a commit |
+
+**Verification status**
+
+- 92 unit tests pass over the engine-free code.
+- The whole mod compiles with no errors against the real `FrooxEngine.dll`, `Elements.*`, `Renderite.Shared` and `ResoniteModLoader`. This was done by rewriting the .NET 11 assembly references in copies to 8 and stubbing Harmony. A deliberately wrong call was caught, so the check is real.
+- The calls made by name through reflection were checked against the engine: `AssetHelper.associatedExtensions`, its `ImportExtension` struct, `UniversalImporter.Import` and `ImportTask`, and the animation component members.
+- Not verified: the Harmony API signatures (stubbed from memory of Harmony 2.x) and anything that needs the running engine.
+
+## 5. Recommended next stages
+
+Effort: S is under a day, M is a few days, L is a week or more.
+
+### Stage 8: static texture transforms (S), implemented
+
+Apply `$basetexturetransform`, `$bumptransform` and `$detailtexturetransform` as a fixed scale and offset on the material. Source's centre, scale and translate map to Resonite's `uv * scale + offset` as `offset = centre * (1 - scale) + translate`. Rotation has no equivalent and is logged. Skip a field that an animation or scroll already drives. Check the vertical direction in game with a test material (a translate of 0.25 on a texture with a marked top edge) and flip the `flipTransformVertical` setting if the shift runs the wrong way.
+
+### Stage 9: content manager and case-correct lookup (M)
+
+Replace the `materials` folder heuristic with an `IContentProvider` abstraction: loose files, `gameinfo.txt` search paths and VPK archives (check the licence of any VPK library first). Source paths are case-insensitive, so lookups must correct the case on case-sensitive file systems. Texture and include resolution both go through it. This is the biggest unlock for real game content, and it matters most on Linux.
+
+### Stage 10: typed converters and an unsupported-parameter report (M)
+
+Move the PBS converter from a plain dictionary to the typed `Vmt` getters, so `UnreadKeys` works. After each import, log the parameters nothing consumed. This shows what is left to support and prevents silent regressions. Introduce a shared converter base with mixins (detail, bump, phong, envmap) in the style of SourceIO.
+
+### Stage 11: remaining shaders (M to L)
+
+- **Sky:** six `UnlitGeneric` materials (`bk`, `rt`, `ft`, `lf`, `dn`, `up`) combined into a cubemap, with the face rotations fixed up. HDR skies use separate `_hdr` variants.
+- **Water and refract:** evaluate Resonite's `RefractMaterial` and `FresnelMaterial`, which exist in the engine, instead of the transparent PBS approximation.
+- **Eyes, eyerefract, teeth:** iris and basic textures only.
+- **Cable and splinerope:** unlit conversion with the rope texture.
+
+Decide the Resonite target material for each before building. The reflection dump of the engine types is the reference.
+
+### Stage 12: texture formats (M)
+
+HDR and floating point VTF formats, cubemap faces and volume textures. First check what `Sledge.Formats.Texture` decodes, since `GetBgra32Data` is 8 bit. Cubemaps are needed for stage 11 skyboxes, and for environment maps if they are ever supported.
+
+### Stage 13: detail layer and blend modes (S to M)
+
+Map `$detailblendmode` and `$detailblendfactor`. Either use Resonite's native detail slot where the material has one, or bake the detail into the albedo at import time. Baking changes how tiling behaves, so decide that first.
+
+### Stage 14: proxy coverage (S to M)
+
+Proxies that resolve to a constant (`Equals`, `Add`, `Multiply`, `selectfirstifnonzero`) can be folded into static values. Time-driven ones (`Sine`, `LinearRamp`) have no direct equivalent and should be logged as unsupported, not ignored silently.
+
+### Stage 15: quality gates and release (S)
+
+- Keep the verification build (assembly reference rewrite and Harmony stub) as a script in the repo. It cannot run in CI because it needs the game's assemblies.
+- Add an in-game smoke test: a small set of sample VMTs and VTFs (the animated flare, an SSBump, an alpha-tested material, a refract material) with the expected result for each.
+- Document supported shaders and limits in the README.
+- Version 0.5.0 after stages 7 to 10.
+
+### Stage 16: geometry-dependent shaders (L, only on demand)
+
+Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh data. This only makes sense together with BSP or MDL import.
+
+### Suggested order
+
+| Release | Stages | Theme |
+| --- | --- | --- |
+| 0.5.0 | 7, 8, 9, 10 | Correct and complete for the common shaders, real content paths |
+| 0.6.0 | 11, 12 | Sky, water, HDR and cubemaps |
+| 0.7.0 | 13, 14, 15 | Detail layers, proxies, polish |
+
+## 6. Open questions
+
+1. **Alpha colour profile.** `ColorProfile` has a third value, `sRGBAlpha`. Colour textures whose alpha is data (masks, translucency) may be more correct with it than with `sRGB`. Test in game before changing.
+2. **Detail texture profile.** `$detail` is imported as sRGB because it is a colour layer in Resonite's material. SourceIO treats it as data because it blends in its own shader. Revisit with stage 13.
+3. **Patch `replace` semantics.** `replace` currently only overwrites parameters the base already has, as Valve documents. SourceIO applies it to everything. Pick one deliberately.
+4. **Engine animation helper.** `AtlasInfo` has an `AnimateTarget` method that builds the same driver setup. Using it would remove the reflection wiring, but its behaviour is unverified.
+5. **Unknown shaders.** Fallback to the PBS conversion (current) or skip with a clear message. The fallback usually gives something usable, but can look wrong.
+6. **Import hook.** The current workaround patches every `UniversalImporter` method that takes a file list, because Harmony cannot patch the runtime-async `ImportTask`. Revisit if Resonite exposes an official hook.
+7. **Transform V direction.** `flipTransformVertical` defaults to on on the reasoning that Resonite's V runs up. Confirm in game, then drop the setting if one value is clearly right.
+
+## 7. Known limitations
+
+- Blend shaders import only the first layer.
+- `unlittwotexture` ignores `$texture2`.
+- Sprites are not billboarded, and `$ignorez` is not mapped.
+- Modulate is approximated with the multiply blend mode.
+- Static texture transform rotation is ignored, and the main textures share one transform (base wins over bump). The vertical direction of the translate is unconfirmed in game.
+- Animation drives one scale and offset per material, so a base texture and a normal map with different frame counts cannot both animate correctly.
+- Texture lookup is case-sensitive on the file system and relies on the `materials` folder in the path (stage 9).
+- Only 8 bit textures are decoded, so HDR VTFs lose range (stage 12).
+
+## 8. Testing approach
+
+- **Unit tests** (105) cover everything engine-free: parsing, static texture transforms, conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, unlit rules and the shader name table. They run with `dotnet run` in the test project and need no packages.
+- **Compile check against the real engine** catches wrong engine calls. Reflection-based calls are checked separately against the assemblies.
+- **In-game checks** remain manual, which is why stage 15 adds a sample set with expected results.
+- New rules should be added as engine-free classes with tests first, then wired into a converter.
+
+## 9. References
+
+- SourceIO (MIT), the Blender add-on used as a behavioural reference for VMT parsing, conditions, patch materials and shader handling. Its notice is in `THIRD_PARTY_NOTICES.md`.
+- sledge-formats (MIT), C# parsers and formats for Half-Life 1 and related engines. https://github.com/LogicAndTrick/sledge-formats/
+- Valve Developer Community: shader parameter lists and proxy documentation.
+- Resonite engine types inspected from the supplied assemblies: `UnlitMaterial`, `PBS_Specular`, `AtlasInfo`, `UVAtlasAnimator`, `TimeIntDriver`, `Panner2D`, `AssetHelper`, `UniversalImporter`.

@@ -8,4 +8,5 @@ MaterialTests.Register();
 AtlasTests.Register();
 AnimationProxyTests.Register();
 UnlitTests.Register();
+StaticTransformTests.Register();
 return TestRunner.Run();

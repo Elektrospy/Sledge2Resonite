@@ -17,14 +17,18 @@ namespace Sledge2Resonite.Materials;
 internal static class TextureScroll
 {
     /// <param name="target">The material to scroll. Any material with a texture offset works.</param>
-    public static async Task ApplyAsync(
+    /// <returns>Whether the main and the detail offset are driven by a scroll now.</returns>
+    public static async Task<(bool Main, bool Detail)> ApplyAsync(
         Slot slot, Vmt material, Component target, bool offsetInUse = false, bool detailOffsetInUse = false)
     {
         Kv1Block proxies = material.Data.GetBlock("proxies");
         if (proxies == null)
         {
-            return;
+            return (false, false);
         }
+
+        bool mainScrolled = false;
+        bool detailScrolled = false;
 
         MaterialTextureTransform transform = MaterialTextureTransform.For(target);
         IField<float2> offset = transform.Offset;
@@ -71,6 +75,8 @@ internal static class TextureScroll
                 Panner2D panner = slot.AttachComponent<Panner2D>();
                 ComponentReflection.SetValue(panner, "speed", speed);
                 ComponentReflection.SetTarget(panner, "target", driven);
+                mainScrolled |= driven == offset;
+                detailScrolled |= driven == detailOffset;
             }
             catch (Exception ex)
             {
@@ -79,6 +85,8 @@ internal static class TextureScroll
 
             await default(ToBackground);
         }
+
+        return (mainScrolled, detailScrolled);
     }
 
     private static bool TryParse(string text, out float value)

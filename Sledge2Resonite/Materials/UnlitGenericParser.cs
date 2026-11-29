@@ -46,7 +46,9 @@ internal sealed class UnlitGenericParser : IMaterialConverter
         await AssignTextureAsync(material, slot, unlit, animated);
 
         (bool mainAnimated, bool detailAnimated) = await animated.ApplyAsync(slot, unlit);
-        await TextureScroll.ApplyAsync(slot, material, unlit, mainAnimated, detailAnimated);
+        (bool mainScrolled, bool detailScrolled) = await TextureScroll.ApplyAsync(slot, material, unlit, mainAnimated, detailAnimated);
+        await StaticTextureTransform.ApplyAsync(
+            material, unlit, mainAnimated, mainAnimated || mainScrolled, detailAnimated, detailAnimated || detailScrolled);
     }
 
     private static void ApplySettings(UnlitMaterial unlit, UnlitSettings settings)

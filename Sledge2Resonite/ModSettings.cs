@@ -14,5 +14,7 @@ internal static class ModSettings
     public static bool InvertNormalMapGreen => Get(Sledge2Resonite.InvertNormalMapGreenKey);
     public static bool ImportLutAsLinear => Get(Sledge2Resonite.ImportLutAsLinearKey);
 
+    public static bool FlipTransformVertical => Get(Sledge2Resonite.FlipTransformVerticalKey);
+
     private static T Get<T>(ModConfigurationKey<T> key) => Sledge2Resonite.ModConfig.GetValue(key);
 }

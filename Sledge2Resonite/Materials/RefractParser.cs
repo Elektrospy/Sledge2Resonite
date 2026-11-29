@@ -48,7 +48,9 @@ internal sealed class RefractParser : IMaterialConverter
         await AssignTextureAsync(material, slot, animated, "$refracttinttexture", TextureRole.Albedo, texture => pbs.AlbedoTexture.Target = texture);
 
         (bool mainAnimated, bool detailAnimated) = await animated.ApplyAsync(slot, pbs);
-        await TextureScroll.ApplyAsync(slot, material, pbs, mainAnimated, detailAnimated);
+        (bool mainScrolled, bool detailScrolled) = await TextureScroll.ApplyAsync(slot, material, pbs, mainAnimated, detailAnimated);
+        await StaticTextureTransform.ApplyAsync(
+            material, pbs, mainAnimated, mainAnimated || mainScrolled, detailAnimated, detailAnimated || detailScrolled);
     }
 
     private static async Task AssignTextureAsync(

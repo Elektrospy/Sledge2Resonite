@@ -45,6 +45,10 @@ public class Sledge2Resonite : ResoniteMod
     internal static ModConfigurationKey<bool> ImportLutAsLinearKey =
         new("Import lUT as linear ", "Import *.raw LUTs with a linear color profile", () => true);
 
+    [AutoRegisterConfigKey]
+    internal static ModConfigurationKey<bool> FlipTransformVerticalKey =
+        new("flipTransformVertical", "Mirror the vertical centre and translate of static texture transforms (Resonite V runs up)", () => true);
+
     public override void DefineConfiguration(ModConfigurationDefinitionBuilder builder)
     {
         builder

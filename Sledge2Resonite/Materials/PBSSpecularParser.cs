@@ -137,7 +137,9 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         await ApplyHeightMapScaleAsync(build);
 
         (bool mainAnimated, bool detailAnimated) = await animated.ApplyAsync(build.Slot, build.Material);
-        await TextureScroll.ApplyAsync(build.Slot, material, build.Material, mainAnimated, detailAnimated);
+        (bool mainScrolled, bool detailScrolled) = await TextureScroll.ApplyAsync(build.Slot, material, build.Material, mainAnimated, detailAnimated);
+        await StaticTextureTransform.ApplyAsync(
+            material, build.Material, mainAnimated, mainAnimated || mainScrolled, detailAnimated, detailAnimated || detailScrolled);
     }
 
     private static Dictionary<string, string> ToDictionary(List<KeyValuePair<string, string>> properties)
