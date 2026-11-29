@@ -1,6 +1,6 @@
 # Sledge2Resonite: Source 1 Material and Texture Conversion
 
-Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 9, content manager with VPK and gameinfo support added)
+Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 9 done, content manager with VPK and gameinfo support)
 
 ## 1. Purpose and scope
 
@@ -99,12 +99,12 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 | 8 | Static texture transforms: engine-free `StaticTransformSettings` with tests, applied by all converters after animation and scroll | Done in code, 13 new tests, vertical direction needs an in-game check |
 | 8b | Squareness-aware atlas layout: least waste first, compact shape, both directions within the limit | Done, in-game check of a long animation pending |
 | 8c | Shared animation grid: every map of a material is imported with the grid of the material, specular maps from normal map or `$envmapmask` alpha become sprite sheets, phong boost clamped | Done, compiled against the engine, in-game check pending |
-| 9 | Content manager: `Content/` with case-insensitive loose folders, VPK v1/v2 reader, `gameinfo.txt` search paths, VMT include loading; textures cached by path | Done in code with 15 new tests, not compiled or run yet, needs an in-game check with real VPK content |
+| 9 | Content manager: `Content/` with case-insensitive loose folders, VPK v1/v2 reader, `gameinfo.txt` search paths, VMT include loading; textures cached by path | Done. 15 new tests pass, loose files with mixed-case paths verified in game on Linux. VPK and gameinfo are unit tested only, real game folder still to try |
 | 7 | `MaterialModifyAnimated`, material-agnostic animator and scroll, emission and specular follow the atlas, unlit family, shader aliases | Delivered as a patch, needs an in-game test and a commit |
 
 **Verification status**
 
-- 115 unit tests passed over the engine-free code before stage 9. Stage 9 added 15 (130 in total), written where no .NET SDK was available: they have not been run yet, and neither has the compile check against the engine for the stage 9 changes.
+- 130 unit tests pass over the engine-free code (115 before stage 9, 15 added by it).
 - The whole mod compiles with no errors against the real `FrooxEngine.dll`, `Elements.*`, `Renderite.Shared` and `ResoniteModLoader`. This was done by rewriting the .NET 11 assembly references in copies to 8 and stubbing Harmony. A deliberately wrong call was caught, so the check is real.
 - The calls made by name through reflection were checked against the engine: `AssetHelper.associatedExtensions`, its `ImportExtension` struct, `UniversalImporter.Import` and `ImportTask`, and the animation component members.
 - Not verified: the Harmony API signatures (stubbed from memory of Harmony 2.x) and anything that needs the running engine.
@@ -121,7 +121,7 @@ Apply `$basetexturetransform`, `$bumptransform` and `$detailtexturetransform` as
 
 Replace the `materials` folder heuristic with an `IContentProvider` abstraction: loose files, `gameinfo.txt` search paths and VPK archives (check the licence of any VPK library first). Source paths are case-insensitive, so lookups must correct the case on case-sensitive file systems. Texture and include resolution both go through it. This is the biggest unlock for real game content, and it matters most on Linux.
 
-Implemented in `Content/` (section 3.4). Still to do: build and run the tests, compile against the engine, and try it in game with a real game folder (a `gameinfo.txt` with VPKs, on Linux with mixed-case names).
+Implemented in `Content/` (section 3.4). Verified: tests pass, and loose files with mixed-case paths import in game on Linux. Still to try: a real game folder with a `gameinfo.txt` and VPKs. The VPK reader is tested only against archives written by the test suite.
 
 ### Stage 10: typed converters and an unsupported-parameter report (M)
 
