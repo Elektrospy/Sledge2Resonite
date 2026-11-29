@@ -73,27 +73,15 @@ namespace Sledge2Resonite.Materials;
 /// <see href="https://developer.valvesoftware.com/wiki/Category:List_of_Shader_Parameters"/>
 
 // TODO: fails specular creation on securitystation_bits.vmt -> inside normalmap
-internal abstract class PBSSpecularParser : IMaterialConverter
+internal abstract class PBSSpecularParser : SourceMaterialConverter
 {
     private const int BytesPerPixel = 4;
-
-    // TODO: the original set contained the malformed entry "$envmapmask, $ambientoccltexture"
-    // (one string), which never matched anything. Specular masks are resolved separately in
-    // ApplySpecularFromSpecularMapAsync, so it was left out to keep the behaviour unchanged.
-    private static readonly HashSet<string> TextureProperties = new()
-    {
-        "$basetexture", "$detail", "$normalmap", "$bumpmap", "$normalmap2", "$heightmap", "$specmap_texture",
-    };
-
-    private static readonly char[] MultiValueDelimiters = { '{', '}', '[', ']' };
 
     private sealed record MaterialBuild(
         PBS_Specular Material,
         Slot Slot,
-        Dictionary<string, string> Properties,
+        PbsSettings Settings,
         VtfFile NormalMapVtf,
-        AlphaUsage Alpha,
-        SpecularSettings Specular,
         AnimatedTextureProxy Animation);
 
     /// <summary>
@@ -107,10 +95,9 @@ internal abstract class PBSSpecularParser : IMaterialConverter
     /// </summary>
     protected virtual SpecularSettings ResolveSpecularSettings(Vmt material) => SpecularSettings.FromEnvmapRules(material);
 
-    public virtual async Task ConvertAsync(Vmt material, string materialName)
+    protected override async Task ConvertCoreAsync(Vmt material, string materialName)
     {
-        AlphaUsage alpha = ResolveAlphaUsage(material);
-        SpecularSettings specular = ResolveSpecularSettings(material);
+        PbsSettings settings = PbsSettings.FromVmt(material, ResolveAlphaUsage(material), ResolveSpecularSettings(material));
 
         await default(ToWorld);
         Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
@@ -118,12 +105,10 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         PBS_Specular pbsMaterial = slot.CreateMaterialOrb<PBS_Specular>();
         await default(ToBackground);
 
-        var propertyList = new List<KeyValuePair<string, string>>(material.Parameters);
-        Dictionary<string, string> propertyLookup = ToDictionary(propertyList);
         AnimatedTextureProxy animated = AnimatedTextureProxy.Parse(material);
-        VtfFile normalMapVtf = await AssignTexturesAsync(propertyList, propertyLookup, slot, pbsMaterial, animated);
+        VtfFile normalMapVtf = await AssignTexturesAsync(settings, slot, pbsMaterial, animated);
 
-        var build = new MaterialBuild(pbsMaterial, slot, propertyLookup, normalMapVtf, alpha, specular, animated);
+        var build = new MaterialBuild(pbsMaterial, slot, settings, normalMapVtf, animated);
 
         await ApplyAlphaClipAsync(build);
         await ApplyAlphaBlendAsync(build);
@@ -137,21 +122,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         await ApplyDetailScaleAsync(build);
         await ApplyHeightMapScaleAsync(build);
 
-        (bool mainAnimated, bool detailAnimated) = await animated.ApplyAsync(build.Slot, build.Material);
-        (bool mainScrolled, bool detailScrolled) = await TextureScroll.ApplyAsync(build.Slot, material, build.Material, mainAnimated, detailAnimated);
-        await StaticTextureTransform.ApplyAsync(
-            material, build.Material, mainAnimated, mainAnimated || mainScrolled, detailAnimated, detailAnimated || detailScrolled);
-    }
-
-    private static Dictionary<string, string> ToDictionary(List<KeyValuePair<string, string>> properties)
-    {
-        var dictionary = new Dictionary<string, string>();
-        foreach (KeyValuePair<string, string> property in properties)
-        {
-            dictionary[property.Key] = property.Value;
-        }
-
-        return dictionary;
+        await TextureProxies.ApplyAsync(build.Slot, material, build.Material, animated);
     }
 
     #region Texture assignment
@@ -161,22 +132,16 @@ internal abstract class PBSSpecularParser : IMaterialConverter
     /// Returns the VTF of the normal map (if any), which is needed later to extract a specular map.
     /// </summary>
     private static async Task<VtfFile> AssignTexturesAsync(
-        List<KeyValuePair<string, string>> properties,
-        Dictionary<string, string> propertyLookup,
+        PbsSettings settings,
         Slot slot,
         PBS_Specular material,
         AnimatedTextureProxy animated)
     {
         VtfFile normalMapVtf = null;
-        bool vmtMarksSsBump = IsEnabled(propertyLookup, "$ssbump");
+        bool vmtMarksSsBump = settings.SsBump;
 
-        foreach (KeyValuePair<string, string> property in properties)
+        foreach (KeyValuePair<string, string> property in settings.Textures)
         {
-            if (!TextureProperties.Contains(property.Key))
-            {
-                continue;
-            }
-
             if (!SledgeAssetCache.TryGetTextureByPath(property.Value, out VtfFile vtf))
             {
                 LogMissingTexture(property.Value);
@@ -238,14 +203,14 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
     private static async Task ApplyAlphaClipAsync(MaterialBuild build)
     {
-        if (!build.Alpha.AlphaTest)
+        if (!build.Settings.Alpha.AlphaTest)
         {
             return;
         }
 
         await WorldThread.RunAsync(() => build.Material.BlendMode.Value = BlendMode.Cutout);
 
-        if (build.Alpha.AlphaTestReference is float cutoff)
+        if (build.Settings.Alpha.AlphaTestReference is float cutoff)
         {
             await WorldThread.RunAsync(() => build.Material.AlphaCutoff.Value = cutoff);
         }
@@ -253,7 +218,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
     private static async Task ApplyAlphaBlendAsync(MaterialBuild build)
     {
-        if (build.Alpha.Translucent)
+        if (build.Settings.Alpha.Translucent)
         {
             ModLog.Info("alphablend: translucent");
             await WorldThread.RunAsync(() => build.Material.BlendMode.Value = BlendMode.Alpha);
@@ -270,13 +235,9 @@ internal abstract class PBSSpecularParser : IMaterialConverter
     /// </summary>
     private static async Task ApplySpecularFromSpecularMapAsync(MaterialBuild build)
     {
-        if (!build.Properties.TryGetValue("$envmapmask", out string maskPath)
-            && !build.Properties.TryGetValue("$specmap_texture", out maskPath))
-        {
-            return;
-        }
-
-        if (!build.Properties.TryGetValue("$basetexture", out string albedoPath))
+        string maskPath = build.Settings.SpecularMask;
+        string albedoPath = build.Settings.BaseTexture;
+        if (maskPath == null || albedoPath == null)
         {
             return;
         }
@@ -314,8 +275,9 @@ internal abstract class PBSSpecularParser : IMaterialConverter
     /// </summary>
     private static async Task ApplySpecularFromAlbedoAlphaAsync(MaterialBuild build)
     {
-        if (!build.Alpha.BaseAlphaIsSpecularMask
-            || !build.Properties.TryGetValue("$basetexture", out string albedoPath)
+        string albedoPath = build.Settings.BaseTexture;
+        if (!build.Settings.Alpha.BaseAlphaIsSpecularMask
+            || albedoPath == null
             || !SledgeAssetCache.TryGetTextureByPath(albedoPath, out VtfFile albedoVtf))
         {
             return;
@@ -342,9 +304,10 @@ internal abstract class PBSSpecularParser : IMaterialConverter
     /// </summary>
     private static async Task ApplySpecularFromNormalMapAlphaAsync(MaterialBuild build)
     {
+        string albedoPath = build.Settings.BaseTexture;
         if (build.NormalMapVtf == null
-            || !build.Alpha.NormalAlphaIsSpecularMask
-            || !build.Properties.TryGetValue("$basetexture", out string albedoPath))
+            || !build.Settings.Alpha.NormalAlphaIsSpecularMask
+            || albedoPath == null)
         {
             return;
         }
@@ -383,7 +346,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
     private static async Task ApplySpecularColorAsync(MaterialBuild build)
     {
-        if (build.Specular.Tint is not { } tint)
+        if (build.Settings.Specular.Tint is not { } tint)
         {
             return;
         }
@@ -453,8 +416,9 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
     private static async Task ApplyEmissionAsync(MaterialBuild build)
     {
-        if (!IsEnabled(build.Properties, "$selfillum")
-            || !build.Properties.TryGetValue("$basetexture", out string albedoPath)
+        string albedoPath = build.Settings.BaseTexture;
+        if (!build.Settings.Emission
+            || albedoPath == null
             || !SledgeAssetCache.TryGetTextureByPath(albedoPath, out VtfFile albedoVtf))
         {
             return;
@@ -483,21 +447,16 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
     private static async Task ApplyEmissionColorAsync(MaterialBuild build)
     {
-        if (!build.Properties.TryGetValue("$selfillumtint", out string tintText))
+        float[] tint = build.Settings.EmissionTint;
+        if (tint == null)
         {
+            // Missing, or a value that cannot be read: an untinted glow is the useful fallback.
             await WorldThread.RunAsync(() => build.Material.EmissiveColor.Value = colorX.White);
             return;
         }
 
-        ModLog.Info("emission color tint: " + tintText);
-        if (ValveVectorParser.TryParseFloat3(tintText, out float3 tint))
-        {
-            await WorldThread.RunAsync(() => build.Material.EmissiveColor.Value = ToColorX(tint));
-        }
-        else
-        {
-            ModLog.Error("Failed to parse float3 with " + tintText);
-        }
+        ModLog.Info($"emission color tint: {tint[0]} {tint[1]} {tint[2]}");
+        await WorldThread.RunAsync(() => build.Material.EmissiveColor.Value = ToColorX(tint));
     }
 
     #endregion
@@ -506,45 +465,25 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
     private static async Task ApplyAlbedoColorAsync(MaterialBuild build)
     {
-        if (build.Properties.TryGetValue("$color", out string colorText)
-            && ValveVectorParser.TryParseFloat3(colorText, out float3 albedoColor))
+        if (build.Settings.AlbedoColor is { } rgb)
         {
-            await WorldThread.RunAsync(() => build.Material.AlbedoColor.Value = ToColorX(albedoColor));
+            await WorldThread.RunAsync(() => build.Material.AlbedoColor.Value = ToColorX(rgb));
         }
     }
 
     private static async Task ApplyDetailScaleAsync(MaterialBuild build)
     {
-        if (!build.Properties.TryGetValue("$detailscale", out string scaleText))
+        if (build.Settings.DetailScale is not { } scale)
         {
             return;
         }
 
-        await default(ToWorld);
-
-        if (scaleText.IndexOfAny(MultiValueDelimiters) >= 0)
-        {
-            if (ValveVectorParser.TryParseFloat2(scaleText, out float2 scale))
-            {
-                build.Material.DetailTextureScale.Value = scale;
-            }
-        }
-        else if (TryParseFloat(scaleText, out float uniformScale))
-        {
-            build.Material.DetailTextureScale.Value = new float2(uniformScale, uniformScale);
-        }
-        else
-        {
-            ModLog.Error("Failed to parse value with " + scaleText);
-        }
-
-        await default(ToBackground);
+        await WorldThread.RunAsync(() => build.Material.DetailTextureScale.Value = new float2(scale[0], scale[1]));
     }
 
     private static async Task ApplyHeightMapScaleAsync(MaterialBuild build)
     {
-        if (build.Properties.TryGetValue("$pomscale", out string scaleText)
-            && TryParseFloat(scaleText, out float scale))
+        if (build.Settings.HeightScale is float scale)
         {
             await WorldThread.RunAsync(() => build.Material.HeightScale.Value = scale);
         }
@@ -554,13 +493,9 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
     #region Helpers
 
-    private static bool IsEnabled(Dictionary<string, string> properties, string key) =>
-        properties.TryGetValue(key, out string value) && value == "1";
-
-    private static bool TryParseFloat(string text, out float value) =>
-        float.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
-
     private static colorX ToColorX(float3 rgb) => new(new float4(rgb.x, rgb.y, rgb.z, 1));
+
+    private static colorX ToColorX(float[] rgb) => ToColorX(new float3(rgb[0], rgb[1], rgb[2]));
 
     #endregion
 }

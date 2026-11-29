@@ -16,12 +16,12 @@ namespace Sledge2Resonite.Materials;
 /// "$normalmap" / "$bumpmap" -> NormalMap, "$normalmap2" -> DetailNormalMap,
 /// "$refracttinttexture" -> albedo, "$refracttint" -> albedo color, "TextureScroll" proxies -> Panner2D.
 /// </summary>
-internal sealed class RefractParser : IMaterialConverter
+internal sealed class RefractParser : SourceMaterialConverter
 {
     private const float TintAlpha = 0.6f;
     private const float WaterSmoothness = 0.9f;
 
-    public async Task ConvertAsync(Vmt material, string materialName)
+    protected override async Task ConvertCoreAsync(Vmt material, string materialName)
     {
         await default(ToWorld);
         Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
@@ -47,10 +47,7 @@ internal sealed class RefractParser : IMaterialConverter
         await AssignTextureAsync(material, slot, animated, "$normalmap2", TextureRole.Normal, texture => pbs.DetailNormalMap.Target = texture);
         await AssignTextureAsync(material, slot, animated, "$refracttinttexture", TextureRole.Albedo, texture => pbs.AlbedoTexture.Target = texture);
 
-        (bool mainAnimated, bool detailAnimated) = await animated.ApplyAsync(slot, pbs);
-        (bool mainScrolled, bool detailScrolled) = await TextureScroll.ApplyAsync(slot, material, pbs, mainAnimated, detailAnimated);
-        await StaticTextureTransform.ApplyAsync(
-            material, pbs, mainAnimated, mainAnimated || mainScrolled, detailAnimated, detailAnimated || detailScrolled);
+        await TextureProxies.ApplyAsync(slot, material, pbs, animated);
     }
 
     private static async Task AssignTextureAsync(

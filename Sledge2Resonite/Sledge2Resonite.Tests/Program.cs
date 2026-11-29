@@ -10,4 +10,5 @@ AnimationProxyTests.Register();
 UnlitTests.Register();
 StaticTransformTests.Register();
 ContentTests.Register();
+ParameterReportTests.Register();
 return TestRunner.Run();

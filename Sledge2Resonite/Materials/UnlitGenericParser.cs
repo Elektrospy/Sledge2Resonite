@@ -16,7 +16,7 @@ namespace Sledge2Resonite.Materials;
 /// BlendMode, "$nocull" -> double sided, "$vertexcolor" -> vertex colors,
 /// "AnimatedTexture" and "MaterialModifyAnimated" proxies -> sprite sheet animation, "TextureScroll" -> Panner2D.
 /// </summary>
-internal sealed class UnlitGenericParser : IMaterialConverter
+internal sealed class UnlitGenericParser : SourceMaterialConverter
 {
     private readonly UnlitBlend? forcedBlend;
 
@@ -26,7 +26,7 @@ internal sealed class UnlitGenericParser : IMaterialConverter
         this.forcedBlend = forcedBlend;
     }
 
-    public async Task ConvertAsync(Vmt material, string materialName)
+    protected override async Task ConvertCoreAsync(Vmt material, string materialName)
     {
         UnlitSettings settings = UnlitSettings.FromVmt(material, forcedBlend);
 
@@ -45,10 +45,7 @@ internal sealed class UnlitGenericParser : IMaterialConverter
         AnimatedTextureProxy animated = AnimatedTextureProxy.Parse(material);
         await AssignTextureAsync(material, slot, unlit, animated);
 
-        (bool mainAnimated, bool detailAnimated) = await animated.ApplyAsync(slot, unlit);
-        (bool mainScrolled, bool detailScrolled) = await TextureScroll.ApplyAsync(slot, material, unlit, mainAnimated, detailAnimated);
-        await StaticTextureTransform.ApplyAsync(
-            material, unlit, mainAnimated, mainAnimated || mainScrolled, detailAnimated, detailAnimated || detailScrolled);
+        await TextureProxies.ApplyAsync(slot, material, unlit, animated);
     }
 
     private static void ApplySettings(UnlitMaterial unlit, UnlitSettings settings)

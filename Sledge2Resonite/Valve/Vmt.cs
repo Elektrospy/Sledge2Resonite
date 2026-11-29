@@ -269,6 +269,18 @@ internal sealed class Vmt
 
     public bool Has(string key) => Data.Contains(key);
 
+    /// <summary>
+    /// Marks parameters as handled without reading a value, for ones a converter consumes in another way or
+    /// has decided to ignore on purpose, so they do not show up in <see cref="UnreadKeys"/>.
+    /// </summary>
+    public void MarkRead(params string[] keys)
+    {
+        foreach (string key in keys)
+        {
+            readKeys.Add(Kv1Entry.NormalizeKey(key));
+        }
+    }
+
     public Kv1Block GetBlock(string key) => Data.GetBlock(key);
 
     /// <summary>Returns the trimmed value, or null when it is missing or empty.</summary>

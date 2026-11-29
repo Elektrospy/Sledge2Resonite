@@ -1,6 +1,6 @@
 # Sledge2Resonite: Source 1 Material and Texture Conversion
 
-Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 9 done, content manager with VPK and gameinfo support)
+Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 10 done in code, typed converters and unread parameter report; stage 9 content manager with VPK and gameinfo support)
 
 ## 1. Purpose and scope
 
@@ -26,14 +26,14 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 | Content | `Content/` | Game file lookup: content provider interface, case-insensitive loose folders, VPK reader, `gameinfo.txt` search paths, search order, VMT include loading | Yes |
 | Patches | `Patches/` | Harmony prefix that routes `.vtf`, `.vmt` and `.raw` files to the importer | No |
 | Valve | `Valve/` | KV1 lexer and parser, conditions, patch materials, typed getters, vectors, transforms, animation proxy parsing | Yes |
-| Materials | `Materials/` | Converter registry, shader names and aliases, converters (PBS, unlit, refract), alpha, specular and unlit rules, animation and scroll proxies | Rules yes, converters no |
+| Materials | `Materials/` | Converter registry, shader names and aliases, `SourceMaterialConverter` base and converters (PBS, unlit, refract), settings groups (alpha, specular, PBS, unlit), unread parameter report, animation and scroll proxies | Rules yes, converters no |
 | Textures | `Textures/` | Texture roles, pixel operations, atlas layout, texture factory with per-import cache | Partly |
 | Utilities | `Utilities/` | Path resolving, reflection helpers, texture transform lookup, bitmap helpers | Partly |
-| Tests | `Sledge2Resonite.Tests/` | 130 tests over the engine-free sources, no packages needed | n/a |
+| Tests | `Sledge2Resonite.Tests/` | 146 tests over the engine-free sources, no packages needed | n/a |
 
 **Design principles**
 
-1. Rules live in engine-free classes (`Vmt`, `AlphaUsage`, `SpecularSettings`, `UnlitSettings`, `AtlasLayout`, `BgraPixelOps`) so they can be unit tested. Converters only apply the result to engine objects.
+1. Rules live in engine-free classes (`Vmt`, `AlphaUsage`, `SpecularSettings`, `PbsSettings`, `UnlitSettings`, `AtlasLayout`, `BgraPixelOps`) so they can be unit tested. Converters only apply the result to engine objects.
 2. A converter decides, the importer follows. Each shader has one converter behind `IMaterialConverter`, registered by name in a registry with aliases and a fallback.
 3. Textures are decoded by role, not by file. The same VTF is decoded differently as albedo, normal map or emission map, and is saved once per texture and role.
 4. VMT values are read leniently, as Source does: padded vectors, stray characters and vendor typos are common in real content.
@@ -100,11 +100,12 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 | 8b | Squareness-aware atlas layout: least waste first, compact shape, both directions within the limit | Done, in-game check of a long animation pending |
 | 8c | Shared animation grid: every map of a material is imported with the grid of the material, specular maps from normal map or `$envmapmask` alpha become sprite sheets, phong boost clamped | Done, compiled against the engine, in-game check pending |
 | 9 | Content manager: `Content/` with case-insensitive loose folders, VPK v1/v2 reader, `gameinfo.txt` search paths, VMT include loading; textures cached by path | Done. 15 new tests pass, loose files with mixed-case paths verified in game on Linux. VPK and gameinfo are unit tested only, real game folder still to try |
+| 10 | Typed converters: PBS converter reads the VMT only through the typed getters (`PbsSettings`), shared `SourceMaterialConverter` base logs the parameters nothing consumed (`UnreadParameterReport`) after each conversion, shared `TextureProxies` end step | Done in code, 16 new tests written but not yet run (no .NET SDK in the authoring sandbox), engine compile check pending |
 | 7 | `MaterialModifyAnimated`, material-agnostic animator and scroll, emission and specular follow the atlas, unlit family, shader aliases | Delivered as a patch, needs an in-game test and a commit |
 
 **Verification status**
 
-- 130 unit tests pass over the engine-free code (115 before stage 9, 15 added by it).
+- 130 unit tests passed after stage 9 (115 before it, 15 added by it). Stage 10 adds 16 more (146 in total); they have not been run yet.
 - The whole mod compiles with no errors against the real `FrooxEngine.dll`, `Elements.*`, `Renderite.Shared` and `ResoniteModLoader`. This was done by rewriting the .NET 11 assembly references in copies to 8 and stubbing Harmony. A deliberately wrong call was caught, so the check is real.
 - The calls made by name through reflection were checked against the engine: `AssetHelper.associatedExtensions`, its `ImportExtension` struct, `UniversalImporter.Import` and `ImportTask`, and the animation component members.
 - Not verified: the Harmony API signatures (stubbed from memory of Harmony 2.x) and anything that needs the running engine.
@@ -123,9 +124,13 @@ Replace the `materials` folder heuristic with an `IContentProvider` abstraction:
 
 Implemented in `Content/` (section 3.4). Verified: tests pass, and loose files with mixed-case paths import in game on Linux. Still to try: a real game folder with a `gameinfo.txt` and VPKs. The VPK reader is tested only against archives written by the test suite.
 
-### Stage 10: typed converters and an unsupported-parameter report (M)
+### Stage 10: typed converters and an unsupported-parameter report (M), implemented
 
 Move the PBS converter from a plain dictionary to the typed `Vmt` getters, so `UnreadKeys` works. After each import, log the parameters nothing consumed. This shows what is left to support and prevents silent regressions. Introduce a shared converter base with mixins (detail, bump, phong, envmap) in the style of SourceIO.
+
+Implemented as follows. `PbsSettings.FromVmt` reads everything the PBS conversion uses (textures in file order, `$ssbump`, `$color`, `$detailscale`, `$selfillum` and its tint, `$pomscale`) through the typed getters and composes the existing `AlphaUsage` and `SpecularSettings` groups, which already hold the envmap and phong rules. C# has no multiple inheritance, so the mixins are these composable engine-free settings groups rather than base classes. `SourceMaterialConverter` is the shared base: it runs `ConvertCoreAsync` and then logs `UnreadParameterReport.Describe` (one line with shader, count and keys, cut at 30 keys). The report is skipped when a conversion throws, since everything after the failure would look unread. Compile tool flags (`%...`) and `$surfaceprop`, `$model` and `$flags*` are not reported. Only parameters a converter really converts count as read, so `$detailblendmode`, `$envmap` and the like show up as the work left for stages 11 to 14. `TextureProxies.ApplyAsync` replaces the animation, scroll and static transform sequence that each converter repeated.
+
+Behaviour changes to check in game: `$selfillum` and `$ssbump` now accept values like `1.0` (they needed exactly `1`), an unreadable `$selfillumtint` gives an untinted glow instead of keeping the default emissive color, and `$detailscale` also accepts a bare pair without brackets. Open: the unlit and refract converters still read their parameters inline (`$basetexture`, `$refracttint`), so their unread lists are complete but they have no settings class yet.
 
 ### Stage 11: remaining shaders (M to L)
 
@@ -194,7 +199,7 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 
 ## 8. Testing approach
 
-- **Unit tests** (130) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, unlit rules and the shader name table. They run with `dotnet run` in the test project and need no packages.
+- **Unit tests** (146, of which the 16 from stage 10 are not yet run) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules and the shader name table. They run with `dotnet run` in the test project and need no packages.
 - **Compile check against the real engine** catches wrong engine calls. Reflection-based calls are checked separately against the assemblies.
 - **In-game checks** remain manual, which is why stage 15 adds a sample set with expected results.
 - New rules should be added as engine-free classes with tests first, then wired into a converter.
