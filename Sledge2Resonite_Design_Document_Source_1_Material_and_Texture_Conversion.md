@@ -1,6 +1,6 @@
 # Sledge2Resonite: Source 1 Material and Texture Conversion
 
-Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 10 done in code, typed converters and unread parameter report; stage 9 content manager with VPK and gameinfo support)
+Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 10 and 9 as before; native import progress indicator and faster texture import added)
 
 ## 1. Purpose and scope
 
@@ -22,14 +22,14 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 
 | Layer | Location | Responsibility | Engine-free |
 | --- | --- | --- | --- |
-| Importing | `Importing/` | Dispatch of dropped files, VTF loading and cache, sprite sheet and LUT import | No |
+| Importing | `Importing/` | Dispatch of dropped files, VTF loading and cache (with concurrent saves), sprite sheet and LUT import, native progress indicator (`ImportProgress`) and its engine-free math (`ImportProgressMath`) | Progress math: yes, rest no |
 | Content | `Content/` | Game file lookup: content provider interface, case-insensitive loose folders, VPK reader, `gameinfo.txt` search paths, search order, VMT include loading | Yes |
 | Patches | `Patches/` | Harmony prefix that routes `.vtf`, `.vmt` and `.raw` files to the importer | No |
 | Valve | `Valve/` | KV1 lexer and parser, conditions, patch materials, typed getters, vectors, transforms, animation proxy parsing | Yes |
 | Materials | `Materials/` | Converter registry, shader names and aliases, `SourceMaterialConverter` base and converters (PBS, unlit, refract), settings groups (alpha, specular, PBS, unlit), unread parameter report, animation and scroll proxies | Rules yes, converters no |
 | Textures | `Textures/` | Texture roles, pixel operations, atlas layout, texture factory with per-import cache | Partly |
 | Utilities | `Utilities/` | Path resolving, reflection helpers, texture transform lookup, bitmap helpers | Partly |
-| Tests | `Sledge2Resonite.Tests/` | 146 tests over the engine-free sources, no packages needed | n/a |
+| Tests | `Sledge2Resonite.Tests/` | 154 tests over the engine-free sources, no packages needed | n/a |
 
 **Design principles**
 
@@ -85,6 +85,13 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 - `VpkArchive` reads version 1 and 2 packages with our own code (about 200 lines), so there is no library licence to check. The directory tree is read when the archive is opened, file data when it is asked for, from the directory file or the numbered data files (found ignoring case). Preload bytes are joined to the data. Checksums and signatures are not checked.
 - Textures read this way are cached by path, so `a/foo` and `b/foo` are different textures. The saved texture cache uses the same key. Textures dropped on their own have no folder and are still found by file name.
 
+### 3.5 Import progress and speed
+
+- **Progress.** Every dropped file gets its own indicator in Resonite's own import progress display, spawned with `EntityHelper.SpawnProgressIndicator` (the one the native importers use, found by inspecting the engine) on a slot of its own, a non-persistent child of the slot that is created for the file, so it is not saved with the object. The indicator does not remove itself: its slot is destroyed 2 seconds after the import is done and 8 seconds after a failure (the reason stays readable). The indicator hands changes to the world thread itself, so converters report from the background thread. The range is 0 to 1. The file's bar is split into phases (`ImportPhases`: load 10 %, textures 70 %, maps 15 %, finish 5 %) and the detail line names the step and, for batches, the file (`Saving (2/3)`). Converters get an `IImportProgress` (engine-free, so the converter interface stays testable) and attach the indicator to the slot they create. Every failure to show progress is logged and ignored. A file that fails is reported as failed and the files after it are still imported.
+- **Concurrent saves.** Converting a texture (decoding all frames, role processing) and saving it (encoding) is the slow part. `TextureFactory.StartSaveAsync` starts that as a task that is cached per texture, role and grid in `SledgeAssetCache`, so the PBS converter starts all its textures, including the emission map, at once and then waits for each result. Two requests for the same texture share one task.
+- **Parallel pixel work.** Frames are decoded and copied into their atlas cells in parallel, and the pixel operations (`BgraPixelOps`) run in parallel chunks above 4 MB. Tests compare big arrays with the same operation done one pixel at a time.
+- **Timing and format.** Every texture logs how long it took to convert and to save. The setting `textureSaveFormat` chooses the saved format: `webp` (the engine default, lossless, small files) or `png`. The default is unchanged because the encoder time could not be measured outside the game: compare the logged save times for both before changing it.
+
 ## 4. Current progress
 
 | Stage | Content | Status |
@@ -101,13 +108,15 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 | 8c | Shared animation grid: every map of a material is imported with the grid of the material, specular maps from normal map or `$envmapmask` alpha become sprite sheets, phong boost clamped | Done, compiled against the engine, in-game check pending |
 | 9 | Content manager: `Content/` with case-insensitive loose folders, VPK v1/v2 reader, `gameinfo.txt` search paths, VMT include loading; textures cached by path | Done. 15 new tests pass, loose files with mixed-case paths verified in game on Linux. VPK and gameinfo are unit tested only, real game folder still to try |
 | 10 | Typed converters: PBS converter reads the VMT only through the typed getters (`PbsSettings`), shared `SourceMaterialConverter` base logs the parameters nothing consumed (`UnreadParameterReport`) after each conversion, shared `TextureProxies` end step | Done in code, 16 new tests written but not yet run (no .NET SDK in the authoring sandbox), engine compile check pending |
+| 10b | Native import progress indicator per file, per file error handling, concurrent texture saves, parallel frame decoding and pixel operations, `textureSaveFormat` setting, timing log per texture | Done, compiled against the engine, 8 new tests, in game check pending (indicator position and look, speed) |
 | 7 | `MaterialModifyAnimated`, material-agnostic animator and scroll, emission and specular follow the atlas, unlit family, shader aliases | Delivered as a patch, needs an in-game test and a commit |
 
 **Verification status**
 
-- 130 unit tests passed after stage 9 (115 before it, 15 added by it). Stage 10 adds 16 more (146 in total); they have not been run yet.
+- 154 unit tests pass: the 146 of stages 9 and 10 (all pass, the 16 of stage 10 included) and 8 for progress and big pixel arrays.
 - The whole mod compiles with no errors against the real `FrooxEngine.dll`, `Elements.*`, `Renderite.Shared` and `ResoniteModLoader`. This was done by rewriting the .NET 11 assembly references in copies to 8 and stubbing Harmony. A deliberately wrong call was caught, so the check is real.
 - The calls made by name through reflection were checked against the engine: `AssetHelper.associatedExtensions`, its `ImportExtension` struct, `UniversalImporter.Import` and `ImportTask`, and the animation component members.
+- The calls of the progress indicator (`EntityHelper.SpawnProgressIndicator`, `IProgressIndicator`, `LocalDB.SaveAssetAsync` with extension and quality) compile against the engine. The range (0 to 1) and the thread safety of the indicator come from reading the engine IL of `ProgressBarInterface`.
 - Not verified: the Harmony API signatures (stubbed from memory of Harmony 2.x) and anything that needs the running engine.
 
 ## 5. Recommended next stages
@@ -182,6 +191,7 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 6. **Import hook.** The current workaround patches every `UniversalImporter` method that takes a file list, because Harmony cannot patch the runtime-async `ImportTask`. Revisit if Resonite exposes an official hook.
 7. **Transform V direction.** `flipTransformVertical` defaults to on on the reasoning that Resonite's V runs up. Confirm in game, then drop the setting if one value is clearly right.
 8. **Engine folders of a mod.** `|all_source_engine_paths|` is guessed from the folders around the game. A setting with extra content folders (for a game installed in another library) would be exact. Add it if the guess fails for real installs.
+9. **Save format.** Lossless WebP (engine default) is probably the slowest step for big atlases. Compare the logged save times with `textureSaveFormat` set to `png`, then pick the default. A lossy format would be faster still but changes the pixels, which data maps (normals, masks) do not tolerate.
 
 ## 7. Known limitations
 
@@ -195,11 +205,12 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 - Content lookup needs a `materials` folder in the path of the imported VMT to find the game folder. Engine folders that a mod's `gameinfo.txt` refers to are guessed from the folders around the game (section 3.4); a game installed somewhere else is not found.
 - VPK checksums are not verified, and Respawn style or encrypted packages are not supported.
 - A static `$detailtexturetransform` overwrites the detail scale that `$detailscale` set, because it is applied last. Source combines both.
+- Textures of one VMT are read from the content sequentially, only their conversion and saving run in parallel. The VPK reader and the content manager were not checked for concurrent use.
 - Only 8 bit textures are decoded, so HDR VTFs lose range (stage 12).
 
 ## 8. Testing approach
 
-- **Unit tests** (146, of which the 16 from stage 10 are not yet run) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules and the shader name table. They run with `dotnet run` in the test project and need no packages.
+- **Unit tests** (154) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules, the shader name table, the progress phases and big pixel arrays. They run with `dotnet run` in the test project and need no packages.
 - **Compile check against the real engine** catches wrong engine calls. Reflection-based calls are checked separately against the assemblies.
 - **In-game checks** remain manual, which is why stage 15 adds a sample set with expected results.
 - New rules should be added as engine-free classes with tests first, then wired into a converter.

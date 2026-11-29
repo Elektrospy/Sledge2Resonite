@@ -26,7 +26,7 @@ internal sealed class UnlitGenericParser : SourceMaterialConverter
         this.forcedBlend = forcedBlend;
     }
 
-    protected override async Task ConvertCoreAsync(Vmt material, string materialName)
+    protected override async Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress)
     {
         UnlitSettings settings = UnlitSettings.FromVmt(material, forcedBlend);
 
@@ -35,6 +35,7 @@ internal sealed class UnlitGenericParser : SourceMaterialConverter
         slot.PositionInFrontOfUser();
         UnlitMaterial unlit = slot.CreateMaterialOrb<UnlitMaterial>();
         ApplySettings(unlit, settings);
+        await progress.AttachAsync(slot);
         await default(ToBackground);
 
         if (material.Shader == "unlittwotexture" && material.Has("$texture2"))
@@ -43,8 +44,10 @@ internal sealed class UnlitGenericParser : SourceMaterialConverter
         }
 
         AnimatedTextureProxy animated = AnimatedTextureProxy.Parse(material);
+        progress.Report(ImportPhases.Textures.Start, "Texture");
         await AssignTextureAsync(material, slot, unlit, animated);
 
+        progress.Report(ImportPhases.Finish.Start, "Animation and scrolling");
         await TextureProxies.ApplyAsync(slot, material, unlit, animated);
     }
 

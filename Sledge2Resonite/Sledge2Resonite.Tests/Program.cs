@@ -11,4 +11,6 @@ UnlitTests.Register();
 StaticTransformTests.Register();
 ContentTests.Register();
 ParameterReportTests.Register();
+ProgressTests.Register();
+BigPixelOpsTests.Register();
 return TestRunner.Run();

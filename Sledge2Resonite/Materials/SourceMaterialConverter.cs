@@ -1,3 +1,4 @@
+using Sledge2Resonite.Importing;
 using Sledge2Resonite.Valve;
 using System.Threading.Tasks;
 
@@ -12,9 +13,9 @@ namespace Sledge2Resonite.Materials;
 /// </summary>
 internal abstract class SourceMaterialConverter : IMaterialConverter
 {
-    public async Task ConvertAsync(Vmt material, string materialName)
+    public async Task ConvertAsync(Vmt material, string materialName, IImportProgress progress)
     {
-        await ConvertCoreAsync(material, materialName);
+        await ConvertCoreAsync(material, materialName, progress ?? NoImportProgress.Instance);
 
         // Only after a finished conversion: when it fails halfway, everything after that point is unread.
         ReportUnreadParameters(material, materialName);
@@ -23,7 +24,7 @@ internal abstract class SourceMaterialConverter : IMaterialConverter
     /// <summary>
     /// Creates the Resonite material for <paramref name="material"/>, see <see cref="IMaterialConverter.ConvertAsync"/>.
     /// </summary>
-    protected abstract Task ConvertCoreAsync(Vmt material, string materialName);
+    protected abstract Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress);
 
     /// <summary>Logs the unread parameters. Overridable so tests can observe it.</summary>
     protected virtual void ReportUnreadParameters(Vmt material, string materialName)

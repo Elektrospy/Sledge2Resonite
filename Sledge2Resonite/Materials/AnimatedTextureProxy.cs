@@ -74,6 +74,13 @@ internal sealed class AnimatedTextureProxy
             : await TextureFactory.AttachTextureAsync(slot, vtf, textureName, role);
     }
 
+    /// <summary>
+    /// Starts converting and saving the texture of <paramref name="property"/> in the background, with the same grid
+    /// <see cref="AttachTextureAsync"/> uses, so that attaching it later only waits for the result.
+    /// </summary>
+    public Task<System.Uri> StartSaveAsync(string property, VtfFile vtf, string textureName, TextureRole role) =>
+        TextureFactory.StartSaveAsync(vtf, textureName, role, LayoutFor(property));
+
     private void Plan(Vmt material)
     {
         string mainPrimary = null;

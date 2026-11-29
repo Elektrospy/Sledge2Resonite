@@ -2,8 +2,10 @@ using Sledge.Formats.Texture.Vtf;
 using Sledge2Resonite.Textures;
 using Sledge2Resonite.Utilities;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Sledge2Resonite.Importing;
 
@@ -19,7 +21,9 @@ internal static class SledgeAssetCache
 
     private static readonly Dictionary<string, VtfFile> LoadedByPath = new(StringComparer.Ordinal);
 
-    private static readonly Dictionary<TextureKey, Uri> SavedTextures = new();
+    // Saves are started in parallel, and a texture that two requests need is converted and saved once:
+    // the second request waits for the task of the first. Lazy makes sure only one task is ever started per key.
+    private static readonly ConcurrentDictionary<TextureKey, Lazy<Task<Uri>>> SavedTextures = new();
 
     public static void Clear()
     {
@@ -28,10 +32,12 @@ internal static class SledgeAssetCache
         SavedTextures.Clear();
     }
 
-    /// <summary>Converted textures that were already saved to the local database during this import.</summary>
-    public static bool TryGetSavedTexture(TextureKey key, out Uri uri) => SavedTextures.TryGetValue(key, out uri);
-
-    public static void AddSavedTexture(TextureKey key, Uri uri) => SavedTextures[key] = uri;
+    /// <summary>
+    /// The save of a converted texture: the one already started for <paramref name="key"/> during this import,
+    /// or a new one from <paramref name="start"/>. Thread safe.
+    /// </summary>
+    public static Task<Uri> GetOrStartSave(TextureKey key, Func<Task<Uri>> start) =>
+        SavedTextures.GetOrAdd(key, _ => new Lazy<Task<Uri>>(start)).Value;
 
     public static void AddTexture(string name, VtfFile vtf) => LoadedTextures[name] = vtf;
 

@@ -49,6 +49,10 @@ public class Sledge2Resonite : ResoniteMod
     internal static ModConfigurationKey<bool> FlipTransformVerticalKey =
         new("flipTransformVertical", "Mirror the vertical centre and translate of static texture transforms (Resonite V runs up)", () => true);
 
+    [AutoRegisterConfigKey]
+    internal static ModConfigurationKey<string> TextureSaveFormatKey =
+        new("textureSaveFormat", "File format imported textures are saved in: webp (lossless, small, slower) or png", () => "webp");
+
     public override void DefineConfiguration(ModConfigurationDefinitionBuilder builder)
     {
         builder

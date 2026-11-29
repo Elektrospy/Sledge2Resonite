@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 
 namespace Sledge2Resonite.Textures;
 
@@ -10,6 +11,11 @@ namespace Sledge2Resonite.Textures;
 internal static class BgraPixelOps
 {
     private const int BytesPerPixel = 4;
+
+    // Atlases of animated textures are tens of millions of pixels, so big arrays are processed in parallel chunks.
+    // A chunk is a multiple of the pixel size, so no pixel is ever split between two threads.
+    private const int ParallelThresholdBytes = 1 << 22;
+    private const int ChunkBytes = 1 << 20;
 
     private static readonly byte[] SrgbToLinearTable = BuildSrgbToLinearTable();
 
@@ -27,10 +33,13 @@ internal static class BgraPixelOps
     /// </summary>
     public static void InvertGreen(byte[] bgra)
     {
-        for (int i = 1; i < bgra.Length; i += BytesPerPixel)
+        ForEachChunk(bgra, (start, end) =>
         {
-            bgra[i] = (byte)(255 - bgra[i]);
-        }
+            for (int i = start + 1; i < end; i += BytesPerPixel)
+            {
+                bgra[i] = (byte)(255 - bgra[i]);
+            }
+        });
     }
 
     /// <summary>
@@ -39,21 +48,24 @@ internal static class BgraPixelOps
     /// </summary>
     public static void ConvertSsBumpToNormal(byte[] bgra)
     {
-        for (int i = 0; i + 3 < bgra.Length; i += BytesPerPixel)
+        ForEachChunk(bgra, (start, end) =>
         {
-            float b = bgra[i] / 255f;
-            float g = bgra[i + 1] / 255f;
-            float r = bgra[i + 2] / 255f;
+            for (int i = start; i + 3 < end; i += BytesPerPixel)
+            {
+                float b = bgra[i] / 255f;
+                float g = bgra[i + 1] / 255f;
+                float r = bgra[i + 2] / 255f;
 
-            // All three outputs are computed from the original pixel before anything is written.
-            byte x = ToByte(r * BasisX0 + g * BasisX1 + b * BasisX2);
-            byte y = ToByte(g * BasisY1 + b * BasisY2);
-            byte z = ToByte((r + g + b) * OneOverSqrt3);
+                // All three outputs are computed from the original pixel before anything is written.
+                byte x = ToByte(r * BasisX0 + g * BasisX1 + b * BasisX2);
+                byte y = ToByte(g * BasisY1 + b * BasisY2);
+                byte z = ToByte((r + g + b) * OneOverSqrt3);
 
-            bgra[i + 2] = x;
-            bgra[i + 1] = y;
-            bgra[i] = z;
-        }
+                bgra[i + 2] = x;
+                bgra[i + 1] = y;
+                bgra[i] = z;
+            }
+        });
     }
 
     /// <summary>
@@ -63,12 +75,15 @@ internal static class BgraPixelOps
     /// </summary>
     public static void ConvertSrgbToLinear(byte[] bgra)
     {
-        for (int i = 0; i + 3 < bgra.Length; i += BytesPerPixel)
+        ForEachChunk(bgra, (start, end) =>
         {
-            bgra[i] = SrgbToLinearTable[bgra[i]];
-            bgra[i + 1] = SrgbToLinearTable[bgra[i + 1]];
-            bgra[i + 2] = SrgbToLinearTable[bgra[i + 2]];
-        }
+            for (int i = start; i + 3 < end; i += BytesPerPixel)
+            {
+                bgra[i] = SrgbToLinearTable[bgra[i]];
+                bgra[i + 1] = SrgbToLinearTable[bgra[i + 1]];
+                bgra[i + 2] = SrgbToLinearTable[bgra[i + 2]];
+            }
+        });
     }
 
     /// <summary>
@@ -78,17 +93,40 @@ internal static class BgraPixelOps
     /// </summary>
     public static void BlendOverBlack(byte[] bgra)
     {
-        for (int i = 0; i + 3 < bgra.Length; i += BytesPerPixel)
+        ForEachChunk(bgra, (start, end) =>
         {
-            int alpha = bgra[i + 3];
-            if (alpha != 255)
+            for (int i = start; i + 3 < end; i += BytesPerPixel)
             {
-                bgra[i] = MultiplyByAlpha(bgra[i], alpha);
-                bgra[i + 1] = MultiplyByAlpha(bgra[i + 1], alpha);
-                bgra[i + 2] = MultiplyByAlpha(bgra[i + 2], alpha);
-                bgra[i + 3] = 255;
+                int alpha = bgra[i + 3];
+                if (alpha != 255)
+                {
+                    bgra[i] = MultiplyByAlpha(bgra[i], alpha);
+                    bgra[i + 1] = MultiplyByAlpha(bgra[i + 1], alpha);
+                    bgra[i + 2] = MultiplyByAlpha(bgra[i + 2], alpha);
+                    bgra[i + 3] = 255;
+                }
             }
+        });
+    }
+
+    /// <summary>
+    /// Runs <paramref name="body"/> over the byte ranges <c>[start, end)</c> that cover the array: once for a small
+    /// array, in parallel chunks for a big one. Every range starts at a pixel.
+    /// </summary>
+    private static void ForEachChunk(byte[] bgra, Action<int, int> body)
+    {
+        if (bgra.Length < ParallelThresholdBytes)
+        {
+            body(0, bgra.Length);
+            return;
         }
+
+        int chunks = (bgra.Length + ChunkBytes - 1) / ChunkBytes;
+        Parallel.For(0, chunks, chunk =>
+        {
+            int start = chunk * ChunkBytes;
+            body(start, Math.Min(bgra.Length, start + ChunkBytes));
+        });
     }
 
     private static byte MultiplyByAlpha(byte channel, int alpha) => (byte)((channel * alpha + 127) / 255);

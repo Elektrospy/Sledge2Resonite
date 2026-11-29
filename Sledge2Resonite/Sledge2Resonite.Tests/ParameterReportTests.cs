@@ -1,3 +1,4 @@
+using Sledge2Resonite.Importing;
 using Sledge2Resonite.Materials;
 using Sledge2Resonite.Valve;
 using System;
@@ -27,7 +28,7 @@ internal static class ParameterReportTests
 
         public List<string> Events { get; } = new();
 
-        protected override Task ConvertCoreAsync(Vmt material, string materialName)
+        protected override Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress)
         {
             Events.Add("convert");
             if (fail)
@@ -91,7 +92,7 @@ internal static class ParameterReportTests
         TestRunner.Add("converter base: the report comes after the conversion", () =>
         {
             var converter = new RecordingConverter();
-            converter.ConvertAsync(Material("\"$basetexture\" \"x\""), "t").GetAwaiter().GetResult();
+            converter.ConvertAsync(Material("\"$basetexture\" \"x\""), "t", NoImportProgress.Instance).GetAwaiter().GetResult();
             Assert.Equal("convert,report", string.Join(",", converter.Events));
         });
 
@@ -99,7 +100,7 @@ internal static class ParameterReportTests
         {
             var converter = new RecordingConverter(fail: true);
             Assert.Throws<InvalidOperationException>(
-                () => converter.ConvertAsync(Material("\"$basetexture\" \"x\""), "t").GetAwaiter().GetResult());
+                () => converter.ConvertAsync(Material("\"$basetexture\" \"x\""), "t", NoImportProgress.Instance).GetAwaiter().GetResult());
             Assert.Equal("convert", string.Join(",", converter.Events));
         });
 

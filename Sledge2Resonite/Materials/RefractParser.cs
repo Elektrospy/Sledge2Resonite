@@ -21,7 +21,7 @@ internal sealed class RefractParser : SourceMaterialConverter
     private const float TintAlpha = 0.6f;
     private const float WaterSmoothness = 0.9f;
 
-    protected override async Task ConvertCoreAsync(Vmt material, string materialName)
+    protected override async Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress)
     {
         await default(ToWorld);
         Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
@@ -39,14 +39,17 @@ internal sealed class RefractParser : SourceMaterialConverter
             pbs.AlbedoColor.Value = new colorX(new float4(1f, 1f, 1f, TintAlpha));
         }
 
+        await progress.AttachAsync(slot);
         await default(ToBackground);
 
         AnimatedTextureProxy animated = AnimatedTextureProxy.Parse(material);
+        progress.Report(ImportPhases.Textures.Start, "Textures");
         await AssignTextureAsync(material, slot, animated, "$normalmap", TextureRole.Normal, texture => pbs.NormalMap.Target = texture);
         await AssignTextureAsync(material, slot, animated, "$bumpmap", TextureRole.Normal, texture => pbs.NormalMap.Target = texture);
         await AssignTextureAsync(material, slot, animated, "$normalmap2", TextureRole.Normal, texture => pbs.DetailNormalMap.Target = texture);
         await AssignTextureAsync(material, slot, animated, "$refracttinttexture", TextureRole.Albedo, texture => pbs.AlbedoTexture.Target = texture);
 
+        progress.Report(ImportPhases.Finish.Start, "Animation and scrolling");
         await TextureProxies.ApplyAsync(slot, material, pbs, animated);
     }
 

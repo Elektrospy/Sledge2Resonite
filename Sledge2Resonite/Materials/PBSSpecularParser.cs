@@ -95,7 +95,7 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
     /// </summary>
     protected virtual SpecularSettings ResolveSpecularSettings(Vmt material) => SpecularSettings.FromEnvmapRules(material);
 
-    protected override async Task ConvertCoreAsync(Vmt material, string materialName)
+    protected override async Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress)
     {
         PbsSettings settings = PbsSettings.FromVmt(material, ResolveAlphaUsage(material), ResolveSpecularSettings(material));
 
@@ -103,13 +103,15 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
         slot.PositionInFrontOfUser();
         PBS_Specular pbsMaterial = slot.CreateMaterialOrb<PBS_Specular>();
+        await progress.AttachAsync(slot);
         await default(ToBackground);
 
         AnimatedTextureProxy animated = AnimatedTextureProxy.Parse(material);
-        VtfFile normalMapVtf = await AssignTexturesAsync(settings, slot, pbsMaterial, animated);
+        VtfFile normalMapVtf = await AssignTexturesAsync(settings, slot, pbsMaterial, animated, progress);
 
         var build = new MaterialBuild(pbsMaterial, slot, settings, normalMapVtf, animated);
 
+        progress.Report(ImportPhases.Maps.Start, "Alpha, specular and emission");
         await ApplyAlphaClipAsync(build);
         await ApplyAlphaBlendAsync(build);
         await ApplySpecularFromSpecularMapAsync(build);
@@ -122,6 +124,7 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         await ApplyDetailScaleAsync(build);
         await ApplyHeightMapScaleAsync(build);
 
+        progress.Report(ImportPhases.Finish.Start, "Animation and scrolling");
         await TextureProxies.ApplyAsync(build.Slot, material, build.Material, animated);
     }
 
@@ -135,11 +138,17 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         PbsSettings settings,
         Slot slot,
         PBS_Specular material,
-        AnimatedTextureProxy animated)
+        AnimatedTextureProxy animated,
+        IImportProgress progress)
     {
         VtfFile normalMapVtf = null;
         bool vmtMarksSsBump = settings.SsBump;
 
+        // Converting a texture and encoding it is the slowest part of an import. All textures of the material are
+        // started at once, so they are converted and saved in parallel, and the loop below only waits for each result.
+        StartTextureSaves(settings, animated, vmtMarksSsBump);
+
+        int done = 0;
         foreach (KeyValuePair<string, string> property in settings.Textures)
         {
             if (!SledgeAssetCache.TryGetTextureByPath(property.Value, out VtfFile vtf))
@@ -147,6 +156,9 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
                 LogMissingTexture(property.Value);
                 continue;
             }
+
+            progress.Report(ImportPhases.Textures.Step(done++, settings.Textures.Count),
+                "Texture " + TexturePathResolver.GetTextureName(property.Value));
 
             string textureName = TexturePathResolver.GetTextureName(property.Value);
             TextureRole role = GetTextureRole(property.Key, textureName, vtf, vmtMarksSsBump);
@@ -179,6 +191,30 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         }
 
         return normalMapVtf;
+    }
+
+    /// <summary>
+    /// Starts the conversion and save of every texture the material needs, including the emission map that is made
+    /// from the base texture, with the same arguments the assignment below uses, so they share the cached tasks.
+    /// </summary>
+    private static void StartTextureSaves(PbsSettings settings, AnimatedTextureProxy animated, bool vmtMarksSsBump)
+    {
+        foreach (KeyValuePair<string, string> property in settings.Textures)
+        {
+            if (SledgeAssetCache.TryGetTextureByPath(property.Value, out VtfFile vtf))
+            {
+                TextureRole role = GetTextureRole(
+                    property.Key, TexturePathResolver.GetTextureName(property.Value), vtf, vmtMarksSsBump);
+                _ = animated.StartSaveAsync(property.Key, vtf, TexturePathResolver.GetTextureKey(property.Value), role);
+            }
+        }
+
+        string albedoPath = settings.BaseTexture;
+        if (settings.Emission && albedoPath != null && SledgeAssetCache.TryGetTextureByPath(albedoPath, out VtfFile albedoVtf))
+        {
+            _ = animated.StartSaveAsync(
+                "$basetexture", albedoVtf, TexturePathResolver.GetTextureKey(albedoPath), TextureRole.Emission);
+        }
     }
 
     private static TextureRole GetTextureRole(string propertyKey, string textureName, VtfFile vtf, bool vmtMarksSsBump) =>

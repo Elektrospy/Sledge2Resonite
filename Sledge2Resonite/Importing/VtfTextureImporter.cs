@@ -19,7 +19,7 @@ internal static class VtfTextureImporter
 {
     private const int BytesPerPixel = 4;
 
-    public static async Task CreateTextureQuadAsync(string textureName, VtfFile vtf, Slot slot)
+    public static async Task CreateTextureQuadAsync(string textureName, VtfFile vtf, Slot slot, IImportProgress progress)
     {
         ModLog.Debug("CreateTextureQuadFromVtf");
         await default(ToWorld);
@@ -27,12 +27,18 @@ internal static class VtfTextureImporter
         TextureRole role = TextureRoleResolver.ForStandaloneTexture(textureName, vtf);
         ModLog.Debug($"Texture role of {textureName}: {role}");
 
+        progress.Report(ImportPhases.Textures.Map(0f), "Converting");
+        await default(ToBackground);
         Bitmap2D bitmap = ModSettings.GenerateFrameAtlas && vtf.GetFrameCount() > 1
             ? CreateAtlasBitmap(vtf, role)
             : CreateSingleBitmap(vtf, role);
 
+        progress.Report(ImportPhases.Textures.Map(0.5f), "Saving");
         ModLog.Info($"Saving asset {textureName} to local database");
-        Uri uri = await slot.World.Engine.LocalDB.SaveAssetAsync(bitmap);
+        Uri uri = await TextureFactory.SaveBitmapAsync(bitmap);
+
+        progress.Report(ImportPhases.Finish.Start, "Creating the texture quad");
+        await default(ToWorld);
 
         ModLog.Info($"Attach component 'StaticTexture2D' to {slot.Name}");
         StaticTexture2D texture = slot.AttachComponent<StaticTexture2D>();
@@ -108,22 +114,23 @@ internal static class VtfTextureImporter
     }
 
     /// <summary>
-    /// Copies the full resolution frames into their grid cells, left to right, top to bottom. A frame that fills
-    /// several cells is decoded once.
+    /// Copies the full resolution frames into their grid cells, left to right, top to bottom. Cells do not overlap,
+    /// so they can be filled in parallel.
     /// </summary>
     private static void CopyFramesToAtlas(
         List<VtfImage> frames, AtlasLayout layout, int frameWidth, int frameHeight, byte[] atlasData)
     {
         int frameStride = frameWidth * BytesPerPixel;
         int atlasStride = layout.AtlasWidth(frameWidth) * BytesPerPixel;
-        var decoded = new byte[frames.Count][];
+        // Every frame is decoded once, even when it fills several cells, and the cells are filled in parallel.
+        var decoded = frames.Select(frame => new Lazy<byte[]>(frame.GetBgra32Data)).ToArray();
 
-        for (int cell = 0; cell < layout.Frames; cell++)
+        Parallel.For(0, layout.Frames, cell =>
         {
             int frame = layout.SourceFrame(cell, frames.Count);
             try
             {
-                byte[] frameData = decoded[frame] ??= frames[frame].GetBgra32Data();
+                byte[] frameData = decoded[frame].Value;
                 (int cellX, int cellY) = layout.CellOrigin(cell, frameWidth, frameHeight);
 
                 for (int y = 0; y < frameHeight; y++)
@@ -137,6 +144,6 @@ internal static class VtfTextureImporter
             {
                 ModLog.Error($"Error copying frame {frame} to atlas cell {cell}: {ex}");
             }
-        }
+        });
     }
 }

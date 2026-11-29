@@ -1,3 +1,4 @@
+using Sledge2Resonite.Importing;
 using Sledge2Resonite.Materials;
 using Sledge2Resonite.Valve;
 using System.Collections.Generic;
@@ -10,7 +11,7 @@ internal static class UnlitTests
 {
     private sealed class FakeConverter : IMaterialConverter
     {
-        public Task ConvertAsync(Vmt material, string materialName) => Task.CompletedTask;
+        public Task ConvertAsync(Vmt material, string materialName, IImportProgress progress) => Task.CompletedTask;
     }
 
     private static UnlitSettings Settings(string parameters, UnlitBlend? forced = null) =>

@@ -16,5 +16,11 @@ internal static class ModSettings
 
     public static bool FlipTransformVertical => Get(Sledge2Resonite.FlipTransformVerticalKey);
 
+    /// <summary>The extension textures are saved with. Anything but "png" falls back to "webp", the engine default.</summary>
+    public static string TextureSaveFormat =>
+        string.Equals(Get(Sledge2Resonite.TextureSaveFormatKey)?.Trim(), "png", System.StringComparison.OrdinalIgnoreCase)
+            ? "png"
+            : "webp";
+
     private static T Get<T>(ModConfigurationKey<T> key) => Sledge2Resonite.ModConfig.GetValue(key);
 }

@@ -61,62 +61,86 @@ internal sealed class SledgeImporter
     {
         ModLog.Info("Importing files");
 
+        var existing = new List<string>();
         foreach (string path in files.ToArray())
         {
             ModLog.Debug($"Does {path} exist?");
-            if (!File.Exists(path))
+            if (File.Exists(path))
             {
-                continue;
+                existing.Add(path);
             }
+        }
 
-            switch (Path.GetExtension(path).ToLowerInvariant())
+        for (int index = 0; index < existing.Count; index++)
+        {
+            string path = existing[index];
+
+            // Every file has its own indicator, in Resonite's own import progress display, on the slot that is created for it.
+            var progress = new ImportProgress(Path.GetFileName(path), index, existing.Count);
+            try
             {
-                case ".vtf":
-                    await ImportVtfAsync(path);
-                    break;
-                case ".vmt":
-                    await ImportVmtAsync(path);
-                    break;
-                case ".raw":
-                    await ImportLutAsync(path);
-                    break;
-                default:
-                    ModLog.Error($"Unknown file ending: {Path.GetExtension(path)}");
-                    break;
+                switch (Path.GetExtension(path).ToLowerInvariant())
+                {
+                    case ".vtf":
+                        await ImportVtfAsync(path, progress);
+                        break;
+                    case ".vmt":
+                        await ImportVmtAsync(path, progress);
+                        break;
+                    case ".raw":
+                        await ImportLutAsync(path, progress);
+                        break;
+                    default:
+                        ModLog.Error($"Unknown file ending: {Path.GetExtension(path)}");
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                // A file that fails does not stop the ones after it.
+                ModLog.Error($"Importing {path} failed: {ex}");
+                progress.Fail("Import failed: " + ex.Message);
             }
         }
     }
 
-    private async Task ImportVtfAsync(string path)
+    private async Task ImportVtfAsync(string path, ImportProgress progress)
     {
         string name = Path.GetFileNameWithoutExtension(path);
 
+        progress.Report(ImportPhases.Load.Start, "Reading the texture");
         VtfFile vtf = LoadDroppedVtf(path);
         if (vtf == null)
         {
+            progress.Fail("The texture could not be read");
             return;
         }
 
+        progress.Report(ImportPhases.Load.End, "Texture read");
         await default(ToWorld);
         Slot slot = TryCreateImportSlot("Texture: " + name);
         if (slot == null)
         {
+            progress.Fail("The slot could not be created");
             return;
         }
 
         grid.Place(slot);
+        await progress.AttachAsync(slot);
 
         try
         {
-            await VtfTextureImporter.CreateTextureQuadAsync(name, vtf, slot);
+            await VtfTextureImporter.CreateTextureQuadAsync(name, vtf, slot, progress);
+            progress.Done("Imported " + name);
         }
         catch (Exception ex)
         {
             ModLog.Error($"Creating the texture quad for {name} failed: {ex}");
+            progress.Fail("Import failed: " + ex.Message);
         }
     }
 
-    private async Task ImportVmtAsync(string path)
+    private async Task ImportVmtAsync(string path, ImportProgress progress)
     {
         string materialName = Path.GetFileNameWithoutExtension(path);
 
@@ -131,6 +155,7 @@ internal sealed class SledgeImporter
             return;
         }
 
+        progress.Report(ImportPhases.Load.Start, "Reading the material");
         ContentManager content = ContentManager.ForImportedFile(path);
         Vmt material = Vmt.Parse(vmtText, materialName, content.LoadVmtInclude);
 
@@ -146,10 +171,12 @@ internal sealed class SledgeImporter
         }
 
         LoadReferencedTextures(material, content);
-        await CreateMaterialOrbAsync(materialName, material);
+        progress.Report(ImportPhases.Load.End, "Textures read");
+        await CreateMaterialOrbAsync(materialName, material, progress);
+        progress.Done("Imported " + materialName);
     }
 
-    private async Task ImportLutAsync(string path)
+    private async Task ImportLutAsync(string path, ImportProgress progress)
     {
         string name = Path.GetFileNameWithoutExtension(path);
 
@@ -157,11 +184,15 @@ internal sealed class SledgeImporter
         Slot slot = TryCreateImportSlot("LUT: " + name);
         if (slot == null)
         {
+            progress.Fail("The slot could not be created");
             return;
         }
 
         grid.Place(slot);
+        await progress.AttachAsync(slot);
+        progress.Report(ImportPhases.Textures.Start, "Importing the LUT");
         await LutImporter.ImportAsync(path, slot);
+        progress.Done("Imported " + name);
     }
 
     private static void LoadReferencedTextures(Vmt material, ContentManager content)
@@ -177,7 +208,7 @@ internal sealed class SledgeImporter
         }
     }
 
-    private static async Task CreateMaterialOrbAsync(string materialName, Vmt material)
+    private static async Task CreateMaterialOrbAsync(string materialName, Vmt material, IImportProgress progress)
     {
         ModLog.Info($"Current material shader: {material.Shader}");
 
@@ -188,7 +219,7 @@ internal sealed class SledgeImporter
         }
 
         await default(ToBackground);
-        await converter.ConvertAsync(material, materialName);
+        await converter.ConvertAsync(material, materialName, progress);
     }
 
     /// <summary>

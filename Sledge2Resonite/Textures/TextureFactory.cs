@@ -6,6 +6,7 @@ using Sledge.Formats.Texture.Vtf;
 using Sledge2Resonite.Importing;
 using Sledge2Resonite.Utilities;
 using System;
+using System.Diagnostics;
 using System.Threading.Tasks;
 
 namespace Sledge2Resonite.Textures;
@@ -89,24 +90,45 @@ internal static class TextureFactory
     }
 
     /// <summary>
-    /// Saves the converted texture to the local database. The result is cached for the rest of the import,
-    /// so materials that share a texture do not decode and save it again.
+    /// Starts converting and saving a texture to the local database, and returns the task of the save. The result is
+    /// cached for the rest of the import: a texture that is requested again, or that two materials share, is converted
+    /// and saved once, and starting the same save twice returns the same task. Nothing waits for it here, so
+    /// converters start the saves of all their textures first and await them one after another. That way the
+    /// conversion and the (slow) encoding of the textures run in parallel.
     /// </summary>
-    public static async Task<Uri> SaveAsync(
-        Slot slot, VtfFile vtf, string textureName, TextureRole role, bool generateMipmaps = false)
+    /// <param name="layout">
+    /// The grid to lay the frames out in (see <see cref="AtlasLayout.SourceFrame"/>), or null for the single base
+    /// image. A layout that is not an atlas also gives the single image.
+    /// </param>
+    public static Task<Uri> StartSaveAsync(
+        VtfFile vtf, string textureName, TextureRole role, AtlasLayout? layout = null, bool generateMipmaps = false)
     {
-        TextureKey key = TextureKey.Create(textureName, role, generateMipmaps);
-        if (SledgeAssetCache.TryGetSavedTexture(key, out Uri cached))
+        bool atlas = layout is { IsAtlas: true };
+        string suffix = atlas ? $"@atlas{layout.Value.Columns}x{layout.Value.Rows}x{layout.Value.Frames}" : string.Empty;
+        TextureKey key = TextureKey.Create(textureName + suffix, role, generateMipmaps && !atlas);
+        AtlasLayout? requested = atlas ? layout : null;
+
+        return SledgeAssetCache.GetOrStartSave(key, () => Task.Run(async () =>
         {
-            return cached;
-        }
+            var timer = Stopwatch.StartNew();
+            Bitmap2D bitmap = atlas
+                ? VtfTextureImporter.CreateAtlasBitmap(vtf, role, requested)
+                : CreateBitmap(vtf, role, generateMipmaps);
+            long converted = timer.ElapsedMilliseconds;
 
-        Bitmap2D bitmap = CreateBitmap(vtf, role, generateMipmaps);
-        Uri uri = await slot.World.Engine.LocalDB.SaveAssetAsync(bitmap);
-
-        SledgeAssetCache.AddSavedTexture(key, uri);
-        return uri;
+            Uri uri = await SaveBitmapAsync(bitmap);
+            ModLog.Info($"Texture '{textureName}' ({role}, {bitmap.Size.x}x{bitmap.Size.y}): converted in {converted} ms, " +
+                        $"saved in {timer.ElapsedMilliseconds - converted} ms as {ModSettings.TextureSaveFormat}");
+            return uri;
+        }));
     }
+
+    /// <summary>
+    /// Saves a bitmap to the local database in the format of the mod setting. The engine default (lossless WebP)
+    /// is slow for the big atlases of animated textures, PNG is the alternative.
+    /// </summary>
+    public static Task<Uri> SaveBitmapAsync(Bitmap2D bitmap) =>
+        Engine.Current.LocalDB.SaveAssetAsync(bitmap, ModSettings.TextureSaveFormat, int.MaxValue, true);
 
     /// <summary>
     /// Attaches a texture component for a VTF on the world thread, with the filter mode the VTF asks for.
@@ -114,14 +136,8 @@ internal static class TextureFactory
     public static async Task<StaticTexture2D> AttachTextureAsync(
         Slot slot, VtfFile vtf, string textureName, TextureRole role)
     {
-        Uri uri = await SaveAsync(slot, vtf, textureName, role);
-
-        await default(ToWorld);
-        StaticTexture2D texture = slot.AttachComponent<StaticTexture2D>();
-        texture.URL.Value = uri;
-        texture.IsNormalMap.Value = role.IsNormalMap();
-        TextureFilterConfigurator.Apply(texture, vtf);
-        return texture;
+        Uri uri = await StartSaveAsync(vtf, textureName, role);
+        return await AttachSavedAsync(slot, vtf, uri, role);
     }
 
     /// <summary>
@@ -139,15 +155,12 @@ internal static class TextureFactory
     public static async Task<StaticTexture2D> AttachAtlasTextureAsync(
         Slot slot, VtfFile vtf, string textureName, TextureRole role, AtlasLayout? layout = null)
     {
-        string suffix = layout is AtlasLayout l ? $"@atlas{l.Columns}x{l.Rows}x{l.Frames}" : "@atlas";
-        TextureKey key = TextureKey.Create(textureName + suffix, role, false);
-        if (!SledgeAssetCache.TryGetSavedTexture(key, out Uri uri))
-        {
-            Bitmap2D bitmap = VtfTextureImporter.CreateAtlasBitmap(vtf, role, layout);
-            uri = await slot.World.Engine.LocalDB.SaveAssetAsync(bitmap);
-            SledgeAssetCache.AddSavedTexture(key, uri);
-        }
+        Uri uri = await StartSaveAsync(vtf, textureName, role, layout ?? vtf.GetAtlasLayout());
+        return await AttachSavedAsync(slot, vtf, uri, role);
+    }
 
+    private static async Task<StaticTexture2D> AttachSavedAsync(Slot slot, VtfFile vtf, Uri uri, TextureRole role)
+    {
         await default(ToWorld);
         StaticTexture2D texture = slot.AttachComponent<StaticTexture2D>();
         texture.URL.Value = uri;
@@ -162,7 +175,7 @@ internal static class TextureFactory
     /// </summary>
     public static async Task<StaticTexture2D> AttachBitmapAsync(Slot slot, Bitmap2D bitmap)
     {
-        Uri uri = await slot.World.Engine.LocalDB.SaveAssetAsync(bitmap);
+        Uri uri = await SaveBitmapAsync(bitmap);
 
         await default(ToWorld);
         StaticTexture2D texture = slot.AttachComponent<StaticTexture2D>();
