@@ -95,17 +95,7 @@ internal sealed class UnlitGenericParser : IMaterialConverter
         }
 
         string name = TexturePathResolver.GetTextureName(path);
-        StaticTexture2D texture;
-        AtlasLayout atlas = animated.IsAnimated(property) ? TextureFactory.GetAtlasLayout(vtf) : AtlasLayout.None;
-        if (atlas.IsAtlas)
-        {
-            texture = await TextureFactory.AttachAtlasTextureAsync(slot, vtf, name, TextureRole.Albedo);
-            animated.RegisterAtlas(property, atlas);
-        }
-        else
-        {
-            texture = await TextureFactory.AttachTextureAsync(slot, vtf, name, TextureRole.Albedo);
-        }
+        StaticTexture2D texture = await animated.AttachTextureAsync(slot, property, vtf, name, TextureRole.Albedo);
 
         await WorldThread.RunAsync(() => unlit.Texture.Target = texture);
     }

@@ -26,7 +26,9 @@ internal sealed record SpecularSettings
 
     /// <summary>
     /// The rules of shaders with phong lighting. Without "$phong 1" they are the envmap rules. With it,
-    /// "$phongtint" replaces "$envmaptint" as the specular color and "$phongboost" scales it.
+    /// "$phongtint" replaces "$envmaptint" as the specular color and "$phongboost" scales it. Boosts of 10 or
+    /// more are common in Source, where the boost makes a tight highlight brighter. A Resonite specular color is
+    /// a reflectance, so it stops at 1: a larger value is an over-bright glow, not a stronger highlight.
     /// </summary>
     public static SpecularSettings FromPhongRules(Vmt material)
     {
@@ -41,7 +43,7 @@ internal sealed record SpecularSettings
         if (boost != 1f)
         {
             (float r, float g, float b) = tint ?? (1f, 1f, 1f);
-            tint = (r * boost, g * boost, b * boost);
+            tint = (Math.Min(r * boost, 1f), Math.Min(g * boost, 1f), Math.Min(b * boost, 1f));
         }
 
         return new SpecularSettings { Tint = tint };

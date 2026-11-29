@@ -189,10 +189,23 @@ internal static class MaterialTests
             Assert.Floats(new[] { .5f, .25f, 0f }, new[] { tint.R, tint.G, tint.B }, "tint");
 
             var envFallback = SpecularSettings.FromPhongRules(Material("\"$phong\" \"1\" \"$envmaptint\" \"[.2 .4 .6]\" \"$phongboost\" \"2\"")).Tint.Value;
-            Assert.Floats(new[] { .4f, .8f, 1.2f }, new[] { envFallback.R, envFallback.G, envFallback.B }, "boosted env tint");
+            Assert.Floats(new[] { .4f, .8f, 1f }, new[] { envFallback.R, envFallback.G, envFallback.B }, "boosted env tint stops at 1");
 
             var boostOnly = SpecularSettings.FromPhongRules(Material("\"$phong\" \"1\" \"$phongboost\" \"2\"")).Tint.Value;
-            Assert.Floats(new[] { 2f, 2f, 2f }, new[] { boostOnly.R, boostOnly.G, boostOnly.B }, "boost of the default");
+            Assert.Floats(new[] { 1f, 1f, 1f }, new[] { boostOnly.R, boostOnly.G, boostOnly.B }, "boost of the default stops at 1");
+        });
+
+        TestRunner.Add("specular: a large $phongboost does not push the specular color far above 1", () =>
+        {
+            // a waterfall material: $phongboost 15 with $envmaptint [.9 .9 .9] used to give 13.5
+            var tint = SpecularSettings.FromPhongRules(Material(
+                "\"$phong\" \"1\" \"$phongboost\" \"15\" \"$envmaptint\" \"[.9 .9 .9]\"")).Tint.Value;
+            Assert.Floats(new[] { 1f, 1f, 1f }, new[] { tint.R, tint.G, tint.B }, "clamped");
+
+            // a boost below 1 still darkens
+            var dim = SpecularSettings.FromPhongRules(Material(
+                "\"$phong\" \"1\" \"$phongboost\" \".5\" \"$envmaptint\" \"[.8 .8 .8]\"")).Tint.Value;
+            Assert.Floats(new[] { .4f, .4f, .4f }, new[] { dim.R, dim.G, dim.B }, "dimmed");
         });
 
         TestRunner.Add("specular: plain $phong 1 keeps the material default; negative boost is clamped to zero", () =>

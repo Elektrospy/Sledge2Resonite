@@ -101,6 +101,49 @@ internal static class AtlasTests
             }
         });
 
+        TestRunner.Add("Atlas: a map with the same number of frames fills each cell with its own frame", () =>
+        {
+            var layout = new AtlasLayout(6, 10, 60);
+            for (int cell = 0; cell < 60; cell++)
+            {
+                Assert.Equal(cell, layout.SourceFrame(cell, 60), $"cell {cell}");
+            }
+        });
+
+        TestRunner.Add("Atlas: a map with more frames skips some, evenly, and stays inside its frames", () =>
+        {
+            // 90 frames on a 60 cell grid, e.g. a normal map with 90 frames under an albedo with 60
+            var layout = new AtlasLayout(6, 10, 60);
+            Assert.Equal(0, layout.SourceFrame(0, 90), "first");
+            Assert.Equal(1, layout.SourceFrame(1, 90), "second");
+            Assert.Equal(3, layout.SourceFrame(2, 90), "third");
+            Assert.Equal(88, layout.SourceFrame(59, 90), "last");
+            for (int cell = 0; cell < 60; cell++)
+            {
+                Assert.True(layout.SourceFrame(cell, 90) < 90, "in range");
+                Assert.True(cell == 0 || layout.SourceFrame(cell, 90) > layout.SourceFrame(cell - 1, 90), "moves forward");
+            }
+        });
+
+        TestRunner.Add("Atlas: a map with fewer frames repeats them and a single image fills every cell", () =>
+        {
+            var layout = new AtlasLayout(4, 3, 10);
+            Assert.Equal(0, layout.SourceFrame(0, 5), "first");
+            Assert.Equal(0, layout.SourceFrame(1, 5), "repeated");
+            Assert.Equal(4, layout.SourceFrame(9, 5), "last");
+            for (int cell = 0; cell < 10; cell++)
+            {
+                Assert.Equal(0, layout.SourceFrame(cell, 1), "single image");
+            }
+        });
+
+        TestRunner.Add("Atlas: SourceFrame tolerates cells outside the grid", () =>
+        {
+            var layout = new AtlasLayout(2, 2, 4);
+            Assert.Equal(0, layout.SourceFrame(-3, 4), "below");
+            Assert.Equal(3, layout.SourceFrame(99, 4), "above");
+        });
+
         TestRunner.Add("Atlas: a frame wider than the limit still gets one column", () =>
         {
             AtlasLayout layout = AtlasLayout.For(3, 10000, 16);

@@ -61,6 +61,34 @@ internal static class TextureFactory
     }
 
     /// <summary>
+    /// The BGRA pixels of a texture in the grid of <paramref name="layout"/>, or of its base image when the layout is
+    /// no atlas. The role's conversion is applied to a copy.
+    /// </summary>
+    public static byte[] GetPixels(VtfFile vtf, TextureRole role, AtlasLayout layout, out int width, out int height)
+    {
+        if (layout.IsAtlas)
+        {
+            return VtfTextureImporter.CreateAtlasPixels(vtf, role, layout, out width, out height);
+        }
+
+        VtfImage image = vtf.GetBaseImage();
+        width = image.Width;
+        height = image.Height;
+        byte[] pixels = (byte[])image.GetBgra32Data().Clone();
+        ApplyRoleProcessing(pixels, role);
+        return pixels;
+    }
+
+    /// <summary>Like <see cref="CreateBitmap"/>, but in the grid of <paramref name="layout"/> (see <see cref="GetPixels"/>).</summary>
+    public static Bitmap2D CreateBitmapForLayout(
+        VtfFile vtf, TextureRole role, AtlasLayout layout, bool generateMipmaps = false)
+    {
+        byte[] pixels = GetPixels(vtf, role, layout, out int width, out int height);
+        return BitmapFactory.CreateBgra32(
+            pixels, width, height, GetColorProfile(role), generateMipmaps, layout.IsAtlas ? "VTF_Atlas" : null);
+    }
+
+    /// <summary>
     /// Saves the converted texture to the local database. The result is cached for the rest of the import,
     /// so materials that share a texture do not decode and save it again.
     /// </summary>
@@ -105,15 +133,17 @@ internal static class TextureFactory
 
     /// <summary>
     /// Like <see cref="AttachTextureAsync"/>, but lays all frames of the VTF out in a grid in one image,
-    /// for materials with an AnimatedTexture proxy. Ends on the world thread.
+    /// for materials with an AnimatedTexture proxy. With <paramref name="layout"/> the grid is the one the
+    /// material plays (see <see cref="AtlasLayout.SourceFrame"/>), otherwise the VTF's own. Ends on the world thread.
     /// </summary>
     public static async Task<StaticTexture2D> AttachAtlasTextureAsync(
-        Slot slot, VtfFile vtf, string textureName, TextureRole role)
+        Slot slot, VtfFile vtf, string textureName, TextureRole role, AtlasLayout? layout = null)
     {
-        TextureKey key = TextureKey.Create(textureName + "@atlas", role, false);
+        string suffix = layout is AtlasLayout l ? $"@atlas{l.Columns}x{l.Rows}x{l.Frames}" : "@atlas";
+        TextureKey key = TextureKey.Create(textureName + suffix, role, false);
         if (!SledgeAssetCache.TryGetSavedTexture(key, out Uri uri))
         {
-            Bitmap2D bitmap = VtfTextureImporter.CreateAtlasBitmap(vtf, role);
+            Bitmap2D bitmap = VtfTextureImporter.CreateAtlasBitmap(vtf, role, layout);
             uri = await slot.World.Engine.LocalDB.SaveAssetAsync(bitmap);
             SledgeAssetCache.AddSavedTexture(key, uri);
         }

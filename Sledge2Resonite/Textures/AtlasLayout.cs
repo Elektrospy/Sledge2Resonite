@@ -97,6 +97,24 @@ internal readonly record struct AtlasLayout(int Columns, int Rows, int Frames)
         return best;
     }
 
+    /// <summary>
+    /// The frame of a texture with <paramref name="sourceFrames"/> frames that fills cell <paramref name="cell"/> of
+    /// this layout. All maps of a material share one scale and offset, so they all need the same grid even when their
+    /// VTFs have a different number of frames: the frames are spread evenly over the cells, so a texture with more
+    /// frames skips some, one with fewer repeats some, and a single image fills every cell. Matching is by position
+    /// in the loop, so all maps stay in step.
+    /// </summary>
+    public int SourceFrame(int cell, int sourceFrames)
+    {
+        if (sourceFrames <= 1 || Frames <= 1)
+        {
+            return 0;
+        }
+
+        int clamped = Math.Min(Math.Max(cell, 0), Frames - 1);
+        return (int)((long)clamped * sourceFrames / Frames);
+    }
+
     public int AtlasWidth(int frameWidth) => Columns * frameWidth;
 
     public int AtlasHeight(int frameHeight) => Rows * frameHeight;

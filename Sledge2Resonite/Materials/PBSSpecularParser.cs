@@ -7,6 +7,7 @@ using Sledge2Resonite.Importing;
 using Sledge2Resonite.Textures;
 using Sledge2Resonite.Utilities;
 using Sledge2Resonite.Valve;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
@@ -184,17 +185,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
             string textureName = TexturePathResolver.GetTextureName(property.Value);
             TextureRole role = GetTextureRole(property.Key, textureName, vtf, vmtMarksSsBump);
-            StaticTexture2D texture;
-            AtlasLayout atlas = animated.IsAnimated(property.Key) ? TextureFactory.GetAtlasLayout(vtf) : AtlasLayout.None;
-            if (atlas.IsAtlas)
-            {
-                texture = await TextureFactory.AttachAtlasTextureAsync(slot, vtf, textureName, role);
-                animated.RegisterAtlas(property.Key, atlas);
-            }
-            else
-            {
-                texture = await TextureFactory.AttachTextureAsync(slot, vtf, textureName, role);
-            }
+            StaticTexture2D texture = await animated.AttachTextureAsync(slot, property.Key, vtf, textureName, role);
 
             await default(ToWorld);
             switch (property.Key)
@@ -296,12 +287,12 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         }
 
         await default(ToBackground);
-        VtfImage albedoImage = albedoVtf.GetBaseImage();
-        VtfImage maskImage = maskVtf.GetBaseImage();
-        // Both arrays end up inside bitmaps that are edited below, so work on copies to leave the VTFs untouched.
-        byte[] albedoData = (byte[])albedoImage.GetBgra32Data().Clone();
-        byte[] maskData = (byte[])maskImage.GetBgra32Data().Clone();
-        TextureFactory.ApplyRoleProcessing(albedoData, TextureRole.SpecularFromAlbedo);
+        // Both maps share the material's grid: with an animated base texture the specular map must be a sprite
+        // sheet too, or it would show the wrong part while playing. All pixel arrays are copies, they end up
+        // inside bitmaps that are edited below and the VTFs stay untouched.
+        AtlasLayout layout = build.Animation.MainLayout;
+        byte[] albedoData = TextureFactory.GetPixels(albedoVtf, TextureRole.SpecularFromAlbedo, layout, out int albedoWidth, out int albedoHeight);
+        byte[] maskData = TextureFactory.GetPixels(maskVtf, TextureRole.Mask, layout, out int maskWidth, out int maskHeight);
 
         // BGRA layout: the mask's average brightness becomes its alpha. Only that alpha is used, the colors
         // come from the albedo, which does not need to have the size of the mask.
@@ -311,8 +302,8 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         }
 
         Bitmap2D specularMap = CreateSpecularByAlphaTransfer(
-            BitmapFactory.CreateBgra32(albedoData, albedoImage.Width, albedoImage.Height, ColorProfile.Linear),
-            BitmapFactory.CreateBgra32(maskData, maskImage.Width, maskImage.Height, ColorProfile.Linear));
+            BitmapFactory.CreateBgra32(albedoData, albedoWidth, albedoHeight, ColorProfile.Linear),
+            BitmapFactory.CreateBgra32(maskData, maskWidth, maskHeight, ColorProfile.Linear));
 
         await AssignSpecularMapAsync(build, specularMap);
     }
@@ -331,7 +322,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
         await default(ToBackground);
 
-        if (build.Animation.GetLayout("$basetexture").IsAtlas)
+        if (build.Animation.MainLayout.IsAtlas)
         {
             // The albedo is an animated sprite sheet and the material has one scale and offset for all its
             // maps, so this map needs the same sheet or it would show the wrong part while playing.
@@ -366,8 +357,11 @@ internal abstract class PBSSpecularParser : IMaterialConverter
 
         await default(ToBackground);
 
-        // Only the alpha channel of the normal map is used, so it is read as plain data.
-        Bitmap2D normalMapAlpha = TextureFactory.CreateBitmap(build.NormalMapVtf, TextureRole.Mask);
+        // Only the alpha channel of the normal map is used, so it is read as plain data. Both maps are read in the
+        // grid of the material: an animated material plays one grid on all its maps, so the specular map must be a
+        // sprite sheet of the same frames too, even if the normal map has another number of frames.
+        AtlasLayout layout = build.Animation.MainLayout;
+        Bitmap2D normalMapAlpha = TextureFactory.CreateBitmapForLayout(build.NormalMapVtf, TextureRole.Mask, layout);
         if (!normalMapAlpha.HasTransparentPixels())
         {
             // A mask that is opaque everywhere selects everything, so the material needs no specular map.
@@ -375,7 +369,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
             return;
         }
 
-        Bitmap2D albedo = TextureFactory.CreateBitmap(albedoVtf, TextureRole.SpecularFromAlbedo);
+        Bitmap2D albedo = TextureFactory.CreateBitmapForLayout(albedoVtf, TextureRole.SpecularFromAlbedo, layout);
         Bitmap2D specularMap = CreateSpecularByAlphaTransfer(albedo, normalMapAlpha);
         await AssignSpecularMapAsync(build, specularMap);
     }
@@ -424,6 +418,21 @@ internal abstract class PBSSpecularParser : IMaterialConverter
             donor = donor.GetRescaled(albedo.Size, false, false, Filtering.Lanczos3);
         }
 
+        // The atlas of an animated material is millions of pixels, so copy the alpha bytes directly when both
+        // bitmaps are plain BGRA32 data, and fall back to reading pixel by pixel otherwise.
+        if (albedo.Format == TextureFormat.BGRA32 && donor.Format == TextureFormat.BGRA32
+            && albedo.RawData.Length > 0 && albedo.RawData.Length == donor.RawData.Length)
+        {
+            Span<byte> target = albedo.RawData;
+            ReadOnlySpan<byte> source = donor.RawData;
+            for (int i = 3; i < target.Length; i += BytesPerPixel)
+            {
+                target[i] = source[i];
+            }
+
+            return albedo;
+        }
+
         for (int x = 0; x < albedo.Size.x; x++)
         {
             for (int y = 0; y < albedo.Size.y; y++)
@@ -468,9 +477,7 @@ internal abstract class PBSSpecularParser : IMaterialConverter
         MaterialBuild build, VtfFile albedoVtf, string albedoPath, TextureRole role)
     {
         string name = TexturePathResolver.GetTextureName(albedoPath);
-        return build.Animation.GetLayout("$basetexture").IsAtlas
-            ? TextureFactory.AttachAtlasTextureAsync(build.Slot, albedoVtf, name, role)
-            : TextureFactory.AttachTextureAsync(build.Slot, albedoVtf, name, role);
+        return build.Animation.AttachTextureAsync(build.Slot, "$basetexture", albedoVtf, name, role);
     }
 
     private static async Task ApplyEmissionColorAsync(MaterialBuild build)

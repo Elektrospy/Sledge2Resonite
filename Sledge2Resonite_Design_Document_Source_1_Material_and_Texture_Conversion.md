@@ -1,6 +1,6 @@
 # Sledge2Resonite: Source 1 Material and Texture Conversion
 
-Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 8 and atlas layout optimizer added)
+Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 8, atlas layout optimizer and shared animation grid added)
 
 ## 1. Purpose and scope
 
@@ -28,7 +28,7 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 | Materials | `Materials/` | Converter registry, shader names and aliases, converters (PBS, unlit, refract), alpha, specular and unlit rules, animation and scroll proxies | Rules yes, converters no |
 | Textures | `Textures/` | Texture roles, pixel operations, atlas layout, texture factory with per-import cache | Partly |
 | Utilities | `Utilities/` | Path resolving, reflection helpers, texture transform lookup, bitmap helpers | Partly |
-| Tests | `Sledge2Resonite.Tests/` | 110 tests over the engine-free sources, no packages needed | n/a |
+| Tests | `Sledge2Resonite.Tests/` | 115 tests over the engine-free sources, no packages needed | n/a |
 
 **Design principles**
 
@@ -69,7 +69,9 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 
 - The frames of a multi-frame VTF are laid out as a grid sprite sheet and imported as one texture. `AtlasLayout.For` tries every column count and keeps the grid that fits 8192 px in both directions with the lowest cost: share of empty cells plus 0.25 times the distance from a square (in pixels). So a count that divides evenly wastes nothing and an awkward count (a prime, say) takes a few empty cells rather than becoming a strip. If no grid fits, the one overflowing least is used and the importer warns.
 - `AnimatedTexture` and `MaterialModifyAnimated` proxies attach `AtlasInfo` (grid size and frame count), `UVAtlasAnimator` (drives the texture scale and offset) and `TimeIntDriver` (the frame counter, at `animatedTextureFrameRate`, default 30).
-- Maps made from the animated base texture (emission, specular from albedo alpha) use the same sheet, so every map stays in step.
+- All maps of a material share one scale and offset, so they share one grid. The grid of the main textures comes from `$basetexture` if it is animated, otherwise from the first animated texture; `$detail` and `$normalmap2` have their own group. Every map of a group is imported with that grid (`AtlasLayout.SourceFrame`): a VTF with more frames than the grid skips some evenly, one with fewer repeats some, and a single image fills every cell. A normal map with 90 frames under an albedo with 60 therefore stays in step instead of showing other frames.
+- Maps made from other textures follow the same grid: emission, and the specular map made from the albedo alpha, from the normal map alpha (the `$phong` default for a bump mapped material) or from `$envmapmask`. Those two are built from both textures in the grid, and the alpha is copied as raw bytes, which is fast enough for atlases of tens of millions of pixels.
+- `$phongboost` is multiplied into the specular color, which then stops at 1 per channel. A boost of 15 with an `$envmaptint` of 0.9 used to give a specular color of 13.5.
 - `TextureScroll` proxies attach a `Panner2D` to the texture offset. An animation wins if both want the same field.
 - Static `$basetexturetransform`, `$bumptransform` (main textures) and `$detailtexturetransform`, `$bumptransform2` (detail) become the material's texture scale and offset, with `offset = centre * (1 - scale) + translate`. The first transform set wins for the main group; a differing one is logged. Rotation is logged and ignored. With the setting `flipTransformVertical` (default on, because Resonite's V runs up) the vertical centre is mirrored and the vertical translate negated. A field that an animation or scroll drives is left alone: an animation owns scale and offset, a scroll only the offset.
 - Both work on any material with `TextureScale` and `TextureOffset` fields, found by name. Checked against the real engine types: 28 of 67 concrete material types qualify, including the PBS family and `UnlitMaterial`. Others are skipped with a log line.
@@ -87,6 +89,7 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 | 6 | Animated textures as sprite sheets, refract conversion | Done |
 | 8 | Static texture transforms: engine-free `StaticTransformSettings` with tests, applied by all converters after animation and scroll | Done in code, 13 new tests, vertical direction needs an in-game check |
 | 8b | Squareness-aware atlas layout: least waste first, compact shape, both directions within the limit | Done, in-game check of a long animation pending |
+| 8c | Shared animation grid: every map of a material is imported with the grid of the material, specular maps from normal map or `$envmapmask` alpha become sprite sheets, phong boost clamped | Done, compiled against the engine, in-game check pending |
 | 7 | `MaterialModifyAnimated`, material-agnostic animator and scroll, emission and specular follow the atlas, unlit family, shader aliases | Delivered as a patch, needs an in-game test and a commit |
 
 **Verification status**
@@ -169,13 +172,14 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 - Sprites are not billboarded, and `$ignorez` is not mapped.
 - Modulate is approximated with the multiply blend mode.
 - Static texture transform rotation is ignored, and the main textures share one transform (base wins over bump). The vertical direction of the translate is unconfirmed in game.
-- Animation drives one scale and offset per material, so a base texture and a normal map with different frame counts cannot both animate correctly.
+- Animation drives one scale and offset per material. Maps with a different frame count than the grid are resampled onto it, so they stay in step, but Source would cycle them with their own period. A static map under an animated one is repeated in every cell, which costs memory. When a specular map is taken from a smaller normal map alpha, the whole atlas is rescaled, so the mask bleeds a few pixels across frame borders.
+- `$additive` is not mapped for lit shaders.
 - Texture lookup is case-sensitive on the file system and relies on the `materials` folder in the path (stage 9).
 - Only 8 bit textures are decoded, so HDR VTFs lose range (stage 12).
 
 ## 8. Testing approach
 
-- **Unit tests** (110) cover everything engine-free: parsing, static texture transforms, conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, unlit rules and the shader name table. They run with `dotnet run` in the test project and need no packages.
+- **Unit tests** (115) cover everything engine-free: parsing, static texture transforms, conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, unlit rules and the shader name table. They run with `dotnet run` in the test project and need no packages.
 - **Compile check against the real engine** catches wrong engine calls. Reflection-based calls are checked separately against the assemblies.
 - **In-game checks** remain manual, which is why stage 15 adds a sample set with expected results.
 - New rules should be added as engine-free classes with tests first, then wired into a converter.

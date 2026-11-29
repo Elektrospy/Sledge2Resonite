@@ -57,24 +57,44 @@ internal static class VtfTextureImporter
 
     /// <summary>
     /// Lays the frames of the VTF out in a grid (see <see cref="AtlasLayout"/>), or returns the single image
-    /// when the VTF has only one frame. The layout is the one <see cref="VtfFileExtensions.GetAtlasLayout"/> reports.
+    /// when the VTF has only one frame. Without <paramref name="requested"/> the layout is the one
+    /// <see cref="VtfFileExtensions.GetAtlasLayout"/> reports. A material's maps all share one scale and offset,
+    /// so they are imported with the layout of the material, whatever their own frame count is.
     /// </summary>
-    internal static Bitmap2D CreateAtlasBitmap(VtfFile vtf, TextureRole role)
+    internal static Bitmap2D CreateAtlasBitmap(VtfFile vtf, TextureRole role, AtlasLayout? requested = null)
     {
-        List<VtfImage> frames = vtf.GetBaseFrames();
-        AtlasLayout layout = vtf.GetAtlasLayout();
-        ModLog.Debug($"Atlas info: {frames.Count} frames, {vtf.GetMipmapLevelCount()} mipmap levels each");
-
+        AtlasLayout layout = requested ?? vtf.GetAtlasLayout();
         if (!layout.IsAtlas)
         {
             return CreateSingleBitmap(vtf, role);
         }
 
+        byte[] atlasData = CreateAtlasPixels(vtf, role, layout, out int atlasWidth, out int atlasHeight);
+        return BitmapFactory.CreateBgra32(
+            atlasData, atlasWidth, atlasHeight, TextureFactory.GetColorProfile(role), originalFormat: "VTF_Atlas");
+    }
+
+    /// <summary>
+    /// The BGRA pixels of the atlas of <paramref name="layout"/> with the role's conversion applied. Cell
+    /// <c>n</c> holds the frame <see cref="AtlasLayout.SourceFrame"/> picks, so a VTF with another number of
+    /// frames than the layout is spread evenly over it and a single image fills every cell.
+    /// </summary>
+    internal static byte[] CreateAtlasPixels(
+        VtfFile vtf, TextureRole role, AtlasLayout layout, out int atlasWidth, out int atlasHeight)
+    {
+        List<VtfImage> frames = vtf.GetBaseFrames();
+        ModLog.Debug($"Atlas info: {frames.Count} frames, {vtf.GetMipmapLevelCount()} mipmap levels each");
+
         int frameWidth = frames[0].Width;
         int frameHeight = frames[0].Height;
-        int atlasWidth = layout.AtlasWidth(frameWidth);
-        int atlasHeight = layout.AtlasHeight(frameHeight);
+        atlasWidth = layout.AtlasWidth(frameWidth);
+        atlasHeight = layout.AtlasHeight(frameHeight);
         ModLog.Debug($"Atlas layout: {layout.Columns}x{layout.Rows} cells of {frameWidth}x{frameHeight}, {atlasWidth}x{atlasHeight} pixels");
+
+        if (frames.Count != layout.Frames)
+        {
+            ModLog.Info($"The texture has {frames.Count} frames but its material plays {layout.Frames}, the frames are resampled to match");
+        }
 
         if (atlasWidth > AtlasLayout.MaxDimension || atlasHeight > AtlasLayout.MaxDimension)
         {
@@ -84,26 +104,27 @@ internal static class VtfTextureImporter
         byte[] atlasData = new byte[atlasWidth * atlasHeight * BytesPerPixel];
         CopyFramesToAtlas(frames, layout, frameWidth, frameHeight, atlasData);
         TextureFactory.ApplyRoleProcessing(atlasData, role);
-
-        return BitmapFactory.CreateBgra32(
-            atlasData, atlasWidth, atlasHeight, TextureFactory.GetColorProfile(role), originalFormat: "VTF_Atlas");
+        return atlasData;
     }
 
     /// <summary>
-    /// Copies the full resolution frames into their grid cells, left to right, top to bottom.
+    /// Copies the full resolution frames into their grid cells, left to right, top to bottom. A frame that fills
+    /// several cells is decoded once.
     /// </summary>
     private static void CopyFramesToAtlas(
         List<VtfImage> frames, AtlasLayout layout, int frameWidth, int frameHeight, byte[] atlasData)
     {
         int frameStride = frameWidth * BytesPerPixel;
         int atlasStride = layout.AtlasWidth(frameWidth) * BytesPerPixel;
+        var decoded = new byte[frames.Count][];
 
-        for (int frame = 0; frame < frames.Count; frame++)
+        for (int cell = 0; cell < layout.Frames; cell++)
         {
+            int frame = layout.SourceFrame(cell, frames.Count);
             try
             {
-                byte[] frameData = frames[frame].GetBgra32Data();
-                (int cellX, int cellY) = layout.CellOrigin(frame, frameWidth, frameHeight);
+                byte[] frameData = decoded[frame] ??= frames[frame].GetBgra32Data();
+                (int cellX, int cellY) = layout.CellOrigin(cell, frameWidth, frameHeight);
 
                 for (int y = 0; y < frameHeight; y++)
                 {
@@ -114,7 +135,7 @@ internal static class VtfTextureImporter
             }
             catch (Exception ex)
             {
-                ModLog.Error($"Error copying frame {frame} to atlas: {ex}");
+                ModLog.Error($"Error copying frame {frame} to atlas cell {cell}: {ex}");
             }
         }
     }

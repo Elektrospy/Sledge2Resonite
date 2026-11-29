@@ -1,5 +1,7 @@
 using Elements.Core;
 using FrooxEngine;
+using Sledge.Formats.Texture.Vtf;
+using Sledge2Resonite.Importing;
 using Sledge2Resonite.Textures;
 using Sledge2Resonite.Utilities;
 using Sledge2Resonite.Valve;
@@ -16,15 +18,23 @@ namespace Sledge2Resonite.Materials;
 /// <remarks>
 /// Works with every material that has a texture scale and offset (see <see cref="MaterialTextureTransform"/>).
 /// Such a material has one scale and offset for its main textures and, for some, one for its detail texture, so
-/// the animation is applied per group: "$detail" uses the detail fields, every other texture the main fields.
-/// All textures of a group must use the same atlas, or they would show different frames.
+/// the animation is planned per group: "$detail" and "$normalmap2" use the detail fields, every other texture the
+/// main fields. Every texture of a group is imported with the same grid, or they would show different frames.
+/// That includes a texture whose VTF has another number of frames, or only one, which is resampled onto the grid.
+/// The grid of a group comes from its "$basetexture" if that is animated, otherwise from the first animated texture.
 /// </remarks>
 internal sealed class AnimatedTextureProxy
 {
     private readonly Dictionary<string, float> framerateByProperty = new();
-    private readonly Dictionary<string, AtlasLayout> layoutByProperty = new();
+    private AtlasLayout mainLayout = AtlasLayout.None;
+    private AtlasLayout detailLayout = AtlasLayout.None;
+    private float mainFramerate = AnimatedTextureProxies.DefaultFramerate;
+    private float detailFramerate = AnimatedTextureProxies.DefaultFramerate;
 
-    /// <summary>Texture properties ("$basetexture") that an animation proxy plays.</summary>
+    /// <summary>
+    /// Reads the animation proxies and plans the grid of each texture group from the textures that were loaded
+    /// into <see cref="SledgeAssetCache"/>, so call it after they are loaded and before any texture is imported.
+    /// </summary>
     public static AnimatedTextureProxy Parse(Vmt material)
     {
         var result = new AnimatedTextureProxy();
@@ -33,20 +43,87 @@ internal sealed class AnimatedTextureProxy
             result.framerateByProperty[entry.Key] = entry.Value;
         }
 
+        result.Plan(material);
         return result;
     }
 
+    /// <summary>Whether the texture of <paramref name="property"/> uses the detail scale and offset of the material.</summary>
+    public static bool IsDetailProperty(string property) => property is "$detail" or "$normalmap2";
+
     public bool IsAnimated(string property) => framerateByProperty.ContainsKey(property);
 
-    /// <summary>Called when a texture of <paramref name="property"/> was imported as an atlas with <paramref name="layout"/>.</summary>
-    public void RegisterAtlas(string property, AtlasLayout layout) => layoutByProperty[property] = layout;
+    /// <summary>The grid of the main textures, <see cref="AtlasLayout.None"/> when they are not animated.</summary>
+    public AtlasLayout MainLayout => mainLayout;
 
     /// <summary>
-    /// The atlas the texture of <paramref name="property"/> was imported with, or <see cref="AtlasLayout.None"/>.
-    /// Textures made from another texture (an emission map from the albedo) use this to follow its animation.
+    /// The grid the texture of <paramref name="property"/> is imported with: the one of its group, or
+    /// <see cref="AtlasLayout.None"/> when the group is not animated.
     /// </summary>
-    public AtlasLayout GetLayout(string property) =>
-        layoutByProperty.TryGetValue(property, out AtlasLayout layout) ? layout : AtlasLayout.None;
+    public AtlasLayout LayoutFor(string property) => IsDetailProperty(property) ? detailLayout : mainLayout;
+
+    /// <summary>
+    /// Attaches the texture of <paramref name="property"/>, as a sprite sheet in the grid of its group when the
+    /// group is animated and as a single image otherwise. Ends on the world thread.
+    /// </summary>
+    public async Task<StaticTexture2D> AttachTextureAsync(
+        Slot slot, string property, VtfFile vtf, string textureName, TextureRole role)
+    {
+        AtlasLayout layout = LayoutFor(property);
+        return layout.IsAtlas
+            ? await TextureFactory.AttachAtlasTextureAsync(slot, vtf, textureName, role, layout)
+            : await TextureFactory.AttachTextureAsync(slot, vtf, textureName, role);
+    }
+
+    private void Plan(Vmt material)
+    {
+        string mainPrimary = null;
+        string detailPrimary = null;
+
+        foreach (KeyValuePair<string, float> entry in framerateByProperty)
+        {
+            string path = material.GetString(entry.Key);
+            if (string.IsNullOrWhiteSpace(path) || !SledgeAssetCache.TryGetTextureByPath(path, out VtfFile vtf))
+            {
+                continue;
+            }
+
+            AtlasLayout layout = TextureFactory.GetAtlasLayout(vtf);
+            if (!layout.IsAtlas)
+            {
+                continue;
+            }
+
+            bool detail = IsDetailProperty(entry.Key);
+            ref string primary = ref (detail ? ref detailPrimary : ref mainPrimary);
+            if (primary == null || (entry.Key == "$basetexture" && primary != "$basetexture"))
+            {
+                primary = entry.Key;
+                if (detail)
+                {
+                    detailLayout = layout;
+                    detailFramerate = entry.Value;
+                }
+                else
+                {
+                    mainLayout = layout;
+                    mainFramerate = entry.Value;
+                }
+            }
+            else if (SameFrameCount(material, primary, vtf) is false)
+            {
+                ModLog.Info($"AnimatedTexture: '{entry.Key}' has {vtf.GetFrameCount()} frames, but '{primary}' sets the grid " +
+                            $"({(detail ? detailLayout : mainLayout).Frames} frames): the frames are resampled to match");
+            }
+        }
+    }
+
+    private static bool? SameFrameCount(Vmt material, string property, VtfFile other)
+    {
+        string path = material.GetString(property);
+        return !string.IsNullOrWhiteSpace(path) && SledgeAssetCache.TryGetTextureByPath(path, out VtfFile vtf)
+            ? vtf.GetFrameCount() == other.GetFrameCount()
+            : null;
+    }
 
     /// <summary>
     /// Creates the animation components. Returns whether the main and the detail offset are driven now, so
@@ -58,18 +135,17 @@ internal sealed class AnimatedTextureProxy
         bool detail = false;
         MaterialTextureTransform transform = MaterialTextureTransform.For(material);
 
-        foreach (KeyValuePair<string, float> entry in framerateByProperty)
+        foreach (bool isDetail in new[] { false, true })
         {
-            bool isDetail = entry.Key == "$detail";
-            AtlasLayout layout = GetLayout(entry.Key);
-            if (!layout.IsAtlas || (isDetail ? detail : main))
+            AtlasLayout layout = isDetail ? detailLayout : mainLayout;
+            if (!layout.IsAtlas)
             {
                 continue;
             }
 
             if (isDetail ? !transform.SupportsDetail : !transform.SupportsMain)
             {
-                ModLog.Info($"Animation of '{entry.Key}' skipped: {material.GetType().Name} has no " +
+                ModLog.Info($"Texture animation skipped: {material.GetType().Name} has no " +
                             $"{(isDetail ? "detail " : string.Empty)}texture scale and offset");
                 continue;
             }
@@ -78,7 +154,7 @@ internal sealed class AnimatedTextureProxy
             try
             {
                 CreateAnimation(
-                    slot, layout, entry.Value,
+                    slot, layout, isDetail ? detailFramerate : mainFramerate,
                     isDetail ? transform.DetailScale : transform.Scale,
                     isDetail ? transform.DetailOffset : transform.Offset);
                 if (isDetail)
@@ -92,7 +168,7 @@ internal sealed class AnimatedTextureProxy
             }
             catch (System.Exception ex)
             {
-                ModLog.Error($"Creating the texture animation for '{entry.Key}' failed: {ex.Message}");
+                ModLog.Error($"Creating the {(isDetail ? "detail " : string.Empty)}texture animation failed: {ex.Message}");
             }
 
             await default(ToBackground);

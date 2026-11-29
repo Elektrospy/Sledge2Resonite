@@ -75,17 +75,7 @@ internal sealed class RefractParser : IMaterialConverter
             role = TextureRoleResolver.ForNormalMap(name, vtf, false);
         }
 
-        StaticTexture2D texture;
-        AtlasLayout atlas = animated.IsAnimated(property) ? TextureFactory.GetAtlasLayout(vtf) : AtlasLayout.None;
-        if (atlas.IsAtlas)
-        {
-            texture = await TextureFactory.AttachAtlasTextureAsync(slot, vtf, name, role);
-            animated.RegisterAtlas(property, atlas);
-        }
-        else
-        {
-            texture = await TextureFactory.AttachTextureAsync(slot, vtf, name, role);
-        }
+        StaticTexture2D texture = await animated.AttachTextureAsync(slot, property, vtf, name, role);
 
         await WorldThread.RunAsync(() => assign(texture));
     }
