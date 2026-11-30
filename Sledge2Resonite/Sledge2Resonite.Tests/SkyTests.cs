@@ -1,0 +1,215 @@
+using Sledge2Resonite.Materials;
+using Sledge2Resonite.Valve;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Sledge2Resonite.Tests;
+
+internal static class SkyTests
+{
+    private static readonly string[] Suffixes = { "bk", "dn", "ft", "lf", "rt", "up" };
+
+    private static string[] FullSky(string folder, string name) =>
+        Suffixes.Select(suffix => $"{folder}/{name}{suffix}.vmt").ToArray();
+
+    public static void Register()
+    {
+        // --- names -------------------------------------------------------------------------------
+        TestRunner.Add("Sky: the six suffixes name the six faces, in any case", () =>
+        {
+            var expected = new Dictionary<string, SkyFace>
+            {
+                ["rt"] = SkyFace.Right, ["lf"] = SkyFace.Left, ["up"] = SkyFace.Up,
+                ["dn"] = SkyFace.Down, ["ft"] = SkyFace.Front, ["bk"] = SkyFace.Back,
+            };
+
+            foreach (KeyValuePair<string, SkyFace> pair in expected)
+            {
+                Assert.True(SkyFaces.TryParseName("sky_day01_01" + pair.Key, out string name, out SkyFace face), pair.Key);
+                Assert.Equal("sky_day01_01", name);
+                Assert.Equal(pair.Value, face);
+                Assert.True(SkyFaces.TryParseName("SKY_DAY01_01" + pair.Key.ToUpperInvariant(), out _, out SkyFace upper), pair.Key);
+                Assert.Equal(pair.Value, upper);
+            }
+        });
+
+        TestRunner.Add("Sky: names without a face suffix or without a sky name do not parse", () =>
+        {
+            Assert.False(SkyFaces.TryParseName("sky_day01_01", out _, out _));
+            Assert.False(SkyFaces.TryParseName("bk", out _, out _));
+            Assert.False(SkyFaces.TryParseName("", out _, out _));
+            Assert.False(SkyFaces.TryParseName(null, out _, out _));
+        });
+
+        // --- sets --------------------------------------------------------------------------------
+        TestRunner.Add("Sky: six files of one sky and folder are one set", () =>
+        {
+            IReadOnlyList<SkySet> sets = SkyFaces.FindSets(FullSky("skybox", "sky_day01_01"), out var used);
+
+            Assert.Equal(1, sets.Count);
+            Assert.Equal("sky_day01_01", sets[0].Name);
+            Assert.Equal(6, sets[0].Faces.Count);
+            Assert.Equal(6, used.Count);
+            Assert.Equal("skybox/sky_day01_01ft.vmt", sets[0].Faces[SkyFace.Front]);
+        });
+
+        TestRunner.Add("Sky: five files are not a sky and stay single files", () =>
+        {
+            string[] files = FullSky("skybox", "sky_day01_01").Take(5).ToArray();
+
+            Assert.Equal(0, SkyFaces.FindSets(files, out var used).Count);
+            Assert.Equal(0, used.Count);
+        });
+
+        TestRunner.Add("Sky: the same name in two folders is two skies, and mixed drops are separated", () =>
+        {
+            string[] files = FullSky("a", "sky").Concat(FullSky("b", "sky")).Concat(new[] { "a/wall.vmt", "a/skyft.vtf" }).ToArray();
+
+            IReadOnlyList<SkySet> sets = SkyFaces.FindSets(files, out var used);
+
+            Assert.Equal(2, sets.Count);
+            Assert.Equal(12, used.Count);
+            Assert.False(used.Contains("a/wall.vmt"));
+        });
+
+        TestRunner.Add("Sky: only material files form a set, folders and extensions are compared ignoring case", () =>
+        {
+            string[] textures = Suffixes.Select(s => "skybox/sky" + s + ".vtf").ToArray();
+            Assert.Equal(0, SkyFaces.FindSets(textures, out _).Count);
+
+            string[] mixedCase = Suffixes.Select(s => "Skybox/Sky" + s.ToUpperInvariant() + ".VMT").ToArray();
+            Assert.Equal(1, SkyFaces.FindSets(mixedCase, out _).Count);
+        });
+
+        TestRunner.Add("Sky: the same face twice keeps the first file", () =>
+        {
+            string[] files = FullSky("s", "x").Concat(new[] { "s/xbk.VMT" }).ToArray();
+
+            IReadOnlyList<SkySet> sets = SkyFaces.FindSets(files, out _);
+
+            Assert.Equal(1, sets.Count);
+            Assert.Equal("s/xbk.vmt", sets[0].Faces[SkyFace.Back]);
+        });
+
+        TestRunner.Add("Sky: a name ending in hdr is an HDR sky", () =>
+        {
+            Assert.True(SkyFaces.FindSets(FullSky("s", "sky_day01_01_hdr"), out _)[0].IsHdr);
+            Assert.False(SkyFaces.FindSets(FullSky("s", "sky_day01_01"), out _)[0].IsHdr);
+        });
+
+        // --- plan --------------------------------------------------------------------------------
+        TestRunner.Add("Sky plan: a sky is one item where its first file was dropped, other files keep their order", () =>
+        {
+            string[] sky = FullSky("skybox", "s");
+            var files = new List<string> { "a.vtf", sky[2], "b.vmt", sky[0], sky[1], sky[3], sky[4], sky[5], "c.raw" };
+
+            IReadOnlyList<BatchItem> plan = SkyFaces.Plan(files);
+
+            Assert.Equal(4, plan.Count);
+            Assert.Equal("a.vtf", plan[0].Path);
+            Assert.Equal("s", plan[1].Sky.Name);
+            Assert.Null(plan[1].Path);
+            Assert.Equal("b.vmt", plan[2].Path);
+            Assert.Equal("c.raw", plan[3].Path);
+        });
+
+        TestRunner.Add("Sky plan: with no sky every file is an item", () =>
+        {
+            IReadOnlyList<BatchItem> plan = SkyFaces.Plan(new[] { "a.vtf", "b.vmt" });
+
+            Assert.Equal(2, plan.Count);
+            Assert.True(plan.All(item => item.Sky == null));
+            Assert.Equal("b.vmt", plan[1].DisplayName);
+        });
+
+        TestRunner.Add("Sky plan: the display name of a sky names it", () =>
+        {
+            Assert.Equal("sky s", SkyFaces.Plan(FullSky("d", "s"))[0].DisplayName);
+        });
+
+        // --- layout ------------------------------------------------------------------------------
+        TestRunner.Add("Sky layout: every Source face and every cube face is used exactly once", () =>
+        {
+            IReadOnlyList<SkyFaceSlot> layout = SkyFaces.Layout(1, 3);
+
+            Assert.Equal(6, layout.Select(slot => slot.Source).Distinct().Count());
+            Assert.Equal(6, layout.Select(slot => slot.Cube).Distinct().Count());
+        });
+
+        TestRunner.Add("Sky layout: sides map to the horizontal axes, up and down to Y, and only up and down turn", () =>
+        {
+            Dictionary<SkyFace, SkyFaceSlot> layout = SkyFaces.Layout(1, 3).ToDictionary(slot => slot.Source);
+
+            Assert.Equal(CubeFace.PosZ, layout[SkyFace.Front].Cube);
+            Assert.Equal(CubeFace.NegZ, layout[SkyFace.Back].Cube);
+            Assert.Equal(CubeFace.PosX, layout[SkyFace.Right].Cube);
+            Assert.Equal(CubeFace.NegX, layout[SkyFace.Left].Cube);
+            Assert.Equal(CubeFace.PosY, layout[SkyFace.Up].Cube);
+            Assert.Equal(CubeFace.NegY, layout[SkyFace.Down].Cube);
+
+            foreach (SkyFace side in new[] { SkyFace.Front, SkyFace.Back, SkyFace.Right, SkyFace.Left })
+            {
+                Assert.Equal(0, layout[side].QuarterTurns, side.ToString());
+            }
+
+            Assert.Equal(1, layout[SkyFace.Up].QuarterTurns);
+            Assert.Equal(3, layout[SkyFace.Down].QuarterTurns);
+        });
+
+        TestRunner.Add("Sky layout: turns are taken modulo 4, negative ones included", () =>
+        {
+            Dictionary<SkyFace, SkyFaceSlot> layout = SkyFaces.Layout(-1, 6).ToDictionary(slot => slot.Source);
+
+            Assert.Equal(3, layout[SkyFace.Up].QuarterTurns);
+            Assert.Equal(2, layout[SkyFace.Down].QuarterTurns);
+        });
+
+        TestRunner.Add("Sky layout: the defaults turn the top and bottom against each other", () =>
+        {
+            Assert.Equal(4, SkyFaces.DefaultUpQuarterTurns + SkyFaces.DefaultDownQuarterTurns);
+        });
+
+        // --- cube size ---------------------------------------------------------------------------
+        TestRunner.Add("Sky cube size: the biggest edge rounded up to a power of two, capped", () =>
+        {
+            Assert.Equal(1024, SkyFaces.CubeSize(new[] { 1024, 512, 1024 }));
+            Assert.Equal(1024, SkyFaces.CubeSize(new[] { 600, 1000 }));
+            Assert.Equal(512, SkyFaces.CubeSize(new[] { 257 }));
+            Assert.Equal(4096, SkyFaces.CubeSize(new[] { 8192 }));
+            Assert.Equal(2048, SkyFaces.CubeSize(new[] { 8192 }, 2048));
+            Assert.Equal(1, SkyFaces.CubeSize(new int[0]));
+        });
+
+        // --- eyes and the other new shaders ------------------------------------------------------
+        TestRunner.Add("Eyes: the iris becomes the base texture when there is none", () =>
+        {
+            Vmt vmt = Vmt.Parse("\"Eyes\" { \"$iris\" \"models/eyes/iris_blue\" \"$corneatexture\" \"models/eyes/cornea\" }", "eye");
+
+            Assert.True(EyeMaterial.UseIrisAsBaseTexture(vmt));
+            Assert.Equal("models/eyes/iris_blue", vmt.GetString("$basetexture"));
+            Assert.False(vmt.UnreadKeys.Contains("$iris"), "the iris counts as read");
+            Assert.True(vmt.UnreadKeys.Contains("$corneatexture"), "the cornea is still unread");
+        });
+
+        TestRunner.Add("Eyes: an existing base texture wins and a missing iris changes nothing", () =>
+        {
+            Vmt withBase = Vmt.Parse("\"Eyes\" { \"$iris\" \"a\" \"$basetexture\" \"b\" }", "eye");
+            Assert.False(EyeMaterial.UseIrisAsBaseTexture(withBase));
+            Assert.Equal("b", withBase.GetString("$basetexture"));
+
+            Vmt bare = Vmt.Parse("\"Eyes\" { }", "eye");
+            Assert.False(EyeMaterial.UseIrisAsBaseTexture(bare));
+            Assert.Null(bare.GetString("$basetexture"));
+        });
+
+        TestRunner.Add("Shader names: eyes, teeth, cable, splinerope and sky have a conversion", () =>
+        {
+            Assert.True(ShaderNames.Primary.Contains("eyes"));
+            Assert.Equal("eyes", ShaderNames.Aliases["eyerefract"]);
+            Assert.Equal("vertexlitgeneric", ShaderNames.Aliases["teeth"]);
+            Assert.Equal("unlitgeneric", ShaderNames.Aliases["cable"]);
+            Assert.Equal("unlitgeneric", ShaderNames.Aliases["splinerope"]);
+            Assert.Equal("unlitgeneric", ShaderNames.Aliases["sky"]);
+        });
+    }
+}

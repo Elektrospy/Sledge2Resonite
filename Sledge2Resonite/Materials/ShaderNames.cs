@@ -13,13 +13,14 @@ internal static class ShaderNames
     public const string Modulate = "modulate";
     public const string DecalModulate = "decalmodulate";
     public const string Refract = "refract";
+    public const string Eyes = "eyes";
 
     /// <summary>
     /// Shaders with their own conversion. Every other name is an alias or falls back.
     /// </summary>
     public static readonly string[] Primary =
     {
-        VertexLitGeneric, LightmappedGeneric, UnlitGeneric, Modulate, DecalModulate, Refract,
+        VertexLitGeneric, LightmappedGeneric, UnlitGeneric, Modulate, DecalModulate, Refract, Eyes,
     };
 
     /// <summary>
@@ -41,5 +42,16 @@ internal static class ShaderNames
         ["unlittwotexture"] = UnlitGeneric,
         ["sprite"] = UnlitGeneric,
         ["spritecard"] = UnlitGeneric,
+
+        // Stage 11. The rope shaders only add geometry (splines), the texture is the same. The "sky" shader is the
+        // HDR capable sky material; a complete set of six faces is imported as one cubemap sky before it gets here.
+        ["cable"] = UnlitGeneric,
+        ["splinerope"] = UnlitGeneric,
+        ["sky"] = UnlitGeneric,
+
+        // Teeth are an ordinary lit material with an extra illumination factor.
+        ["teeth"] = VertexLitGeneric,
+
+        ["eyerefract"] = Eyes,
     };
 }

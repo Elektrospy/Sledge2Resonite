@@ -28,7 +28,7 @@ internal sealed class SledgeImporter
     private static readonly HashSet<string> TextureProperties = new()
     {
         "$basetexture", "$detail", "$normalmap", "$bumpmap", "$normalmap2",
-        "$refracttinttexture", "$heightmap",
+        "$refracttinttexture", "$heightmap", "$iris",
         "$envmapmask", "$selfillumtexture", "$selfillummask",
     };
 
@@ -72,16 +72,25 @@ internal sealed class SledgeImporter
             }
         }
 
-        grid = new ImportGrid(existing.Count);
+        // The six files of a complete sky are one item, everything else is one item per file.
+        IReadOnlyList<BatchItem> items = SkyFaces.Plan(existing);
+        grid = new ImportGrid(items.Count);
 
-        for (int index = 0; index < existing.Count; index++)
+        for (int index = 0; index < items.Count; index++)
         {
-            string path = existing[index];
+            BatchItem item = items[index];
 
-            // Every file has its own indicator, in Resonite's own import progress display, on the slot that is created for it.
-            var progress = new ImportProgress(Path.GetFileName(path), index, existing.Count, grid);
+            // Every item has its own indicator, in Resonite's own import progress display, on the slot that is created for it.
+            var progress = new ImportProgress(item.DisplayName, index, items.Count, grid);
             try
             {
+                if (item.Sky != null)
+                {
+                    await SkyImporter.ImportAsync(item.Sky, progress);
+                    continue;
+                }
+
+                string path = item.Path;
                 switch (Path.GetExtension(path).ToLowerInvariant())
                 {
                     case ".vtf":
@@ -100,8 +109,8 @@ internal sealed class SledgeImporter
             }
             catch (Exception ex)
             {
-                // A file that fails does not stop the ones after it.
-                ModLog.Error($"Importing {path} failed: {ex}");
+                // An item that fails does not stop the ones after it.
+                ModLog.Error($"Importing {item.DisplayName} failed: {ex}");
                 progress.Fail("Import failed: " + ex.Message);
             }
         }
@@ -230,7 +239,7 @@ internal sealed class SledgeImporter
     /// loose files next to the material or the archives and folders of the game's gameinfo.txt.
     /// Returns null when it cannot be found or loaded.
     /// </summary>
-    private static VtfFile LoadContentTexture(ContentManager content, string texturePath)
+    internal static VtfFile LoadContentTexture(ContentManager content, string texturePath)
     {
         if (string.IsNullOrWhiteSpace(texturePath))
         {

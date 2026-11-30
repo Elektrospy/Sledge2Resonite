@@ -1,6 +1,6 @@
 # Sledge2Resonite: Source 1 Material and Texture Conversion
 
-Design document · mod version 0.4.0 · status as of 29 November 2026 (stage 10 and 9 as before; native import progress indicator and faster texture import added)
+Design document · mod version 0.4.0 · status as of 1 December 2026 (stage 11 started: sky cubemaps, eyes, teeth, cable and rope shaders; stage 10 verified by tests and an engine compile check)
 
 ## 1. Purpose and scope
 
@@ -22,14 +22,15 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 
 | Layer | Location | Responsibility | Engine-free |
 | --- | --- | --- | --- |
-| Importing | `Importing/` | Dispatch of dropped files, VTF loading and cache (with concurrent saves), sprite sheet and LUT import, native progress indicator (`ImportProgress`) and its engine-free math (`ImportProgressMath`) | Progress math: yes, rest no |
+| Importing | `Importing/` | Dispatch of dropped files (the six files of a sky are one item), VTF loading and cache (with concurrent saves), sprite sheet and LUT import, sky cubemap import (`SkyImporter`), native progress indicator (`ImportProgress`) and its engine-free math (`ImportProgressMath`) | Progress math: yes, rest no |
 | Content | `Content/` | Game file lookup: content provider interface, case-insensitive loose folders, VPK reader, `gameinfo.txt` search paths, search order, VMT include loading | Yes |
 | Patches | `Patches/` | Harmony prefix that routes `.vtf`, `.vmt` and `.raw` files to the importer | No |
 | Valve | `Valve/` | KV1 lexer and parser, conditions, patch materials, typed getters, vectors, transforms, animation proxy parsing | Yes |
-| Materials | `Materials/` | Converter registry, shader names and aliases, `SourceMaterialConverter` base and converters (PBS, unlit, refract), settings groups (alpha, specular, PBS, unlit), unread parameter report, animation and scroll proxies | Rules yes, converters no |
+| Materials | `Materials/` | Converter registry, shader names and aliases, `SourceMaterialConverter` base and converters (PBS, unlit, refract, eyes), settings groups (alpha, specular, PBS, unlit), sky rules (`SkyFaces`), eye rules (`EyeMaterial`), unread parameter report, animation and scroll proxies | Rules yes, converters no |
 | Textures | `Textures/` | Texture roles, pixel operations, atlas layout, texture factory with per-import cache | Partly |
 | Utilities | `Utilities/` | Path resolving, reflection helpers, texture transform lookup, bitmap helpers | Partly |
-| Tests | `Sledge2Resonite.Tests/` | 163 tests over the engine-free sources, no packages needed | n/a |
+| Tests | `Sledge2Resonite.Tests/` | 182 tests over the engine-free sources, no packages needed | n/a |
+| Tools | `tools/engine-check/` | Script that compiles the mod against the real game assemblies, see section 8 | n/a |
 
 **Design principles**
 
@@ -49,8 +50,13 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 | `unlitgeneric`, `sdk_unlitgeneric`, `unlittwotexture`, `sprite`, `spritecard` | `UnlitMaterial` with blend, tint, culling, vertex colours, animation and scroll | Done, no second texture, no billboarding |
 | `modulate`, `decalmodulate` | `UnlitMaterial`, multiply blend | Done, approximation (Source multiplies by 2) |
 | `refract` | Transparent `PBS_Metallic` with two normal maps | Done, approximation |
+| Six sky files (`...bk`, `dn`, `ft`, `lf`, `rt`, `up`) | One cubemap, `Projection360Material` and `Skybox` (section 3.6) | Done, orientation needs an in-game check |
+| `sky` | Same as `unlitgeneric` for a single face | Done |
+| `eyes`, `eyerefract` | Vertex lit conversion with `$iris` as the albedo | Done, no cornea or refraction |
+| `teeth` | Vertex lit conversion | Done, `$illumfactor` ignored |
+| `cable`, `splinerope` | Unlit conversion (the texture only) | Done, no spline geometry |
 | `patch` | Resolved in the VMT layer into its base shader | Done for loose files |
-| `water`, `eyes`, `eyerefract`, `teeth`, `cable`, `splinerope`, sky shaders | None | Not started |
+| `water` | None (falls back to the vertex lit conversion) | Not started |
 | Unknown shaders | Fallback: the vertex lit conversion | Done |
 
 ### 3.2 Texture roles
@@ -93,6 +99,14 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 - **Parallel pixel work.** Frames are decoded and copied into their atlas cells in parallel, and the pixel operations (`BgraPixelOps`) run in parallel chunks above 4 MB. Tests compare big arrays with the same operation done one pixel at a time.
 - **Timing and format.** Every texture logs how long it took to convert and to save. The setting `textureSaveFormat` chooses the saved format: `webp` (the engine default, lossless, small files) or `png`. The default is unchanged because the encoder time could not be measured outside the game: compare the logged save times for both before changing it.
 
+### 3.6 Sky import
+
+- **Finding a sky.** Source stores a sky as six materials named after the sky and a face suffix: `sky_day01_01bk.vmt` (back), `dn` (down), `ft` (front), `lf` (left), `rt` (right), `up` (up). When a drop has all six `.vmt` files of one sky in one folder (names compared ignoring case), `SkyFaces.Plan` makes them one item of the batch, placed where the first of them was dropped, and `SkyImporter` imports them together. Anything less than six stays a set of single unlit materials, as before. Only `.vmt` files form a sky; dropped `.vtf` files are textures as before.
+- **Building the cubemap.** Each face takes the `$basetexture` of its material (`$hdrbasetexture` or `$hdrcompressedtexture` when there is none) and the VTF is read through the content manager like every other texture. All faces are rescaled to one edge, the biggest face edge rounded up to a power of two and at most 4096 (`SkyFaces.CubeSize`), rotated, and filled into a `BitmapCube`. The cube is saved with `LocalDB.SaveAssetAsync(BitmapCube)`, which has no format or quality arguments, so the setting `textureSaveFormat` does not apply to skies.
+- **Result.** One slot with the saved `StaticCubemap`, a `Projection360Material` that shows it, a `Skybox` component that uses the material and the engine's preview sphere (`CubemapImporter.CreateSphere`). The skybox is not made active unless the setting `activateImportedSky` is on, since it changes the whole world for everybody.
+- **Face mapping.** Front, back, right and left become +Z, -Z, +X and -X, up and down become +Y and -Y. Sides are not rotated. The top and bottom images are turned clockwise by `skyUpQuarterTurns` (default 1) and `skyDownQuarterTurns` (default 3) quarter turns. This comes from reading other converters and from the engine's own `CubemapCreator`, which rescales to a power of two and turns faces by 90 and 180 degrees before it builds a `BitmapCube`; it was **not** tested in game. If a sky shows wrong, the two settings are the first thing to change, and a mirrored side would need a flip that does not exist yet.
+- **HDR.** Skies with an `_hdr` name are imported at 8 bit, and a line in the log says so. Real HDR needs stage 12.
+
 ## 4. Current progress
 
 | Stage | Content | Status |
@@ -108,18 +122,21 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 | 8b | Squareness-aware atlas layout: least waste first, compact shape, both directions within the limit | Done, in-game check of a long animation pending |
 | 8c | Shared animation grid: every map of a material is imported with the grid of the material, specular maps from normal map or `$envmapmask` alpha become sprite sheets, phong boost clamped | Done, compiled against the engine, in-game check pending |
 | 9 | Content manager: `Content/` with case-insensitive loose folders, VPK v1/v2 reader, `gameinfo.txt` search paths, VMT include loading; textures cached by path | Done. 15 new tests pass, loose files with mixed-case paths verified in game on Linux. VPK and gameinfo are unit tested only, real game folder still to try |
-| 10 | Typed converters: PBS converter reads the VMT only through the typed getters (`PbsSettings`), shared `SourceMaterialConverter` base logs the parameters nothing consumed (`UnreadParameterReport`) after each conversion, shared `TextureProxies` end step | Done in code, 16 new tests written but not yet run (no .NET SDK in the authoring sandbox), engine compile check pending |
+| 10 | Typed converters: PBS converter reads the VMT only through the typed getters (`PbsSettings`), shared `SourceMaterialConverter` base logs the parameters nothing consumed (`UnreadParameterReport`) after each conversion, shared `TextureProxies` end step | Done. The 16 new tests pass and the mod compiles against the engine (1 December 2026). In-game check of the behaviour changes pending |
 | 10b | Native import progress indicator per file, per file error handling, concurrent texture saves, parallel frame decoding and pixel operations, `textureSaveFormat` setting, timing log per texture | Done, compiled against the engine, 8 new tests, in game check pending (indicator position and look, speed) |
 | 10c | Batch grid: one shared grid for textures, materials and LUTs with even spacing and a fixed origin, `importGridSpacing` setting, 9 new tests | Done, compiled against the engine, in game check pending (spacing against item sizes) |
+| 11a | Skies: six VMTs become one cubemap with a skybox (`SkyFaces`, `SkyImporter`), `Plan` makes the six files one batch item. Eyes (`$iris`), teeth, cable, splinerope and `sky` shader names. Settings `skyUpQuarterTurns`, `skyDownQuarterTurns`, `activateImportedSky` | Done, 19 new tests, compiled against the engine, in-game check pending (face orientation and rotation, preview sphere, skybox look) |
+| 15a | Engine compile check as a script in the repo (`tools/engine-check/`) | Done |
 | 7 | `MaterialModifyAnimated`, material-agnostic animator and scroll, emission and specular follow the atlas, unlit family, shader aliases | Delivered as a patch, needs an in-game test and a commit |
 
 **Verification status**
 
-- 163 unit tests pass: the 146 of stages 9 and 10 (all pass, the 16 of stage 10 included), 8 for progress and big pixel arrays and 9 for the batch grid.
-- The whole mod compiles with no errors against the real `FrooxEngine.dll`, `Elements.*`, `Renderite.Shared` and `ResoniteModLoader`. This was done by rewriting the .NET 11 assembly references in copies to 8 and stubbing Harmony. A deliberately wrong call was caught, so the check is real.
+- 182 unit tests pass: the 146 of stages 9 and 10 (the 16 of stage 10 included, run for the first time on 1 December 2026 and passing), 8 for progress and big pixel arrays, 9 for the batch grid and 19 for skies, eyes and the new shader names.
+- The whole mod compiles with no errors against the real `FrooxEngine.dll`, `Elements.*`, `Renderite.Shared`, `ResoniteModLoader` and `0Harmony.dll`, by `tools/engine-check/run.sh`. It copies the game assemblies, rewrites their .NET 11 `System.*` references to 8 and compiles the sources with net8.0. The Harmony stub is no longer needed, since the real `0Harmony.dll` is used, which also checks the Harmony call signatures. A deliberately wrong call was caught, so the check is real; the sky code failed it several times on the way (a missing using, a wrong save overload, a name clash with the engine's `ImportItem`).
 - The calls made by name through reflection were checked against the engine: `AssetHelper.associatedExtensions`, its `ImportExtension` struct, `UniversalImporter.Import` and `ImportTask`, and the animation component members.
 - The calls of the progress indicator (`EntityHelper.SpawnProgressIndicator`, `IProgressIndicator`, `LocalDB.SaveAssetAsync` with extension and quality) compile against the engine. The range (0 to 1) and the thread safety of the indicator come from reading the engine IL of `ProgressBarInterface`.
-- Not verified: the Harmony API signatures (stubbed from memory of Harmony 2.x) and anything that needs the running engine.
+- The sky code uses `BitmapCube`, `LocalDB.SaveAssetAsync(BitmapCube)`, `SlotAssets.AttachCubemap`, `Projection360Material.Cubemap`, `Skybox.Material` and `CubemapImporter.CreateSphere`; their signatures were read from the engine and compile.
+- Not verified: anything that needs the running engine, including that the Harmony patch runs and that a `BitmapCube` built with the constructor `(size, size, format, mipmaps, profile)` without an allocator saves and loads correctly.
 
 ## 5. Recommended next stages
 
@@ -143,14 +160,12 @@ Implemented as follows. `PbsSettings.FromVmt` reads everything the PBS conversio
 
 Behaviour changes to check in game: `$selfillum` and `$ssbump` now accept values like `1.0` (they needed exactly `1`), an unreadable `$selfillumtint` gives an untinted glow instead of keeping the default emissive color, and `$detailscale` also accepts a bare pair without brackets. Open: the unlit and refract converters still read their parameters inline (`$basetexture`, `$refracttint`), so their unread lists are complete but they have no settings class yet.
 
-### Stage 11: remaining shaders (M to L)
+### Stage 11: remaining shaders (M to L), started
 
-- **Sky:** six `UnlitGeneric` materials (`bk`, `rt`, `ft`, `lf`, `dn`, `up`) combined into a cubemap, with the face rotations fixed up. HDR skies use separate `_hdr` variants.
-- **Water and refract:** evaluate Resonite's `RefractMaterial` and `FresnelMaterial`, which exist in the engine, instead of the transparent PBS approximation.
-- **Eyes, eyerefract, teeth:** iris and basic textures only.
-- **Cable and splinerope:** unlit conversion with the rope texture.
-
-Decide the Resonite target material for each before building. The reflection dump of the engine types is the reference.
+- **Sky (done in code, in-game check pending):** the six `UnlitGeneric` materials (`bk`, `rt`, `ft`, `lf`, `dn`, `up`) are combined into a cubemap with a skybox, see section 3.6. HDR skies (separate `_hdr` variants) wait for stage 12. Decision taken: build the cubemap with `BitmapCube` and save it like the engine's own `CubemapCreator`, rather than using six textures and its creator component, which is a UI tool with a button.
+- **Eyes, eyerefract, teeth (done, minimal):** the iris is the albedo of the vertex lit conversion, teeth are vertex lit. Open: the cornea (`$corneatexture`) and a refraction effect. Both need the eye geometry, which is a mesh matter and belongs to model import.
+- **Cable and splinerope (done, minimal):** the unlit conversion with the rope texture. The spline geometry is mesh data.
+- **Water and refract (open):** evaluate Resonite's `RefractMaterial` (fields: `RefractionStrength`, `DepthBias`, `DepthFadeDivisor`, `NormalMap` with scale and offset, `BlendMode`, `Sidedness`) and `FresnelMaterial` (`Exponent`, `FarColor`, `NearColor`, `NormalMap` and more) instead of the transparent PBS approximation. `RefractMaterial` has one normal map and no tint, so `$normalmap2` and `$refracttint` would be lost; `FresnelMaterial` can carry the tint. Decide, then build, probably as a choice per shader (`water` and `refract` differ, and `water` has no converter yet).
 
 ### Stage 12: texture formats (M)
 
@@ -166,9 +181,9 @@ Proxies that resolve to a constant (`Equals`, `Add`, `Multiply`, `selectfirstifn
 
 ### Stage 15: quality gates and release (S)
 
-- Keep the verification build (assembly reference rewrite and Harmony stub) as a script in the repo. It cannot run in CI because it needs the game's assemblies.
+- Keep the verification build as a script in the repo, done: `tools/engine-check/run.sh`. It cannot run in CI because it needs the game's assemblies.
 - Add an in-game smoke test: a small set of sample VMTs and VTFs (the animated flare, an SSBump, an alpha-tested material, a refract material) with the expected result for each.
-- Document supported shaders and limits in the README.
+- Document supported shaders and limits in the README (done, 1 December 2026; keep it in step with section 3.1).
 - Version 0.5.0 after stages 7 to 10.
 
 ### Stage 16: geometry-dependent shaders (L, only on demand)
@@ -195,6 +210,10 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 8. **Engine folders of a mod.** `|all_source_engine_paths|` is guessed from the folders around the game. A setting with extra content folders (for a game installed in another library) would be exact. Add it if the guess fails for real installs.
 9. **Save format.** Lossless WebP (engine default) is probably the slowest step for big atlases. Compare the logged save times with `textureSaveFormat` set to `png`, then pick the default. A lossy format would be faster still but changes the pixels, which data maps (normals, masks) do not tolerate.
 
+10. **Sky face orientation.** The mapping of Source faces to cube faces and the default quarter turns of the top and bottom images (1 and 3) are unconfirmed. Test with a known sky, fix the defaults, and drop the settings when one value is clearly right. A mirrored image would also need a flip.
+11. **Sky activation.** Imported skies are not made the world skybox unless `activateImportedSky` is on. Revisit if users find the extra step annoying.
+12. **Cubemap save without an allocator.** `BitmapCube` is built with the constructor that takes no allocator. Confirm in game that the saved sky loads, and use the constructor with the six bitmaps if it does not.
+
 ## 7. Known limitations
 
 - Blend shaders import only the first layer.
@@ -209,12 +228,15 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 - A static `$detailtexturetransform` overwrites the detail scale that `$detailscale` set, because it is applied last. Source combines both.
 - The batch grid has one spacing for all items. A very large item (a big texture quad) can overlap its neighbours, raise `importGridSpacing`.
 - Textures of one VMT are read from the content sequentially, only their conversion and saving run in parallel. The VPK reader and the content manager were not checked for concurrent use.
-- Only 8 bit textures are decoded, so HDR VTFs lose range (stage 12).
+- Only 8 bit textures are decoded, so HDR VTFs lose range (stage 12). That includes `_hdr` skies.
+- A sky needs all six `.vmt` files in one drop; the faces are not searched for in the game content. A sky face that is dropped alone becomes an unlit material.
+- A sky's faces share one cube edge (the biggest face, power of two, at most 4096); smaller faces are scaled up. The saved cubemap has no format setting.
+- Eyes have no cornea or refraction, teeth ignore `$illumfactor`, cable and splinerope have no geometry, `water` has no converter and uses the fallback.
 
 ## 8. Testing approach
 
-- **Unit tests** (163) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules, the shader name table, the progress phases, big pixel arrays and the batch grid. They run with `dotnet run` in the test project and need no packages.
-- **Compile check against the real engine** catches wrong engine calls. Reflection-based calls are checked separately against the assemblies.
+- **Unit tests** (182) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules, the shader name table, the progress phases, big pixel arrays, the batch grid, sky naming, grouping, layout and cube size, and the eye iris rule. They run with `dotnet run` in the test project and need no packages.
+- **Compile check against the real engine** (`tools/engine-check/run.sh <folder with the Resonite dlls>`) catches wrong engine calls. Reflection-based calls are checked separately against the assemblies. The engine types to build against can be listed with a throwaway reflection or metadata tool over the patched copies, and the engine's own code can be read as a list of the calls in a method (that is how the `CubemapCreator` was studied).
 - **In-game checks** remain manual, which is why stage 15 adds a sample set with expected results.
 - New rules should be added as engine-free classes with tests first, then wired into a converter.
 

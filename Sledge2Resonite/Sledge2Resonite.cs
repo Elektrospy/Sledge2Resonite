@@ -57,6 +57,18 @@ public class Sledge2Resonite : ResoniteMod
     internal static ModConfigurationKey<string> TextureSaveFormatKey =
         new("textureSaveFormat", "File format imported textures are saved in: webp (lossless, small, slower) or png", () => "webp");
 
+    [AutoRegisterConfigKey]
+    internal static ModConfigurationKey<int> SkyUpQuarterTurnsKey =
+        new("skyUpQuarterTurns", "Clockwise quarter turns of the top image when six sky files are imported as a cubemap (unconfirmed in game, fix here if the sky looks wrong)", () => Materials.SkyFaces.DefaultUpQuarterTurns);
+
+    [AutoRegisterConfigKey]
+    internal static ModConfigurationKey<int> SkyDownQuarterTurnsKey =
+        new("skyDownQuarterTurns", "Clockwise quarter turns of the bottom image when six sky files are imported as a cubemap", () => Materials.SkyFaces.DefaultDownQuarterTurns);
+
+    [AutoRegisterConfigKey]
+    internal static ModConfigurationKey<bool> ActivateImportedSkyKey =
+        new("activateImportedSky", "Make an imported sky the skybox of the world right away", () => false);
+
     public override void DefineConfiguration(ModConfigurationDefinitionBuilder builder)
     {
         builder

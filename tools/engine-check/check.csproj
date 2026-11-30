@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compiles the mod sources against the real Resonite assemblies (patched copies, see run.sh) to catch wrong engine calls.
+    It is a check only: nothing from this build is shipped. Properties: RepoRoot, EngineDir (the patched copies).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <NoWarn>CS8632;CS0436;CS0618;CS1591;CS0162;CS0168;CS0219;CS0649;CS0169;CS0414;CS8981</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(RepoRoot)/Sledge2Resonite/**/*.cs" Exclude="$(RepoRoot)/Sledge2Resonite/Sledge2Resonite.Tests/**;$(RepoRoot)/Sledge2Resonite/**/obj/**;$(RepoRoot)/Sledge2Resonite/**/bin/**" />
+    <Compile Include="$(RepoRoot)/sledge-formats/Sledge.Formats/**/*.cs;$(RepoRoot)/sledge-formats/Sledge.Formats.Texture/**/*.cs" Exclude="$(RepoRoot)/sledge-formats/**/obj/**;$(RepoRoot)/sledge-formats/**/bin/**" />
+    <Reference Include="$(EngineDir)/Elements.Core.dll" />
+    <Reference Include="$(EngineDir)/Elements.Assets.dll" />
+    <Reference Include="$(EngineDir)/Elements.Quantity.dll" />
+    <Reference Include="$(EngineDir)/Elements.Data.dll" />
+    <Reference Include="$(EngineDir)/FrooxEngine.dll" />
+    <Reference Include="$(EngineDir)/FrooxEngine.Store.dll" />
+    <Reference Include="$(EngineDir)/Renderite.Shared.dll" />
+    <Reference Include="$(EngineDir)/Renderite.Host.dll" />
+    <Reference Include="$(EngineDir)/ResoniteModLoader.dll" />
+    <Reference Include="$(EngineDir)/0Harmony.dll" />
+  </ItemGroup>
+</Project>

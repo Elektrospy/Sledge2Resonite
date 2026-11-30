@@ -1,0 +1,235 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace Sledge2Resonite.Materials;
+
+/// <summary>The six faces of a Source skybox, named after the two letter suffix of its material files.</summary>
+internal enum SkyFace
+{
+    /// <summary>"rt", right.</summary>
+    Right,
+
+    /// <summary>"lf", left.</summary>
+    Left,
+
+    /// <summary>"up", top.</summary>
+    Up,
+
+    /// <summary>"dn", bottom.</summary>
+    Down,
+
+    /// <summary>"ft", front.</summary>
+    Front,
+
+    /// <summary>"bk", back.</summary>
+    Back,
+}
+
+/// <summary>The faces of a cubemap in the order the engine stores them (BitmapCube's constructor takes them like this).</summary>
+internal enum CubeFace
+{
+    PosX,
+    NegX,
+    PosY,
+    NegY,
+    PosZ,
+    NegZ,
+}
+
+/// <summary>One face of a skybox and what has to be done to its image to sit in the Resonite cubemap.</summary>
+/// <param name="Source">The Source face.</param>
+/// <param name="Cube">Where it goes in the cubemap.</param>
+/// <param name="QuarterTurns">Clockwise quarter turns to rotate the image by (0 to 3).</param>
+internal readonly record struct SkyFaceSlot(SkyFace Source, CubeFace Cube, int QuarterTurns);
+
+/// <summary>A complete skybox found among dropped files: the six material files of one sky.</summary>
+/// <param name="Name">The sky name without the face suffix ("sky_day01_01").</param>
+/// <param name="Faces">The path of the material file of every face.</param>
+internal sealed record SkySet(string Name, IReadOnlyDictionary<SkyFace, string> Faces)
+{
+    /// <summary>The "_hdr" skies are made for high dynamic range, which the importer decodes at 8 bit only for now.</summary>
+    public bool IsHdr => Name.EndsWith("hdr", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>One thing a batch import makes: a single dropped file, or a whole sky of six material files.</summary>
+/// <param name="Path">The file, null for a sky.</param>
+/// <param name="Sky">The sky, null for a single file.</param>
+internal sealed record BatchItem(string Path, SkySet Sky)
+{
+    /// <summary>A name for the progress display.</summary>
+    public string DisplayName => Sky != null ? "sky " + Sky.Name : System.IO.Path.GetFileName(Path);
+}
+
+/// <summary>
+/// The rules for skyboxes, without engine types so they can be unit tested. Source stores a sky as six
+/// materials (<c>sky_day01_01bk.vmt</c>, <c>...dn</c>, <c>...ft</c>, <c>...lf</c>, <c>...rt</c>, <c>...up</c>), Resonite
+/// wants one cubemap. A batch import finds the complete sets by file name and imports each as one sky.
+/// </summary>
+internal static class SkyFaces
+{
+    private static readonly (string Suffix, SkyFace Face)[] Suffixes =
+    {
+        ("rt", SkyFace.Right), ("lf", SkyFace.Left), ("up", SkyFace.Up),
+        ("dn", SkyFace.Down), ("ft", SkyFace.Front), ("bk", SkyFace.Back),
+    };
+
+    /// <summary>
+    /// Splits a material name into the sky name and the face ("sky_day01_01bk" gives "sky_day01_01" and
+    /// <see cref="SkyFace.Back"/>). Case does not matter. False when the name does not end with a face suffix or
+    /// has nothing in front of it.
+    /// </summary>
+    public static bool TryParseName(string materialName, out string skyName, out SkyFace face)
+    {
+        skyName = null;
+        face = default;
+
+        if (string.IsNullOrWhiteSpace(materialName) || materialName.Length <= 2)
+        {
+            return false;
+        }
+
+        string suffix = materialName.Substring(materialName.Length - 2);
+        foreach ((string candidate, SkyFace value) in Suffixes)
+        {
+            if (string.Equals(suffix, candidate, StringComparison.OrdinalIgnoreCase))
+            {
+                skyName = materialName.Substring(0, materialName.Length - 2);
+                face = value;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Finds the complete skies among <paramref name="paths"/>: files of the same folder with the same sky name
+    /// and all six faces (when a face appears twice the first path is kept). Only the given extension counts.
+    /// The sets come in the order of their first file and each keeps the path it was found by.
+    /// </summary>
+    /// <param name="paths">The dropped files.</param>
+    /// <param name="usedPaths">The files that belong to a returned set, so the caller can leave them out of the rest.</param>
+    public static IReadOnlyList<SkySet> FindSets(IEnumerable<string> paths, out ISet<string> usedPaths, string extension = ".vmt")
+    {
+        var groups = new List<(string Key, string Name, Dictionary<SkyFace, string> Faces)>();
+        var index = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (string path in paths)
+        {
+            if (!string.Equals(Path.GetExtension(path), extension, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!TryParseName(Path.GetFileNameWithoutExtension(path), out string skyName, out SkyFace face))
+            {
+                continue;
+            }
+
+            string key = (Path.GetDirectoryName(path) ?? string.Empty) + "|" + skyName;
+            if (!index.TryGetValue(key, out int position))
+            {
+                position = groups.Count;
+                index[key] = position;
+                groups.Add((key, skyName, new Dictionary<SkyFace, string>()));
+            }
+
+            groups[position].Faces.TryAdd(face, path);
+        }
+
+        var sets = new List<SkySet>();
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string _, string name, Dictionary<SkyFace, string> faces) in groups)
+        {
+            if (faces.Count != Suffixes.Length)
+            {
+                continue;
+            }
+
+            sets.Add(new SkySet(name, faces));
+            used.UnionWith(faces.Values);
+        }
+
+        usedPaths = used;
+        return sets;
+    }
+
+    /// <summary>
+    /// What a batch import makes of the dropped files, in drop order: every file is one item, except that the six
+    /// files of a complete sky are one item, placed where the first of them was dropped.
+    /// </summary>
+    public static IReadOnlyList<BatchItem> Plan(IEnumerable<string> paths)
+    {
+        List<string> files = paths.ToList();
+        IReadOnlyList<SkySet> skies = FindSets(files, out ISet<string> skyFiles);
+        var setOf = new Dictionary<string, SkySet>(StringComparer.OrdinalIgnoreCase);
+        foreach (SkySet sky in skies)
+        {
+            foreach (string path in sky.Faces.Values)
+            {
+                setOf[path] = sky;
+            }
+        }
+
+        var items = new List<BatchItem>();
+        var emitted = new HashSet<SkySet>();
+        foreach (string path in files)
+        {
+            if (!skyFiles.Contains(path))
+            {
+                items.Add(new BatchItem(path, null));
+            }
+            else if (setOf.TryGetValue(path, out SkySet sky) && emitted.Add(sky))
+            {
+                items.Add(new BatchItem(null, sky));
+            }
+        }
+
+        return items;
+    }
+
+    /// <summary>
+    /// How each Source face is placed in the cubemap. Source's front, back, left and right become Resonite's
+    /// +Z, -Z, -X and +X, up and down +Y and -Y. Source skies are stored for a Z up world and the top and bottom
+    /// images are turned a quarter relative to the sides, so those two take their rotation as parameters.
+    /// The defaults are from reading other converters, not from a test in game; the settings
+    /// <c>skyUpQuarterTurns</c> and <c>skyDownQuarterTurns</c> let a user correct them without a rebuild.
+    /// </summary>
+    /// <param name="upQuarterTurns">Clockwise quarter turns of the "up" image, any integer (taken modulo 4).</param>
+    /// <param name="downQuarterTurns">Clockwise quarter turns of the "dn" image, any integer (taken modulo 4).</param>
+    public static IReadOnlyList<SkyFaceSlot> Layout(int upQuarterTurns, int downQuarterTurns) => new[]
+    {
+        new SkyFaceSlot(SkyFace.Right, CubeFace.PosX, 0),
+        new SkyFaceSlot(SkyFace.Left, CubeFace.NegX, 0),
+        new SkyFaceSlot(SkyFace.Up, CubeFace.PosY, Normalize(upQuarterTurns)),
+        new SkyFaceSlot(SkyFace.Down, CubeFace.NegY, Normalize(downQuarterTurns)),
+        new SkyFaceSlot(SkyFace.Front, CubeFace.PosZ, 0),
+        new SkyFaceSlot(SkyFace.Back, CubeFace.NegZ, 0),
+    };
+
+    /// <summary>Default quarter turns of the "up" image.</summary>
+    public const int DefaultUpQuarterTurns = 1;
+
+    /// <summary>Default quarter turns of the "dn" image.</summary>
+    public const int DefaultDownQuarterTurns = 3;
+
+    /// <summary>
+    /// The edge of the cubemap: the biggest edge of the face images, rounded up to a power of two
+    /// (cubemaps want one), and at most <paramref name="maxSize"/>. Never below 1.
+    /// </summary>
+    public static int CubeSize(IEnumerable<int> faceEdges, int maxSize = 4096)
+    {
+        int biggest = faceEdges.DefaultIfEmpty(1).Max();
+        int size = 1;
+        while (size < biggest && size < maxSize)
+        {
+            size <<= 1;
+        }
+
+        return Math.Max(1, Math.Min(size, maxSize));
+    }
+
+    private static int Normalize(int quarterTurns) => ((quarterTurns % 4) + 4) % 4;
+}

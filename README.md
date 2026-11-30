@@ -1,19 +1,25 @@
 # Sledge2Resonite
 
 A [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) mod for [Resonite](https://resonite.com/) 
-Enables users to import their own sledge file format based assets.
+Enables users to import their own Source engine 1 assets (textures, materials and skies) by dropping them into the world.
 
-Only partial support of *.vmt and *.vtf files for now
+Source 1 materials are converted to the closest fitting Resonite material. Geometry (`.bsp`, `.mdl`) is not imported.
 
 ## Self compile
 1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader).
 2. Clone this Repository (Don't forget the submodules!)
-3. Implement the methods you need to for your project. Said methods are outlined in the comments.
-4. Build the ValveResourceFormat and Sledge2Resonite solutions
-5. Place your DLL's (Sledge2Resonite.dll, Sledge.Formats.dll, Sledge.Formats.Texture.dll) under "rml_mods".
+3. Build the Sledge2Resonite solution (`Sledge2Resonite/Sledge2Resonite.sln`). It builds the `sledge-formats` projects it needs.
+   The project looks for Resonite in the default Steam folders, set `ResonitePath` to use another one.
+4. Place your DLL's (Sledge2Resonite.dll, Sledge.Formats.dll, Sledge.Formats.Texture.dll) under "rml_mods".
   This folder should be at `C:\Program Files (x86)\Steam\steamapps\common\Resonite\rml_mods` for a default install. 
   You can create it if it's missing, or if you launch the game once with ResoniteModLoader.
-6. Start the game!
+  (The build copies them there when it finds the game.)
+5. Start the game!
+
+### Tests and checks
+* `dotnet run` inside `Sledge2Resonite/Sledge2Resonite.Tests` runs the unit tests of everything that does not need the engine. No Resonite install and no packages needed.
+* `tools/engine-check/run.sh <folder with the Resonite dlls>` compiles the mod against the real game assemblies to catch wrong engine calls. It needs the game's dlls, so it only runs on a machine that has them.
+* `AGENTS.md` and the design document (`Sledge2Resonite_Design_Document_Source_1_Material_and_Texture_Conversion.md`) describe the architecture, the conversion rules and the roadmap.
 
 ## Install prebuild
 1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader).
@@ -26,6 +32,13 @@ Only partial support of *.vmt and *.vtf files for now
 ## Usage
 Drag and drop the file you want to import onto the Resonite window.
 The mod will try to do an in place conversion and spawn the result in front of you.
+Several files dropped together are laid out in a grid, each with its own progress indicator.
+
+Materials find their textures in the game folder they were dropped from: the folder above the `materials` folder of the `.vmt`,
+then the search paths of its `gameinfo.txt` (loose folders and `.vpk` archives). File names are matched ignoring case.
+
+To import a skybox, drop all six material files of the sky together (for example `sky_day01_01bk.vmt`, `dn`, `ft`, `lf`, `rt`, `up`).
+They become one cubemap with a skybox component and a preview sphere. The skybox is not activated automatically (see the settings).
 
 ## Supported files
 1. *.vtf - Valve Texture Format
@@ -35,31 +48,62 @@ The mod will try to do an in place conversion and spawn the result in front of y
 3. *.raw - color correction LUT's
   https://developer.valvesoftware.com/wiki/Color_Correction
 
+## Supported shaders
+| Source shader | Becomes | Notes |
+| --- | --- | --- |
+| `VertexLitGeneric`, `LightmappedGeneric` and variants (`SDK_*`, `WorldVertexTransition`, `LightmappedReflective`, 4-way blends) | PBS Specular | Phong and envmap rules, detail, normal, specular and emission maps. Blend shaders import the first layer only. |
+| `UnlitGeneric`, `UnlitTwoTexture`, `Sprite`, `SpriteCard`, `Cable`, `SplineRope`, `Sky` | Unlit material | Blend modes, tint, double sided, vertex colors. No second texture, no billboarding. |
+| `Modulate`, `DecalModulate` | Unlit material, multiply | Approximation |
+| `Refract` | Transparent PBS Metallic | Approximation, two normal maps |
+| `Eyes`, `EyeRefract` | PBS Specular with the iris texture | No cornea or refraction |
+| `Teeth` | PBS Specular | |
+| Six sky files | Cubemap with skybox | Needs all six `.vmt` files in one drop, see Usage |
+| `Patch` | Resolved into its base shader | |
+| Anything else (e.g. `Water`) | PBS Specular, with what it has in common | A log line says the shader is unknown |
+
+Animated textures (`AnimatedTexture`, `MaterialModifyAnimated`) become sprite sheets with an animator, `TextureScroll` a panner, and static
+texture transforms a texture scale and offset. After each material the log lists the parameters nothing used.
+
 ## Settings
 * tintSpecular
   * Applies the $color values as tint directly to the specular texture rgb pixels
-* importRows
-  * Defines the number of texture quads on batch import per row
-* generateTextureAtlas
-  * Checks if a *.vtf file contains multiple frames and tries to generate a single line sprite sheet
+* textureRows
+  * Defines the number of imported items per row of the grid of a batch import (0 for a square grid)
+* importGridSpacing
+  * Distance in meters between the items of that grid. Raise it if big items overlap
+* Generate frame atlas
+  * Checks if a *.vtf file contains multiple frames and tries to generate a single sprite sheet
   * If disabled, only the first frame will be imported
-* SSBumpAutoConvert
+* SSBump auto convert
   * Checks the image flags for "SSBump" and applies a conversion (see "Borrowed Code")
-* LUT import as linear
-    * import luts using the linear color profile
+* Invert normal map G
+  * Flips the green channel of normal maps (DirectX to OpenGL convention)
+* Import lUT as linear
+  * import luts using the linear color profile
+* flipTransformVertical
+  * Mirrors the vertical centre and translate of static texture transforms, because Resonite's V runs up (not confirmed in game yet)
+* textureSaveFormat
+  * `webp` (lossless, small files, slower) or `png`
+* skyUpQuarterTurns, skyDownQuarterTurns
+  * Clockwise quarter turns of the top and bottom image of an imported sky. The defaults are not confirmed in game, change them if a sky looks wrong
+* activateImportedSky
+  * Makes an imported sky the skybox of the world right away
 
 ## Notes
 * Materials
-  * Currently all materials will be imported as pbs specular and specific shaders are not taken into account
+  * Each shader has its own conversion (see the table above), unknown shaders fall back to the PBS Specular one
 * Textures
   * Image flags inside the header are partially ignored
     * We encountered a lot of texture files, with "broken" flags (e.g. albedo textures been flagged as normal map)
+  * Only 8 bit textures are decoded, so HDR textures (and `_hdr` skies) lose range
 	
 ## Known issues
 * Not all material settings are been utilized
 * 2 and 4 way blend materials (e.g. terrain) will only import the first layer textures
   * color splat material conversion is not implemented at this stage
   * The color mask needs to be extracted and rebuild from the vertex colors of the displacement surfaces
+* Water has no conversion of its own yet
+* Sky face orientation is not confirmed in game (see the settings)
 * Specular color tints look weird
   * This is a Resonite specific issue, since the tint doesn't only affect the reflective parts.
   * Instead the rgb part of the specular is applied like a detail texture and will just be overlaid on top the albedo
@@ -84,3 +128,5 @@ Thanks go to these wonderful people
 * ssbumpToNormal-Win
 	* SSBumpmap to NormalMap conversion
 	* https://github.com/rob5300/ssbumpToNormal-Win
+* SourceIO
+	* Behavioural reference for VMT parsing, see `Sledge2Resonite/THIRD_PARTY_NOTICES.md`

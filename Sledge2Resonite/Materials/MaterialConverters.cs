@@ -19,7 +19,8 @@ internal static class MaterialConverters
             .Register(ShaderNames.UnlitGeneric, new UnlitGenericParser())
             .Register(ShaderNames.Modulate, new UnlitGenericParser(UnlitBlend.Multiply))
             .Register(ShaderNames.DecalModulate, new UnlitGenericParser(UnlitBlend.Multiply))
-            .Register(ShaderNames.Refract, new RefractParser());
+            .Register(ShaderNames.Refract, new RefractParser())
+            .Register(ShaderNames.Eyes, new EyesParser());
 
         foreach (var alias in ShaderNames.Aliases)
         {

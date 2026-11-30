@@ -28,6 +28,15 @@ internal static class ModSettings
 
     public static bool FlipTransformVertical => Get(Sledge2Resonite.FlipTransformVerticalKey);
 
+    /// <summary>Clockwise quarter turns of the top image of an imported sky.</summary>
+    public static int SkyUpQuarterTurns => Get(Sledge2Resonite.SkyUpQuarterTurnsKey);
+
+    /// <summary>Clockwise quarter turns of the bottom image of an imported sky.</summary>
+    public static int SkyDownQuarterTurns => Get(Sledge2Resonite.SkyDownQuarterTurnsKey);
+
+    /// <summary>An imported sky becomes the skybox of the world at once.</summary>
+    public static bool ActivateImportedSky => Get(Sledge2Resonite.ActivateImportedSkyKey);
+
     /// <summary>The extension textures are saved with. Anything but "png" falls back to "webp", the engine default.</summary>
     public static string TextureSaveFormat =>
         string.Equals(Get(Sledge2Resonite.TextureSaveFormatKey)?.Trim(), "png", System.StringComparison.OrdinalIgnoreCase)
