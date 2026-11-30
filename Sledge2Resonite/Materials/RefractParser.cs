@@ -25,7 +25,7 @@ internal sealed class RefractParser : SourceMaterialConverter
     {
         await default(ToWorld);
         Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
-        slot.PositionInFrontOfUser();
+        progress.PlaceSlot(slot);
         PBS_Metallic pbs = slot.CreateMaterialOrb<PBS_Metallic>();
         pbs.BlendMode.Value = BlendMode.Alpha;
         pbs.Metallic.Value = 0f;

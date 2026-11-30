@@ -26,6 +26,7 @@ internal sealed class ImportProgress : IImportProgress
     private readonly string title;
     private readonly int fileIndex;
     private readonly int fileCount;
+    private readonly ImportGrid grid;
     private readonly object gate = new();
 
     private IProgressIndicator indicator;
@@ -36,12 +37,17 @@ internal sealed class ImportProgress : IImportProgress
     private bool failed;
     private string finalMessage;
 
-    public ImportProgress(string fileName, int fileIndex, int fileCount)
+    /// <param name="grid">The grid of the batch, which also places the slot of this file (see <see cref="ImportProgressExtensions.PlaceSlot"/>).</param>
+    public ImportProgress(string fileName, int fileIndex, int fileCount, ImportGrid grid)
     {
+        this.grid = grid;
         title = $"Importing {fileName}";
         this.fileIndex = fileIndex;
         this.fileCount = fileCount;
     }
+
+    /// <summary>Puts <paramref name="slot"/> into the next cell of the batch grid. World thread only.</summary>
+    public void Place(Slot slot) => grid.Place(slot);
 
     /// <summary>Spawns the indicator on <paramref name="slot"/>. Ends on the world thread.</summary>
     public async Task AttachAsync(Slot slot)
@@ -198,6 +204,22 @@ internal sealed class ImportProgress : IImportProgress
 
 internal static class ImportProgressExtensions
 {
+    /// <summary>
+    /// Positions the slot of an imported material in the grid of its batch, or in front of the user when there is no
+    /// batch (a converter used on its own). World thread only.
+    /// </summary>
+    public static void PlaceSlot(this IImportProgress progress, Slot slot)
+    {
+        if (progress is ImportProgress native)
+        {
+            native.Place(slot);
+        }
+        else
+        {
+            slot.PositionInFrontOfUser();
+        }
+    }
+
     /// <summary>Attaches the native progress indicator to <paramref name="slot"/>, if this is an engine progress.</summary>
     public static Task AttachAsync(this IImportProgress progress, Slot slot) =>
         progress is ImportProgress native ? native.AttachAsync(slot) : Task.CompletedTask;

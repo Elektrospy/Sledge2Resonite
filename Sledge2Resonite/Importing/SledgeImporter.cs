@@ -32,7 +32,8 @@ internal sealed class SledgeImporter
         "$envmapmask", "$selfillumtexture", "$selfillummask",
     };
 
-    private readonly ImportGrid grid = new();
+    // One grid for the whole batch, created when the number of files is known.
+    private ImportGrid grid = new(1);
 
     public static async Task ImportAsync(IEnumerable<string> files)
     {
@@ -71,12 +72,14 @@ internal sealed class SledgeImporter
             }
         }
 
+        grid = new ImportGrid(existing.Count);
+
         for (int index = 0; index < existing.Count; index++)
         {
             string path = existing[index];
 
             // Every file has its own indicator, in Resonite's own import progress display, on the slot that is created for it.
-            var progress = new ImportProgress(Path.GetFileName(path), index, existing.Count);
+            var progress = new ImportProgress(Path.GetFileName(path), index, existing.Count, grid);
             try
             {
                 switch (Path.GetExtension(path).ToLowerInvariant())

@@ -101,7 +101,7 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
 
         await default(ToWorld);
         Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
-        slot.PositionInFrontOfUser();
+        progress.PlaceSlot(slot);
         PBS_Specular pbsMaterial = slot.CreateMaterialOrb<PBS_Specular>();
         await progress.AttachAsync(slot);
         await default(ToBackground);

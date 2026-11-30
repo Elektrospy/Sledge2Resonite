@@ -23,7 +23,11 @@ public class Sledge2Resonite : ResoniteMod
 
     [AutoRegisterConfigKey]
     internal static ModConfigurationKey<int> TextureRowsKey =
-        new("textureRows", "Import Textures number of rows", () => 5);
+        new("textureRows", "Imported items per row in a batch import grid (0 for a square grid)", () => 5);
+
+    [AutoRegisterConfigKey]
+    internal static ModConfigurationKey<float> ImportGridSpacingKey =
+        new("importGridSpacing", "Distance in meters between the items of a batch import grid", () => 0.5f);
 
     [AutoRegisterConfigKey]
     internal static ModConfigurationKey<bool> TintSpecularKey =

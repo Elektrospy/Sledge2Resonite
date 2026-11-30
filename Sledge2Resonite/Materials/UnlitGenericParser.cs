@@ -32,7 +32,7 @@ internal sealed class UnlitGenericParser : SourceMaterialConverter
 
         await default(ToWorld);
         Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
-        slot.PositionInFrontOfUser();
+        progress.PlaceSlot(slot);
         UnlitMaterial unlit = slot.CreateMaterialOrb<UnlitMaterial>();
         ApplySettings(unlit, settings);
         await progress.AttachAsync(slot);

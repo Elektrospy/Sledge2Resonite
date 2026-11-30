@@ -17,6 +17,6 @@
     <Compile Include="../Utilities/TexturePathResolver.cs" LinkBase="Utilities" />
     <Compile Include="../Content/**/*.cs" LinkBase="Content" />
     <Compile Include="../Materials/IMaterialConverter.cs;../Materials/MaterialConverterRegistry.cs;../Materials/AlphaUsage.cs;../Materials/SpecularSettings.cs;../Materials/UnlitSettings.cs;../Materials/ShaderNames.cs;../Materials/StaticTransformSettings.cs;../Materials/UnreadParameterReport.cs;../Materials/PbsSettings.cs;../Materials/SourceMaterialConverter.cs" LinkBase="Materials" />
-    <Compile Include="../Importing/LutLayout.cs;../Importing/ImportProgressMath.cs" LinkBase="Importing" />
+    <Compile Include="../Importing/LutLayout.cs;../Importing/ImportProgressMath.cs;../Importing/GridLayout.cs" LinkBase="Importing" />
   </ItemGroup>
 </Project>

@@ -7,7 +7,19 @@ namespace Sledge2Resonite;
 /// </summary>
 internal static class ModSettings
 {
+    /// <summary>How many imported items are in a row of the grid a batch import is laid out in.</summary>
     public static int TextureRows => Get(Sledge2Resonite.TextureRowsKey);
+
+    /// <summary>Distance in meters between the centres of two items of a batch grid.</summary>
+    public static float ImportGridSpacing
+    {
+        get
+        {
+            float spacing = Get(Sledge2Resonite.ImportGridSpacingKey);
+            return spacing > 0.01f ? spacing : 0.5f;
+        }
+    }
+
     public static bool TintSpecular => Get(Sledge2Resonite.TintSpecularKey);
     public static bool GenerateFrameAtlas => Get(Sledge2Resonite.GenerateFrameAtlasKey);
     public static bool AutoConvertSSBump => Get(Sledge2Resonite.AutoConvertSSBumpKey);
