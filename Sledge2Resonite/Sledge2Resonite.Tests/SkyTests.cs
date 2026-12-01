@@ -142,8 +142,8 @@ internal static class SkyTests
 
             Assert.Equal(CubeFace.PosZ, layout[SkyFace.Front].Cube);
             Assert.Equal(CubeFace.NegZ, layout[SkyFace.Back].Cube);
-            Assert.Equal(CubeFace.PosX, layout[SkyFace.Right].Cube);
-            Assert.Equal(CubeFace.NegX, layout[SkyFace.Left].Cube);
+            Assert.Equal(CubeFace.NegX, layout[SkyFace.Right].Cube);
+            Assert.Equal(CubeFace.PosX, layout[SkyFace.Left].Cube);
             Assert.Equal(CubeFace.PosY, layout[SkyFace.Up].Cube);
             Assert.Equal(CubeFace.NegY, layout[SkyFace.Down].Cube);
 
@@ -178,6 +178,38 @@ internal static class SkyTests
             Assert.Equal(4096, SkyFaces.CubeSize(new[] { 8192 }));
             Assert.Equal(2048, SkyFaces.CubeSize(new[] { 8192 }, 2048));
             Assert.Equal(1, SkyFaces.CubeSize(new int[0]));
+        });
+
+        TestRunner.Add("Sky: a face without a texture is drawn in its $color, white without one", () =>
+        {
+            Vmt black = Vmt.Parse("\"unlitgeneric\" { \"$nofog\" 1 \"$ignorez\" 1 \"$color\" \"{ 0 0 0 }\" }", "greenscreenrt");
+            Assert.Equal("0, 0, 0", string.Join(", ", SkyFaces.SolidColor(black)));
+
+            Vmt grey = Vmt.Parse("\"unlitgeneric\" { \"$color\" \"[0.5 1 0]\" }", "x");
+            Assert.Equal("128, 255, 0", string.Join(", ", SkyFaces.SolidColor(grey)));
+
+            Assert.Equal("255, 255, 255", string.Join(", ", SkyFaces.SolidColor(Vmt.Parse("\"unlitgeneric\" { }", "x"))));
+        });
+
+        TestRunner.Add("Sky tint: $color above 1 is kept, negatives are not, white without one", () =>
+        {
+            Vmt bright = Vmt.Parse("\"sky\" { \"$color\" \"[ 1.2 1.2 1.2 ]\" }", "x");
+            Assert.Floats(new[] { 1.2f, 1.2f, 1.2f }, SkyFaces.TextureTint(bright));
+            Assert.Floats(new[] { 1f, 1f, 1f }, SkyFaces.TextureTint(Vmt.Parse("\"sky\" { }", "x")));
+            Assert.Floats(new[] { 0f, 0.5f, 1f }, SkyFaces.TextureTint(Vmt.Parse("\"sky\" { \"$color\" \"[ -1 0.5 1 ]\" }", "x")));
+        });
+
+        TestRunner.Add("Sky tint: the first tint is the sky tint, and disagreeing faces are reported", () =>
+        {
+            float[] a = { 1.2f, 1.2f, 1.2f };
+            float[] b = { 1f, 1f, 1f };
+
+            Assert.Floats(a, SkyFaces.CommonTint(new[] { a, (float[])a.Clone() }, out bool same));
+            Assert.False(same);
+            Assert.Floats(a, SkyFaces.CommonTint(new[] { a, b }, out bool differs));
+            Assert.True(differs);
+            Assert.Floats(b, SkyFaces.CommonTint(new float[0][], out bool none));
+            Assert.False(none);
         });
 
         // --- eyes and the other new shaders ------------------------------------------------------

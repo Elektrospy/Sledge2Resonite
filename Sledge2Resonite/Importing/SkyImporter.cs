@@ -36,23 +36,42 @@ internal static class SkyImporter
 
         IReadOnlyList<SkyFaceSlot> layout = SkyFaces.Layout(ModSettings.SkyUpQuarterTurns, ModSettings.SkyDownQuarterTurns);
         var vtfs = new Dictionary<SkyFace, VtfFile>();
+        var solids = new Dictionary<SkyFace, byte[]>();
+        var tints = new List<float[]>();
         foreach (SkyFaceSlot slot in layout)
         {
-            VtfFile vtf = LoadFace(set.Faces[slot.Source], slot.Source);
-            if (vtf == null)
+            if (!LoadFace(set.Faces[slot.Source], slot.Source, out VtfFile vtf, out byte[] solid, out float[] tint))
             {
                 progress.Fail($"The {slot.Source} image of the sky could not be read");
                 return;
             }
 
-            vtfs[slot.Source] = vtf;
+            if (vtf != null)
+            {
+                vtfs[slot.Source] = vtf;
+                tints.Add(tint);
+            }
+            else
+            {
+                solids[slot.Source] = solid;
+            }
+        }
+
+        float[] skyTint = SkyFaces.CommonTint(tints, out bool tintsDiffer);
+        if (tintsDiffer)
+        {
+            ModLog.Info($"Sky {set.Name}: the faces have different $color values, the first one is used for the whole sky");
         }
 
         progress.Report(ImportPhases.Textures.Start, "Building the cubemap");
-        int size = SkyFaces.CubeSize(vtfs.Values.Select(v => Math.Max(v.GetBaseImage().Width, v.GetBaseImage().Height)), MaxCubeSize);
+        int size = vtfs.Count == 0
+            ? SkyFaces.SolidCubeSize
+            : SkyFaces.CubeSize(vtfs.Values.Select(v => Math.Max(v.GetBaseImage().Width, v.GetBaseImage().Height)), MaxCubeSize);
 
         Dictionary<CubeFace, Bitmap2D> bitmaps = (await Task.WhenAll(layout.Select(slot => Task.Run(() =>
-            (slot.Cube, Bitmap: PrepareFace(vtfs[slot.Source], slot.QuarterTurns, size)))))).ToDictionary(f => f.Cube, f => f.Bitmap);
+            (slot.Cube, Bitmap: vtfs.TryGetValue(slot.Source, out VtfFile vtf)
+                ? PrepareFace(vtf, slot.QuarterTurns, size)
+                : SolidFace(solids[slot.Source], size)))))).ToDictionary(f => f.Cube, f => f.Bitmap);
 
         var cube = new BitmapCube(size, size, bitmaps[CubeFace.PosX].Format, false, ColorProfile.sRGB);
         foreach ((CubeFace face, Bitmap2D bitmap) in bitmaps)
@@ -71,6 +90,7 @@ internal static class SkyImporter
         StaticCubemap cubemap = SlotAssets.AttachCubemap(root, uri, true, false);
         var material = root.AttachComponent<Projection360Material>();
         material.Cubemap.Target = cubemap;
+        material.Tint.Value = new colorX(new float4(skyTint[0], skyTint[1], skyTint[2], 1f));
 
         var skybox = root.AttachComponent<Skybox>();
         skybox.Material.Target = material;
@@ -83,26 +103,52 @@ internal static class SkyImporter
         progress.Done("Imported sky " + set.Name);
     }
 
-    private static VtfFile LoadFace(string vmtPath, SkyFace face)
+    /// <summary>
+    /// Reads one face. A face with a texture gives its VTF, one without gives its solid color (see
+    /// <see cref="SkyFaces.SolidColor"/>). False when the material or its texture cannot be read.
+    /// </summary>
+    private static bool LoadFace(string vmtPath, SkyFace face, out VtfFile vtf, out byte[] solid, out float[] tint)
     {
+        vtf = null;
+        solid = null;
+        tint = null;
+
         string name = Path.GetFileNameWithoutExtension(vmtPath);
         ContentManager content = ContentManager.ForImportedFile(vmtPath);
         Vmt vmt = Vmt.Parse(File.ReadAllText(vmtPath), name, content.LoadVmtInclude);
         if (!vmt.IsLoaded)
         {
             ModLog.Error($"{vmtPath} does not contain a material definition");
-            return null;
+            return false;
         }
 
         // The "sky" shader may carry an HDR texture next to the LDR one, only the LDR one is used.
         string texture = vmt.GetString("$basetexture") ?? vmt.GetString("$hdrbasetexture") ?? vmt.GetString("$hdrcompressedtexture");
         if (texture == null)
         {
-            ModLog.Error($"The {face} face {name} has no texture");
-            return null;
+            solid = SkyFaces.SolidColor(vmt);
+            ModLog.Info($"The {face} face {name} has no texture, using its color ({solid[0]}, {solid[1]}, {solid[2]})");
+            return true;
         }
 
-        return SledgeImporter.LoadContentTexture(content, texture);
+        vtf = SledgeImporter.LoadContentTexture(content, texture);
+        tint = SkyFaces.TextureTint(vmt);
+        return vtf != null;
+    }
+
+    /// <summary>A face of one color, as a bitmap of the cube size.</summary>
+    private static Bitmap2D SolidFace(byte[] rgb, int size)
+    {
+        var pixels = new byte[size * size * 4];
+        for (int i = 0; i < pixels.Length; i += 4)
+        {
+            pixels[i] = rgb[2];
+            pixels[i + 1] = rgb[1];
+            pixels[i + 2] = rgb[0];
+            pixels[i + 3] = 255;
+        }
+
+        return BitmapFactory.CreateBgra32(pixels, size, size, ColorProfile.sRGB, false, null);
     }
 
     /// <summary>One face as a bitmap of the cube size, rotated. Works on a copy of the VTF data.</summary>

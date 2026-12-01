@@ -192,7 +192,8 @@ internal static class SkyFaces
 
     /// <summary>
     /// How each Source face is placed in the cubemap. Source's front, back, left and right become Resonite's
-    /// +Z, -Z, -X and +X, up and down +Y and -Y. Source skies are stored for a Z up world and the top and bottom
+    /// +Z, -Z, +X and -X (left and right are swapped against what the names suggest, as in Unity's six sided skybox, and
+    /// as a sky imported in game showed), up and down +Y and -Y. Source skies are stored for a Z up world and the top and bottom
     /// images are turned a quarter relative to the sides, so those two take their rotation as parameters.
     /// The defaults are from reading other converters, not from a test in game; the settings
     /// <c>skyUpQuarterTurns</c> and <c>skyDownQuarterTurns</c> let a user correct them without a rebuild.
@@ -201,13 +202,57 @@ internal static class SkyFaces
     /// <param name="downQuarterTurns">Clockwise quarter turns of the "dn" image, any integer (taken modulo 4).</param>
     public static IReadOnlyList<SkyFaceSlot> Layout(int upQuarterTurns, int downQuarterTurns) => new[]
     {
-        new SkyFaceSlot(SkyFace.Right, CubeFace.PosX, 0),
-        new SkyFaceSlot(SkyFace.Left, CubeFace.NegX, 0),
+        new SkyFaceSlot(SkyFace.Right, CubeFace.NegX, 0),
+        new SkyFaceSlot(SkyFace.Left, CubeFace.PosX, 0),
         new SkyFaceSlot(SkyFace.Up, CubeFace.PosY, Normalize(upQuarterTurns)),
         new SkyFaceSlot(SkyFace.Down, CubeFace.NegY, Normalize(downQuarterTurns)),
         new SkyFaceSlot(SkyFace.Front, CubeFace.PosZ, 0),
         new SkyFaceSlot(SkyFace.Back, CubeFace.NegZ, 0),
     };
+
+    /// <summary>
+    /// The color of a sky face that has no texture, as RGB bytes: its "$color" (an unlit material without a texture
+    /// is drawn in that color), white when it has none. Some skies use black faces this way.
+    /// </summary>
+    public static byte[] SolidColor(Valve.Vmt material)
+    {
+        float[] color = material.GetUnitVector("$color", 3) ?? new[] { 1f, 1f, 1f };
+        return color.Select(c => (byte)Math.Round(Math.Clamp(c, 0f, 1f) * 255f)).ToArray();
+    }
+
+    /// <summary>
+    /// The "$color" of a textured face as a tint, white when it has none. Values above 1 are kept on purpose
+    /// (Source skies use 1.2 to brighten, and Resonite shows overdriven colors as bloom); negatives become 0.
+    /// </summary>
+    public static float[] TextureTint(Valve.Vmt material)
+    {
+        float[] color = material.GetUnitVector("$color", 3) ?? new[] { 1f, 1f, 1f };
+        return color.Select(c => Math.Max(0f, c)).ToArray();
+    }
+
+    /// <summary>
+    /// The one tint of the sky material for the tints of its textured faces: the first one, since the material has a
+    /// single tint. <paramref name="differs"/> says that the faces did not agree, so the caller can log it.
+    /// White when there are none.
+    /// </summary>
+    public static float[] CommonTint(IReadOnlyList<float[]> tints, out bool differs)
+    {
+        differs = false;
+        if (tints.Count == 0)
+        {
+            return new[] { 1f, 1f, 1f };
+        }
+
+        foreach (float[] tint in tints)
+        {
+            differs |= !tint.SequenceEqual(tints[0]);
+        }
+
+        return tints[0];
+    }
+
+    /// <summary>The cube edge used when no face has a texture, so every face is a solid color.</summary>
+    public const int SolidCubeSize = 16;
 
     /// <summary>Default quarter turns of the "up" image.</summary>
     public const int DefaultUpQuarterTurns = 1;
