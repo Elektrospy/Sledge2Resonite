@@ -178,6 +178,7 @@ internal static class SkyTests
             Assert.Equal(4096, SkyFaces.CubeSize(new[] { 8192 }));
             Assert.Equal(2048, SkyFaces.CubeSize(new[] { 8192 }, 2048));
             Assert.Equal(1, SkyFaces.CubeSize(new int[0]));
+            Assert.Equal(16, SkyFaces.CubeSize(new int[0], 4096, SkyFaces.SolidCubeSize));
         });
 
         TestRunner.Add("Sky: a face without a texture is drawn in its $color, white without one", () =>

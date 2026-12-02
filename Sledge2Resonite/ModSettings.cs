@@ -34,6 +34,9 @@ internal static class ModSettings
     /// <summary>Clockwise quarter turns of the bottom image of an imported sky.</summary>
     public static int SkyDownQuarterTurns => Get(Sledge2Resonite.SkyDownQuarterTurnsKey);
 
+    /// <summary>Skies are built from their HDR textures when every face has one.</summary>
+    public static bool SkyPreferHdr => Get(Sledge2Resonite.SkyPreferHdrKey);
+
     /// <summary>An imported sky becomes the skybox of the world at once.</summary>
     public static bool ActivateImportedSky => Get(Sledge2Resonite.ActivateImportedSkyKey);
 

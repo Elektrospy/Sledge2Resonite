@@ -66,6 +66,10 @@ public class Sledge2Resonite : ResoniteMod
         new("skyDownQuarterTurns", "Clockwise quarter turns of the bottom image when six sky files are imported as a cubemap", () => Materials.SkyFaces.DefaultDownQuarterTurns);
 
     [AutoRegisterConfigKey]
+    internal static ModConfigurationKey<bool> SkyPreferHdrKey =
+        new("skyPreferHdr", "Build a sky from its HDR textures (\"$hdrcompressedtexture\", \"$hdrbasetexture\") when all six faces have one, as a floating point cubemap. Otherwise the 8 bit textures are used", () => true);
+
+    [AutoRegisterConfigKey]
     internal static ModConfigurationKey<bool> ActivateImportedSkyKey =
         new("activateImportedSky", "Make an imported sky the skybox of the world right away", () => false);
 

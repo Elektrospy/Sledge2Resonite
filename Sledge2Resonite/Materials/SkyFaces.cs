@@ -262,11 +262,17 @@ internal static class SkyFaces
 
     /// <summary>
     /// The edge of the cubemap: the biggest edge of the face images, rounded up to a power of two
-    /// (cubemaps want one), and at most <paramref name="maxSize"/>. Never below 1.
+    /// (cubemaps want one), and at most <paramref name="maxSize"/>. Never below 1. <paramref name="whenNone"/> is the edge when no face has a texture.
     /// </summary>
-    public static int CubeSize(IEnumerable<int> faceEdges, int maxSize = 4096)
+    public static int CubeSize(IEnumerable<int> faceEdges, int maxSize = 4096, int whenNone = 1)
     {
-        int biggest = faceEdges.DefaultIfEmpty(1).Max();
+        List<int> edges = faceEdges.ToList();
+        if (edges.Count == 0)
+        {
+            return Math.Max(1, whenNone);
+        }
+
+        int biggest = edges.Max();
         int size = 1;
         while (size < biggest && size < maxSize)
         {

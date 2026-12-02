@@ -14,5 +14,6 @@ ParameterReportTests.Register();
 ProgressTests.Register();
 GridTests.Register();
 SkyTests.Register();
+SkyHdrTests.Register();
 BigPixelOpsTests.Register();
 return TestRunner.Run();
