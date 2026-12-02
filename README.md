@@ -86,6 +86,10 @@ texture transforms a texture scale and offset. After each material the log lists
   * `webp` (lossless, small files, slower) or `png`
 * skyUpQuarterTurns, skyDownQuarterTurns
   * Clockwise quarter turns of the top and bottom image of an imported sky. The defaults are not confirmed in game, change them if a sky looks wrong
+* skyPreferHdr
+  * Builds a sky from its HDR textures (floating point cubemap) when all six faces have one. Otherwise, or when off, the 8 bit textures are used
+* skyBrightness
+  * Multiplies the brightness of every imported sky (1 = as imported, above 1 is overdriven and shows as bloom)
 * activateImportedSky
   * Makes an imported sky the skybox of the world right away
 
@@ -103,6 +107,8 @@ texture transforms a texture scale and offset. After each material the log lists
   * color splat material conversion is not implemented at this stage
   * The color mask needs to be extracted and rebuild from the vertex colors of the displacement surfaces
 * Water has no conversion of its own yet
+* 8 bit skies look darker than HDR ones, raise `skyBrightness` for now
+* Particle systems (`.pcf`) are not imported yet, they are planned
 * Sky face orientation is not confirmed in game (see the settings)
 * Specular color tints look weird
   * This is a Resonite specific issue, since the tint doesn't only affect the reflective parts.

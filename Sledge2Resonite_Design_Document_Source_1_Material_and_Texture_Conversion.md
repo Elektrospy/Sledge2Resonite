@@ -12,6 +12,8 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 - Never fail an import because of an unknown shader or parameter: degrade, log what was skipped, and carry on.
 - Keep the conversion rules testable without a Resonite install.
 
+**Planned beyond materials:** particle systems (`.pcf`), see stage 17. They are effects made of materials, not geometry.
+
 **Non-goals (for now)**
 
 - Importing geometry (BSP, MDL). Features that need mesh data, such as vertex blending and lightmaps, are out of scope unless model import is added.
@@ -29,7 +31,7 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 | Materials | `Materials/` | Converter registry, shader names and aliases, `SourceMaterialConverter` base and converters (PBS, unlit, refract, eyes), settings groups (alpha, specular, PBS, unlit), sky rules (`SkyFaces`), eye rules (`EyeMaterial`), unread parameter report, animation and scroll proxies | Rules yes, converters no |
 | Textures | `Textures/` | Texture roles, pixel operations, atlas layout, texture factory with per-import cache | Partly |
 | Utilities | `Utilities/` | Path resolving, reflection helpers, texture transform lookup, bitmap helpers | Partly |
-| Tests | `Sledge2Resonite.Tests/` | 200 tests over the engine-free sources, no packages needed | n/a |
+| Tests | `Sledge2Resonite.Tests/` | 201 tests over the engine-free sources, no packages needed | n/a |
 | Tools | `tools/engine-check/` | Script that compiles the mod against the real game assemblies, see section 8 | n/a |
 
 **Design principles**
@@ -130,11 +132,13 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 | 10c | Batch grid: one shared grid for textures, materials and LUTs with even spacing and a fixed origin, `importGridSpacing` setting, 9 new tests | Done, compiled against the engine, in game check pending (spacing against item sizes) |
 | 11a | Skies: six VMTs become one cubemap with a skybox (`SkyFaces`, `SkyImporter`), `Plan` makes the six files one batch item. Eyes (`$iris`), teeth, cable, splinerope and `sky` shader names. Settings `skyUpQuarterTurns`, `skyDownQuarterTurns`, `activateImportedSky` | Done, 37 new tests, compiled against the engine, in-game check pending (face orientation and rotation, preview sphere, skybox look) |
 | 15a | Engine compile check as a script in the repo (`tools/engine-check/`) | Done |
+| 17 | Particle systems from `.pcf` files (DMX reader, plan, PhotonDust components) | Planned, see section 5. First action: get `PhotonDust.dll` |
+| 11b | HDR skies: half float cubemap from `$hdrcompressedtexture` and `$hdrbasetexture`, face `$basetexturetransform`, settings `skyPreferHdr` and `skyBrightness` | Done, 38 sky tests, compiled against the engine. 8 bit skies look darker than HDR ones in game, see stage 11 |
 | 7 | `MaterialModifyAnimated`, material-agnostic animator and scroll, emission and specular follow the atlas, unlit family, shader aliases | Delivered as a patch, needs an in-game test and a commit |
 
 **Verification status**
 
-- 200 unit tests pass: the 146 of stages 9 and 10 (the 16 of stage 10 included, run for the first time on 1 December 2026 and passing), 8 for progress and big pixel arrays, 9 for the batch grid and 37 for skies, eyes and the new shader names.
+- 201 unit tests pass: the 146 of stages 9 and 10 (the 16 of stage 10 included, run for the first time on 1 December 2026 and passing), 8 for progress and big pixel arrays, 9 for the batch grid and 38 for skies, eyes and the new shader names.
 - The whole mod compiles with no errors against the real `FrooxEngine.dll`, `Elements.*`, `Renderite.Shared`, `ResoniteModLoader` and `0Harmony.dll`, by `tools/engine-check/run.sh`. It copies the game assemblies, rewrites their .NET 11 `System.*` references to 8 and compiles the sources with net8.0. The Harmony stub is no longer needed, since the real `0Harmony.dll` is used, which also checks the Harmony call signatures. A deliberately wrong call was caught, so the check is real; the sky code failed it several times on the way (a missing using, a wrong save overload, a name clash with the engine's `ImportItem`).
 - The calls made by name through reflection were checked against the engine: `AssetHelper.associatedExtensions`, its `ImportExtension` struct, `UniversalImporter.Import` and `ImportTask`, and the animation component members.
 - The calls of the progress indicator (`EntityHelper.SpawnProgressIndicator`, `IProgressIndicator`, `LocalDB.SaveAssetAsync` with extension and quality) compile against the engine. The range (0 to 1) and the thread safety of the indicator come from reading the engine IL of `ProgressBarInterface`.
@@ -166,6 +170,7 @@ Behaviour changes to check in game: `$selfillum` and `$ssbump` now accept values
 ### Stage 11: remaining shaders (M to L), started
 
 - **Sky (done in code, in-game check pending):** the six `UnlitGeneric` materials (`bk`, `rt`, `ft`, `lf`, `dn`, `up`) are combined into a cubemap with a skybox, see section 3.6. HDR skies (separate `_hdr` variants) wait for stage 12. Decision taken: build the cubemap with `BitmapCube` and save it like the engine's own `CubemapCreator`, rather than using six textures and its creator component, which is a UI tool with a button.
+- **Sky brightness (open):** 8 bit skies look darker than HDR ones in game. Both are 8 bit sRGB (LDR) or linear float (HDR) cubemaps with the same tint, so the cause is likely the content (the HDR decode puts a scale of 16 alpha at 1.0, and the sun and bright haze are above 1) or the decode scale, not the color profile, but that is a guess: nobody has compared the two sets of the same sky. To measure it, take the 8 bit faces (`sky_day01_01bk` and the rest) next to the `_hdr` faces, convert both to linear and compare the average over the same pixels (the seam measurements of question 13 already give the relative scale between HDR faces). Until then the setting `skyBrightness` (default 1) multiplies the tint of every imported sky, and values above 1 are overdriven, which Resonite shows as bloom. Set the default from the measurement.
 - **Eyes, eyerefract, teeth (done, minimal):** the iris is the albedo of the vertex lit conversion, teeth are vertex lit. Open: the cornea (`$corneatexture`) and a refraction effect. Both need the eye geometry, which is a mesh matter and belongs to model import.
 - **Cable and splinerope (done, minimal):** the unlit conversion with the rope texture. The spline geometry is mesh data.
 - **Water and refract (open):** evaluate Resonite's `RefractMaterial` (fields: `RefractionStrength`, `DepthBias`, `DepthFadeDivisor`, `NormalMap` with scale and offset, `BlendMode`, `Sidedness`) and `FresnelMaterial` (`Exponent`, `FarColor`, `NearColor`, `NormalMap` and more) instead of the transparent PBS approximation. `RefractMaterial` has one normal map and no tint, so `$normalmap2` and `$refracttint` would be lost; `FresnelMaterial` can carry the tint. Decide, then build, probably as a choice per shader (`water` and `refract` differ, and `water` has no converter yet).
@@ -193,6 +198,68 @@ Proxies that resolve to a constant (`Equals`, `Add`, `Multiply`, `selectfirstifn
 
 Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh data. This only makes sense together with BSP or MDL import.
 
+### Stage 17: particle systems (XL, not started)
+
+**Goal.** Dropping a Source `.pcf` file (a particle configuration file) spawns the effects in it as Resonite particle systems that look like the original: a fire, steam, sparks, muzzle flash, smoke. An exact match is not the goal. Source simulates with its own operators and random numbers, so the aim is the same size, speed, lifetime, colour change and material. Source 2 `.vpcf` files are out of scope. Games such as Black Mesa, Team Fortress 2 and Left 4 Dead ship their effects as PCF.
+
+**What Source has.** A PCF is a binary DMX file (Valve's datamodel format: a header comment line `<!-- dmx encoding binary N format pcf 1 -->`, a string table, a list of typed elements with GUIDs, then their attributes). The root holds an array of particle system definitions. Each definition has fixed attributes (`material`, `max_particles`, `initial_particles`, `radius`, `color`, `rotation`, `sequence_number`, `group_id`, `maximum_time_step`) and seven lists of function elements: **renderers**, **operators**, **initializers**, **emitters**, **forces**, **constraints** and **children**. A function element has a `functionName` (for example `emit_continuously`, `Lifetime Random`, `Position Within Sphere Random`, `Movement Basic`, `Alpha Fade and Decay`, `render_animated_sprites`) and attributes specific to that function. A child is another definition plus a start delay. Control points (CP0, CP1, ...) are the places effects attach to, set by the game at run time. The attribute and function names above are from memory of the format and of the Valve Developer Community pages, so **the first step is to read real files and list what they contain** (17b), not to trust this list.
+
+**What Resonite has** (read from the supplied assemblies, namespace `FrooxEngine.PhotonDust`): `ParticleSystem` (`MaxParticleCount`, `Style`, `SimulationSpace`), `ParticleStyle` (`Renderer`, a list of `Modules`, `UseSystemLocalScale`), `ParticleEmitter`, and three renderers: `BillboardParticleRenderer`, `MeshParticleRenderer` and `PointCloudParticleRenderer`. There are also `Legacy...Adapter` classes (gravity, rotation, trails ribbon, alignment, lights) that carry the older particle system's settings over. **The module classes themselves (emission shape, lifetime, colour over life and so on) are not in the supplied assemblies**: they live in a `PhotonDust.dll` that the field types refer to, which could not be loaded here. Getting that file is the first action of this stage, because the mapping below cannot be finished without the real module list and their fields.
+
+**Tentative mapping** (to be corrected by 17b and the module list):
+
+| Source | Resonite idea | Notes |
+| --- | --- | --- |
+| `emit_continuously` (rate, duration) | emitter with a rate | Duration then stop; Source's `emission_rate` is per second |
+| `emit_instantaneously` (count) | burst | |
+| `Lifetime Random`, `Lifetime From Sequence` | lifetime range | |
+| `Radius Random`, `Radius Scale`, `Radius Start/End` | size and size over life | Source radius is half the sprite size, check |
+| `Position Within Sphere/Box/Cylinder Random` | emission shape | Hollow shapes and distance bias need care |
+| `Velocity Random`, `Initial Velocity Noise` | start speed and direction | |
+| `Movement Basic` (gravity, drag) | gravity and drag | Source gravity is in units per second squared |
+| `Alpha Fade In/Out`, `Alpha Fade and Decay`, `Color Fade` | colour and alpha over life | Needs a gradient or curve module |
+| `Rotation Basic`, `Rotation Random`, `Rotation Speed Random` | rotation and spin | |
+| `Sequence Random`, `Sequence From Life` | sprite sheet frame | Uses the animated sheets of stage 7 |
+| `render_animated_sprites` | `BillboardParticleRenderer` | Orientation options (`orientation_type`) map to alignment |
+| `render_sprite_trail`, `render_rope` | trails or ribbons | The legacy trails adapter suggests the engine has them |
+| `render_models` | `MeshParticleRenderer` | Needs MDL import, so only a placeholder mesh |
+| forces (`Pull towards control point`, `Random Force`, `Turbulence`, `Twist around axis`) | force modules if they exist | Else logged as unsupported |
+| constraints (collisions, `Prevent passing through a plane`) | not supported | Source traces against the world, Resonite has no such data |
+| children | one particle system per child on a child slot, delayed | Or sub-emitters if PhotonDust has them |
+| control points | child slots of the effect root | CP0 is the root |
+| `material` | the existing material converter | Particle materials are `SpriteCard` or `UnlitGeneric` VMTs, already converted, with sprite sheets |
+
+**Architecture** (same split as the rest of the mod: engine-free rules with tests, a thin engine part):
+
+- `Particles/Dmx/`: the binary DMX reader (engine-free): header, string table, element table, attribute values and arrays, element references. Own code from the format description, not copied from another project (check the licence of SourceIO before borrowing anything, see `THIRD_PARTY_NOTICES.md`). It reads only; it never has to write, apart from a small test writer that builds files for the tests, as the VPK tests do.
+- `Particles/Pcf/`: the PCF model (`ParticleSystemDefinition` with its function lists, `FunctionCall` with a name and a typed attribute bag, children with delay), and a report of used functions in the style of `UnreadParameterReport`: after each import the log says which functions and attributes nothing consumed.
+- `Particles/Plan/`: an intermediate `ParticlePlan` per system (emission rate and bursts, lifetime range, size range and curve, colour and alpha gradient, speed, gravity and drag, shape, renderer kind, material path, sheet frames, children with delays, a list of unsupported functions). The mapping from definitions to plans is engine-free and unit tested. This is where the Source arithmetic lives, so a change in the module list only touches the engine part.
+- `Importing/ParticleImporter.cs`: builds the components from a plan on the world thread, spawns the effect in front of the user (a preview, like the sky sphere), imports its material through the existing converters. Dispatch: `.pcf` gets added to the dropped extensions like `.vtf`.
+
+**Large files.** One PCF can hold hundreds of systems (children included). Default: import only the root systems (those that are nobody's child) into the batch grid, capped by a setting (`pcfSystemLimit`, default 64) with a log line about the rest, and import children with their parent. A name filter setting (`pcfNameFilter`) allows picking effects out of a big file.
+
+**Steps.**
+
+| Step | Content | Size | Verified by |
+| --- | --- | --- | --- |
+| 17a | Get `PhotonDust.dll`, list its module types and fields (as was done for the sky) and decide the mapping table; write down which Source functions have no module | S | A reflection dump committed to the repo notes |
+| 17b | DMX binary reader and a dump tool that lists the systems, functions and attributes of a PCF, with a count per function over a set of files | M | Tests on synthetic files, and a real PCF from the user; the counts set the order of 17c |
+| 17c | `ParticlePlan` and the mapping for the most used functions (emission, lifetime, size, colour and alpha over life, movement, sphere and box shapes, sprite sheet frames) | M | Unit tests per function with numbers taken from real effects |
+| 17d | Engine part: one system with a billboard renderer and the material, preview in front of the user, unsupported report in the log | M | Compiles against the engine; in game with five reference effects (steam, smoke, fire, sparks, muzzle flash) |
+| 17e | Children with delays, control points, trails and ropes, `render_models` placeholder | M | In game |
+| 17f | Limits, name filter, README and `AGENTS.md`, release 0.8.0 | S | Docs match the code |
+
+**Risks and decisions to take early.**
+
+- **PhotonDust is internal.** Its module classes may change between Resonite builds, and a mod that adds components by type breaks when they do. Keep all component names in one place (a table in the engine part), add them through the type name lookup rather than a compile time reference where that is possible, and log a clear message when a module is missing instead of failing the import.
+- **Units and scale.** Source units are inches-ish (one unit is about 1.9 cm). Use one constant shared with any later model import, and make the effect scale a setting.
+- **Time and randomness.** Source steps its simulation at a fixed rate and uses its own random sequences, so a one to one match is impossible. Compare with screen captures, not with numbers per particle.
+- **Look of the sprites.** Most of an effect's look is its material: additive blending, the sprite sheet and the colour tint. The material conversion exists, but particle materials depend on `$additive`, `$overbrightfactor` and `$vertexcolor`, which are partly unsupported today (see stages 11 and 13). Check them with the reference effects.
+- **Format variants.** Games use different DMX encoding versions (older files store strings inline, newer ones use a string table). Support what the target games' files need, found by testing, and reject the rest with a clear message. Text (keyvalues2) DMX is not needed for PCF.
+- **Dependencies.** Effects refer to materials and sometimes to models by path. Materials go through the content manager (stage 9). Models are not imported, so such a renderer shows a placeholder and says so in the log.
+
+**Out of scope.** Source 2 `.vpcf`, world collision, lighting of particles (`lit` sprites), view model effects, per-particle scripting by the game, and exporting.
+
 ### Suggested order
 
 | Release | Stages | Theme |
@@ -200,6 +267,7 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 | 0.5.0 | 7, 8, 9, 10 | Correct and complete for the common shaders, real content paths |
 | 0.6.0 | 11, 12 | Sky, water, HDR and cubemaps |
 | 0.7.0 | 13, 14, 15 | Detail layers, proxies, polish |
+| 0.8.0 | 17 | Particle systems (`.pcf`) |
 
 ## 6. Open questions
 
@@ -217,6 +285,10 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 11. **Sky activation.** Imported skies are not made the world skybox unless `activateImportedSky` is on. Revisit if users find the extra step annoying.
 13. **HDR sky decode and storage.** Checked on the six `sky_day01_01_hdr*` images (the `up` one is 512 x 512 without a transform, `dn` is 4 x 4 and constant): after the decode the pixel columns along the side seams differ by only 0.003 to 0.008 in linear light, although every face has a different alpha scale, and the top face meets the sides with 0.005 to 0.007 along the same edges and rotation as the `inboundskyhdr_*` sky (so the default `skyUpQuarterTurns` of 1 holds). A wrong scale or a gamma curve would break those seams, so the relative decode is right; the absolute brightness is still open. Unverified: the compressed HDR formula (`rgb * alpha * 16`, linear, taken from the data of `sky_day01_01_hdr*` and `inboundskyhdr_*`, not from the Source shader), the brightness of the result against the 8 bit sky (compare the same sky both ways with `skyPreferHdr` off and on), that the engine saves and loads a half float `BitmapCube` (and makes a BC6H variant), and how Resonite shows the values above 1 (bloom).
 12. **Cubemap save without an allocator.** `BitmapCube` is built with the constructor that takes no allocator. Confirm in game that the saved sky loads, and use the constructor with the six bitmaps if it does not.
+
+14. **PhotonDust modules.** Which module classes exist, whether they can be added from a mod without a compile time reference, and what they are called. Needs `PhotonDust.dll` (stage 17a).
+15. **Particle materials.** Do `$additive`, `$overbrightfactor` and `$vertexcolor` need support in the unlit converter before particle effects look right? Decide with the reference effects of stage 17d.
+16. **Sky brightness.** Why do 8 bit skies look darker than HDR ones? Measure with both texture sets of one sky (stage 11, sky brightness).
 
 ## 7. Known limitations
 
@@ -236,11 +308,12 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 - HDR skies keep their range only when all six faces have an HDR texture, and the compressed HDR decode is an assumption (question 13).
 - A sky needs all six `.vmt` files in one drop; the faces are not searched for in the game content. A sky face that is dropped alone becomes an unlit material.
 - A sky's faces share one cube edge (the biggest face, power of two, at most 4096); smaller faces are scaled up. The saved cubemap has no format setting.
+- Particle systems (`.pcf`) are not imported yet (stage 17).
 - Eyes have no cornea or refraction, teeth ignore `$illumfactor`, cable and splinerope have no geometry, `water` has no converter and uses the fallback.
 
 ## 8. Testing approach
 
-- **Unit tests** (200) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules, the shader name table, the progress phases, big pixel arrays, the batch grid, sky naming, grouping, layout and cube size, and the eye iris rule. They run with `dotnet run` in the test project and need no packages.
+- **Unit tests** (201) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules, the shader name table, the progress phases, big pixel arrays, the batch grid, sky naming, grouping, layout and cube size, and the eye iris rule. They run with `dotnet run` in the test project and need no packages.
 - **Compile check against the real engine** (`tools/engine-check/run.sh <folder with the Resonite dlls>`) catches wrong engine calls. Reflection-based calls are checked separately against the assemblies. The engine types to build against can be listed with a throwaway reflection or metadata tool over the patched copies, and the engine's own code can be read as a list of the calls in a method (that is how the `CubemapCreator` was studied).
 - **In-game checks** remain manual, which is why stage 15 adds a sample set with expected results.
 - New rules should be added as engine-free classes with tests first, then wired into a converter.
@@ -249,5 +322,5 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 
 - SourceIO (MIT), the Blender add-on used as a behavioural reference for VMT parsing, conditions, patch materials and shader handling. Its notice is in `THIRD_PARTY_NOTICES.md`.
 - sledge-formats (MIT), C# parsers and formats for Half-Life 1 and related engines. https://github.com/LogicAndTrick/sledge-formats/
-- Valve Developer Community: shader parameter lists and proxy documentation.
-- Resonite engine types inspected from the supplied assemblies: `UnlitMaterial`, `PBS_Specular`, `AtlasInfo`, `UVAtlasAnimator`, `TimeIntDriver`, `Panner2D`, `AssetHelper`, `UniversalImporter`.
+- Valve Developer Community: shader parameter lists and proxy documentation, and for stage 17 the pages on the Particle System (PCF), the particle operators and the DMX format.
+- Resonite engine types inspected from the supplied assemblies: `UnlitMaterial`, `PBS_Specular`, `AtlasInfo`, `UVAtlasAnimator`, `TimeIntDriver`, `Panner2D`, `AssetHelper`, `UniversalImporter`, and for stage 17 `FrooxEngine.PhotonDust.ParticleSystem`, `ParticleStyle`, `ParticleEmitter` and the three particle renderers.

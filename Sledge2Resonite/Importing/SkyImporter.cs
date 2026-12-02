@@ -86,7 +86,7 @@ internal static class SkyImporter
         }
 
         // The material has one tint, the first textured face's, see SkyFaces.CommonTint.
-        float[] skyTint = SkyFaces.CommonTint(faces.Where(f => f.Material.HasTexture).Select(f => f.Material.Tint).ToList(), out bool tintsDiffer);
+        float[] skyTint = SkyFaces.ApplyBrightness(SkyFaces.CommonTint(faces.Where(f => f.Material.HasTexture).Select(f => f.Material.Tint).ToList(), out bool tintsDiffer), ModSettings.SkyBrightness);
         if (tintsDiffer)
         {
             ModLog.Info($"Sky {set.Name}: the faces have different $color values, the first one is used for the whole sky");

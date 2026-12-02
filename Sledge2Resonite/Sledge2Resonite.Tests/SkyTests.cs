@@ -213,6 +213,18 @@ internal static class SkyTests
             Assert.False(none);
         });
 
+        TestRunner.Add("Sky brightness: multiplies the tint, and a broken setting changes nothing", () =>
+        {
+            float[] tint = { 1.2f, 1f, 0.5f };
+
+            Assert.Floats(new[] { 2.4f, 2f, 1f }, SkyFaces.ApplyBrightness(tint, 2f));
+            Assert.Floats(tint, SkyFaces.ApplyBrightness(tint, 1f));
+            foreach (float broken in new[] { 0f, -1f, float.NaN, float.PositiveInfinity })
+            {
+                Assert.Floats(tint, SkyFaces.ApplyBrightness(tint, broken), broken.ToString());
+            }
+        });
+
         // --- eyes and the other new shaders ------------------------------------------------------
         TestRunner.Add("Eyes: the iris becomes the base texture when there is none", () =>
         {

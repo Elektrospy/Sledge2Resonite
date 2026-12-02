@@ -251,6 +251,16 @@ internal static class SkyFaces
         return tints[0];
     }
 
+    /// <summary>
+    /// The tint times the user's brightness setting. A factor that is not a finite number above 0 changes nothing
+    /// (a broken setting must not turn the sky black), values above 1 overdrive on purpose.
+    /// </summary>
+    public static float[] ApplyBrightness(float[] tint, float brightness)
+    {
+        float factor = float.IsFinite(brightness) && brightness > 0f ? brightness : 1f;
+        return tint.Select(c => c * factor).ToArray();
+    }
+
     /// <summary>The cube edge used when no face has a texture, so every face is a solid color.</summary>
     public const int SolidCubeSize = 16;
 
