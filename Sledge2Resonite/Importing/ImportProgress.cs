@@ -21,7 +21,7 @@ internal sealed class ImportProgress : IImportProgress
     private const float DoneVisibleSeconds = 2f;
 
     /// <summary>How long a failed indicator stays, long enough to read the reason.</summary>
-    private const float FailedVisibleSeconds = 8f;
+    internal const float FailedVisibleSeconds = 8f;
 
     private readonly string title;
     private readonly int fileIndex;

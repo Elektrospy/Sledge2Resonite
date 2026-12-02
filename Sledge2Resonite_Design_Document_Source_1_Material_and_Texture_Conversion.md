@@ -1,6 +1,6 @@
 # Sledge2Resonite: Source 1 Material and Texture Conversion
 
-Design document · mod version 0.4.0 · status as of 1 December 2026 (stage 11 started: sky cubemaps, eyes, teeth, cable and rope shaders; stage 10 verified by tests and an engine compile check)
+Design document · mod version 0.4.0 · status as of 2 December 2026 (stage 11 done in code: sky cubemaps, eyes, teeth, cable, rope and water shaders; stage 10 verified by tests and an engine compile check)
 
 ## 1. Purpose and scope
 
@@ -28,10 +28,10 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 | Content | `Content/` | Game file lookup: content provider interface, case-insensitive loose folders, VPK reader, `gameinfo.txt` search paths, search order, VMT include loading | Yes |
 | Patches | `Patches/` | Harmony prefix that routes `.vtf`, `.vmt` and `.raw` files to the importer | No |
 | Valve | `Valve/` | KV1 lexer and parser, conditions, patch materials, typed getters, vectors, transforms, animation proxy parsing | Yes |
-| Materials | `Materials/` | Converter registry, shader names and aliases, `SourceMaterialConverter` base and converters (PBS, unlit, refract, eyes), settings groups (alpha, specular, PBS, unlit), sky rules (`SkyFaces`), eye rules (`EyeMaterial`), unread parameter report, animation and scroll proxies | Rules yes, converters no |
+| Materials | `Materials/` | Converter registry, shader names and aliases, `SourceMaterialConverter` base and converters (PBS, unlit, refract, water, eyes), settings groups (alpha, specular, PBS, unlit, water), sky rules (`SkyFaces`), eye rules (`EyeMaterial`), unread parameter report, animation and scroll proxies | Rules yes, converters no |
 | Textures | `Textures/` | Texture roles, pixel operations, atlas layout, texture factory with per-import cache | Partly |
 | Utilities | `Utilities/` | Path resolving, reflection helpers, texture transform lookup, bitmap helpers | Partly |
-| Tests | `Sledge2Resonite.Tests/` | 204 tests over the engine-free sources, no packages needed | n/a |
+| Tests | `Sledge2Resonite.Tests/` | 213 tests over the engine-free sources, no packages needed | n/a |
 | Tools | `tools/engine-check/` | Script that compiles the mod against the real game assemblies, see section 8 | n/a |
 
 **Design principles**
@@ -58,7 +58,7 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 | `teeth` | Vertex lit conversion | Done, `$illumfactor` ignored |
 | `cable`, `splinerope` | Unlit conversion (the texture only) | Done, no spline geometry |
 | `patch` | Resolved in the VMT layer into its base shader | Done for loose files |
-| `water` | None (falls back to the vertex lit conversion) | Not started |
+| `water` | Transparent `PBS_Metallic`: normal map, fog colour as tint (section 3.7) | Done, no refraction or depth fade, in-game check pending |
 | Unknown shaders | Fallback: the vertex lit conversion | Done |
 
 ### 3.2 Texture roles
@@ -112,6 +112,12 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 - **HDR.** A face material may name an HDR texture besides `$basetexture`: `$hdrbasetexture` (half float, read as it is) or `$hdrcompressedtexture` (8 bit; rgb is the color divided by its scale, alpha is the scale, `color = rgb * alpha * 16`, linear; an alpha of 16 is a scale of one and a floor texture of Valve's `sky_day01_01` is exactly that, its sun reaches about 6). When every textured face has an HDR texture that loads and the setting `skyPreferHdr` is on (default), the sky is a floating point cubemap (half floats, linear, at most 2048 a face), otherwise the 8 bit cubemap of `$basetexture`; the log says which and why. A set missing one HDR face (say its `up` texture) falls back to 8 bit as a whole, never half and half. Not tested against the Source shader or in game, see question 13.
 - **Face transform.** The `$basetexturetransform` of a face is applied to its image (`uv * scale + offset`, bilinear, clamped). Valve's skies keep the upper half of a face in a 512 x 256 texture with `scale 1 2`, the rest is the last row repeated, which a plain rescale would have stretched. The cube edge counts the transform, so that texture gives a 512 face.
 
+### 3.7 Water
+
+- **Conversion.** `WaterParser` builds a transparent `PBS_Metallic` from `WaterSettings`, which reads the VMT through the typed getters: normal map from `$normalmap`, else `$bumpmap`; tint from `$fogcolor` (the colour of deep water), else `$refracttint`, else `$color`, as the albedo colour with alpha 0.6; `$basetexture` as albedo; smoothness 0.9, metallic 0. A material with a base texture and no normal map is cheap water and opaque. Animated normal maps (`AnimatedTexture` on `$bumpframe`), scroll and static transforms use the shared `TextureProxies` step, as for every PBS conversion.
+- **Why not `RefractMaterial` or `FresnelMaterial`.** Both were inspected in the supplied engine build. `RefractMaterial` has one normal map, no tint and `NormalTextureScale`/`NormalTextureOffset`; `FresnelMaterial` has near and far colours but no refraction, and `FarTextureScale` and similar. The animation, scroll and transform helpers find a `TextureScale`/`TextureOffset` pair by name, which neither has, so water on either would lose its animated ripples, the main thing about Source water. A true refraction material is possible later if the helpers learn the other field names.
+- **Not reproduced:** refraction (`$refractamount`), `$reflecttint` and `$reflectamount`, the fog depth fade (`$fogenable`, `$fogstart`, `$fogend`), `$bottommaterial`, `$abovewater`/`$underwater` volumes. They show in the unread parameter report.
+
 ## 4. Current progress
 
 | Stage | Content | Status |
@@ -133,12 +139,14 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 | 11a | Skies: six VMTs become one cubemap with a skybox (`SkyFaces`, `SkyImporter`), `Plan` makes the six files one batch item. Eyes (`$iris`), teeth, cable, splinerope and `sky` shader names. Settings `skyUpQuarterTurns`, `skyDownQuarterTurns`, `activateImportedSky` | Done, 37 new tests, compiled against the engine, in-game check pending (face orientation and rotation, preview sphere, skybox look) |
 | 15a | Engine compile check as a script in the repo (`tools/engine-check/`) | Done |
 | 17 | Particle systems from `.pcf` files (DMX reader, plan, PhotonDust components) | Planned, see section 5. First action: get `PhotonDust.dll` |
+| 11c | Water: own converter (`WaterParser`, engine-free `WaterSettings`), decision against `RefractMaterial`/`FresnelMaterial` written down (section 3.7). Closes stage 11 in code; eye refraction and rope geometry moved to stage 16 | Done, 6 new tests, compiled against the engine, in-game check pending (look, animated ripples, tint) |
 | 11b | HDR skies: half float cubemap from `$hdrcompressedtexture` and `$hdrbasetexture`, face `$basetexturetransform`, settings `skyPreferHdr` and `skyBrightness` | Done, 41 sky tests, compiled against the engine. 8 bit skies were half as bright as HDR ones and stretched, fixed from a measurement (stage 11), in-game check pending |
 | 7 | `MaterialModifyAnimated`, material-agnostic animator and scroll, emission and specular follow the atlas, unlit family, shader aliases | Delivered as a patch, needs an in-game test and a commit |
 
 **Verification status**
 
-- 204 unit tests pass: the 146 of stages 9 and 10 (the 16 of stage 10 included, run for the first time on 1 December 2026 and passing), 8 for progress and big pixel arrays, 9 for the batch grid and 41 for skies, eyes and the new shader names.
+- 213 unit tests pass (run on 2 December 2026): the 146 of stages 9 and 10 (the 16 of stage 10 included), 8 for progress and big pixel arrays, 9 for the batch grid, 44 for skies, eyes and the new shader names (the earlier count of 204 was 3 short) and 6 for water.
+- The engine compile check passes with water included (2 December 2026). The `RefractMaterial` and `FresnelMaterial` fields were listed with a reflection tool over the patched copies.
 - The whole mod compiles with no errors against the real `FrooxEngine.dll`, `Elements.*`, `Renderite.Shared`, `ResoniteModLoader` and `0Harmony.dll`, by `tools/engine-check/run.sh`. It copies the game assemblies, rewrites their .NET 11 `System.*` references to 8 and compiles the sources with net8.0. The Harmony stub is no longer needed, since the real `0Harmony.dll` is used, which also checks the Harmony call signatures. A deliberately wrong call was caught, so the check is real; the sky code failed it several times on the way (a missing using, a wrong save overload, a name clash with the engine's `ImportItem`).
 - The calls made by name through reflection were checked against the engine: `AssetHelper.associatedExtensions`, its `ImportExtension` struct, `UniversalImporter.Import` and `ImportTask`, and the animation component members.
 - The calls of the progress indicator (`EntityHelper.SpawnProgressIndicator`, `IProgressIndicator`, `LocalDB.SaveAssetAsync` with extension and quality) compile against the engine. The range (0 to 1) and the thread safety of the indicator come from reading the engine IL of `ProgressBarInterface`.
@@ -167,14 +175,15 @@ Implemented as follows. `PbsSettings.FromVmt` reads everything the PBS conversio
 
 Behaviour changes to check in game: `$selfillum` and `$ssbump` now accept values like `1.0` (they needed exactly `1`), an unreadable `$selfillumtint` gives an untinted glow instead of keeping the default emissive color, and `$detailscale` also accepts a bare pair without brackets. Open: the unlit and refract converters still read their parameters inline (`$basetexture`, `$refracttint`), so their unread lists are complete but they have no settings class yet.
 
-### Stage 11: remaining shaders (M to L), started
+### Stage 11: remaining shaders (M to L), done in code
 
 - **Sky (done in code, in-game check pending):** the six `UnlitGeneric` materials (`bk`, `rt`, `ft`, `lf`, `dn`, `up`) are combined into a cubemap with a skybox, see section 3.6. HDR skies (separate `_hdr` variants) wait for stage 12. Decision taken: build the cubemap with `BitmapCube` and save it like the engine's own `CubemapCreator`, rather than using six textures and its creator component, which is a UI tool with a button.
 - **Sky brightness (measured and fixed, in-game check pending):** the 8 bit faces and the `_hdr` faces of Valve's `sky_day01_01` (supplied as a test sky) are the same picture. Compared at their native 512 x 256, the HDR faces decode to **exactly twice** the 8 bit faces in linear light: correlation 1.000 on three faces and 0.956 on the sun face, and a ratio of 2.00 to 2.04 in every band of rows (2.01 median on unclipped pixels). So the HDR decode and the 8 bit sky differed by a constant factor of two, which matches Source's LDR overbright factor of 2. The 8 bit sky is therefore shown at twice its texture (`SkyFaces.LdrSkyBrightness`, applied to the tint of the sky material, only when the 8 bit textures are used and some face has a texture), and the HDR decode is kept as it is, since the sun of the HDR faces needs the range and the two now agree. The setting `skyBrightness` multiplies both, and 0.5 undoes the boost for an 8 bit sky. If in game both skies still differ, check the sRGB handling of the 8 bit cubemap first. The measurement is a ratio of the two texture sets, not a statement about what Source's shader does.
 - **Half height faces without a transform (fixed):** Valve's 8 bit sides of `sky_day01_01` are also 512 x 256 and their plain materials have no `$basetexturetransform`; only the `_hdr` materials say `scale 1 2`. An 8 bit sky was therefore stretched over the whole face while the HDR sky showed the image in the upper half with the last row repeated below, so the two did not even have the same horizon. A side face whose texture is exactly twice as wide as high and whose material has no transform is now taken as the upper half of the face (`SkyFaceMaterial.TransformFor`); top and bottom faces and square sides are unchanged. This is a heuristic: a cube face is square, so a 2:1 image cannot be meant to fill it.
-- **Eyes, eyerefract, teeth (done, minimal):** the iris is the albedo of the vertex lit conversion, teeth are vertex lit. Open: the cornea (`$corneatexture`) and a refraction effect. Both need the eye geometry, which is a mesh matter and belongs to model import.
+- **Eyes, eyerefract, teeth (done, minimal; the rest is stage 16):** the iris is the albedo of the vertex lit conversion, teeth are vertex lit. Open: the cornea (`$corneatexture`) and a refraction effect. Both need the eye geometry, which is a mesh matter and belongs to model import.
 - **Cable and splinerope (done, minimal):** the unlit conversion with the rope texture. The spline geometry is mesh data.
-- **Water and refract (open):** evaluate Resonite's `RefractMaterial` (fields: `RefractionStrength`, `DepthBias`, `DepthFadeDivisor`, `NormalMap` with scale and offset, `BlendMode`, `Sidedness`) and `FresnelMaterial` (`Exponent`, `FarColor`, `NearColor`, `NormalMap` and more) instead of the transparent PBS approximation. `RefractMaterial` has one normal map and no tint, so `$normalmap2` and `$refracttint` would be lost; `FresnelMaterial` can carry the tint. Decide, then build, probably as a choice per shader (`water` and `refract` differ, and `water` has no converter yet).
+- **Water (done in code, in-game check pending):** decided and built, see section 3.7. A transparent PBS metallic with the normal map and the fog colour, chosen over `RefractMaterial` and `FresnelMaterial` because only the PBS material keeps animated ripples. `refract` stays as it was.
+- **Moved to stage 16:** the eye cornea and refraction and the rope spline geometry need mesh data, so they wait for model import.
 
 ### Stage 12: texture formats (M)
 
@@ -197,7 +206,7 @@ Proxies that resolve to a constant (`Equals`, `Add`, `Multiply`, `selectfirstifn
 
 ### Stage 16: geometry-dependent shaders (L, only on demand)
 
-Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh data. This only makes sense together with BSP or MDL import.
+Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh data. This only makes sense together with BSP or MDL import. Eye geometry (cornea, refraction) and rope splines (`cable`, `splinerope`) belong here too.
 
 ### Stage 17: particle systems (XL, not started)
 
@@ -266,7 +275,7 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 | Release | Stages | Theme |
 | --- | --- | --- |
 | 0.5.0 | 7, 8, 9, 10 | Correct and complete for the common shaders, real content paths |
-| 0.6.0 | 11, 12 | Sky, water, HDR and cubemaps |
+| 0.6.0 | 11, 12 | Sky, water, HDR and cubemaps (11 done in code) |
 | 0.7.0 | 13, 14, 15 | Detail layers, proxies, polish |
 | 0.8.0 | 17 | Particle systems (`.pcf`) |
 
@@ -310,11 +319,12 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 - A sky needs all six `.vmt` files in one drop; the faces are not searched for in the game content. A sky face that is dropped alone becomes an unlit material.
 - A sky's faces share one cube edge (the biggest face, power of two, at most 4096); smaller faces are scaled up. The saved cubemap has no format setting.
 - Particle systems (`.pcf`) are not imported yet (stage 17).
-- Eyes have no cornea or refraction, teeth ignore `$illumfactor`, cable and splinerope have no geometry, `water` has no converter and uses the fallback.
+- Eyes have no cornea or refraction, teeth ignore `$illumfactor`, cable and splinerope have no geometry.
+- Water has no refraction, reflection tint or depth fade, and `refract` shares the same limits. The water look and its animated ripples are not seen in game.
 
 ## 8. Testing approach
 
-- **Unit tests** (204) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules, the shader name table, the progress phases, big pixel arrays, the batch grid, sky naming, grouping, layout and cube size, and the eye iris rule. They run with `dotnet run` in the test project and need no packages.
+- **Unit tests** (213) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules, the shader name table, the progress phases, big pixel arrays, the batch grid, sky naming, grouping, layout and cube size, the eye iris rule and the water settings. They run with `dotnet run` in the test project and need no packages (offline: `dotnet restore --source <empty folder>` once, then `dotnet run --no-restore`).
 - **Compile check against the real engine** (`tools/engine-check/run.sh <folder with the Resonite dlls>`) catches wrong engine calls. Reflection-based calls are checked separately against the assemblies. The engine types to build against can be listed with a throwaway reflection or metadata tool over the patched copies, and the engine's own code can be read as a list of the calls in a method (that is how the `CubemapCreator` was studied).
 - **In-game checks** remain manual, which is why stage 15 adds a sample set with expected results.
 - New rules should be added as engine-free classes with tests first, then wired into a converter.

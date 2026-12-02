@@ -14,13 +14,14 @@ internal static class ShaderNames
     public const string DecalModulate = "decalmodulate";
     public const string Refract = "refract";
     public const string Eyes = "eyes";
+    public const string Water = "water";
 
     /// <summary>
     /// Shaders with their own conversion. Every other name is an alias or falls back.
     /// </summary>
     public static readonly string[] Primary =
     {
-        VertexLitGeneric, LightmappedGeneric, UnlitGeneric, Modulate, DecalModulate, Refract, Eyes,
+        VertexLitGeneric, LightmappedGeneric, UnlitGeneric, Modulate, DecalModulate, Refract, Eyes, Water,
     };
 
     /// <summary>

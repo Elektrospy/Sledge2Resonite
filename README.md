@@ -55,11 +55,12 @@ They become one cubemap with a skybox component and a preview sphere. The skybox
 | `UnlitGeneric`, `UnlitTwoTexture`, `Sprite`, `SpriteCard`, `Cable`, `SplineRope`, `Sky` | Unlit material | Blend modes, tint, double sided, vertex colors. No second texture, no billboarding. |
 | `Modulate`, `DecalModulate` | Unlit material, multiply | Approximation |
 | `Refract` | Transparent PBS Metallic | Approximation, two normal maps |
+| `Water` | Transparent PBS Metallic | Normal map (animated ones work), `$fogcolor` as tint, `$basetexture` for cheap water. No refraction or depth fade |
 | `Eyes`, `EyeRefract` | PBS Specular with the iris texture | No cornea or refraction |
 | `Teeth` | PBS Specular | |
 | Six sky files | Cubemap with skybox | Needs all six `.vmt` files in one drop, see Usage |
 | `Patch` | Resolved into its base shader | |
-| Anything else (e.g. `Water`) | PBS Specular, with what it has in common | A log line says the shader is unknown |
+| Anything else | PBS Specular, with what it has in common | A log line says the shader is unknown |
 
 Animated textures (`AnimatedTexture`, `MaterialModifyAnimated`) become sprite sheets with an animator, `TextureScroll` a panner, and static
 texture transforms a texture scale and offset. After each material the log lists the parameters nothing used.
@@ -106,7 +107,8 @@ texture transforms a texture scale and offset. After each material the log lists
 * 2 and 4 way blend materials (e.g. terrain) will only import the first layer textures
   * color splat material conversion is not implemented at this stage
   * The color mask needs to be extracted and rebuild from the vertex colors of the displacement surfaces
-* Water has no conversion of its own yet
+* Water is a tinted, transparent surface with its normal map: no refraction, reflection tint or depth fade
+* Eyes (cornea, refraction) and ropes (spline geometry) need mesh data and wait for model import
 * Particle systems (`.pcf`) are not imported yet, they are planned
 * Sky face orientation is not confirmed in game (see the settings)
 * Specular color tints look weird

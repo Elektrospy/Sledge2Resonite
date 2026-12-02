@@ -31,6 +31,16 @@ internal static class SkyHdrTests
         return pixels;
     }
 
+    private static void AssertSamePicture(byte[] eightBitBgra, byte[] hdrBgra)
+    {
+        float[] eightBit = SkyPixels.FromSrgbBgra8ToLinear(eightBitBgra, SkyFaces.LdrSkyBrightness);
+        float[] hdr = SkyPixels.DecodeCompressedHdr(hdrBgra);
+        for (int channel = 0; channel < 3; channel++)
+        {
+            Assert.True(Math.Abs(eightBit[channel] / hdr[channel] - 1f) < 0.03f, $"channel {channel}: 8 bit {eightBit[channel]} against HDR {hdr[channel]}");
+        }
+    }
+
     public static void Register()
     {
         // --- the material of a face --------------------------------------------------------------
@@ -180,6 +190,34 @@ internal static class SkyHdrTests
             float mid = SkyPixels.Solid(new byte[] { 128, 128, 128 }, 1, true)[0];
             Assert.True(mid > 0.2f && mid < 0.22f, "mid grey in linear " + mid);
             Assert.Floats(new[] { 128f / 255f, 128f / 255f, 128f / 255f, 1f }, SkyPixels.Solid(new byte[] { 128, 128, 128 }, 1, false));
+        });
+
+        TestRunner.Add("Sky pixels: a solid color can be given a gain after the conversion to linear", () =>
+        {
+            Assert.Floats(new[] { 2f, 0f, 0f, 1f }, SkyPixels.Solid(new byte[] { 255, 0, 0 }, 1, true, 2f));
+            float plain = SkyPixels.Solid(new byte[] { 128, 128, 128 }, 1, true)[0];
+            Assert.Floats(new[] { plain * 2f, plain * 2f, plain * 2f, 1f }, SkyPixels.Solid(new byte[] { 128, 128, 128 }, 1, true, 2f));
+            Assert.Floats(new[] { 1f, 0f, 0f, 1f }, SkyPixels.Solid(new byte[] { 255, 0, 0 }, 1, true, 1f));
+        });
+
+        TestRunner.Add("Sky pixels: 8 bit sRGB to linear takes BGRA to RGBA, applies the gain to color only and sets the alpha to one", () =>
+        {
+            // Bytes are B, G, R, A: pure red with some alpha, then a mid grey.
+            float[] red = SkyPixels.FromSrgbBgra8ToLinear(new byte[] { 0, 0, 255, 40 }, 1f);
+            Assert.Floats(new[] { 1f, 0f, 0f, 1f }, red);
+
+            float[] boosted = SkyPixels.FromSrgbBgra8ToLinear(new byte[] { 0, 0, 255, 40, 128, 128, 128, 255 }, SkyFaces.LdrSkyBrightness);
+            float mid = SkyPixels.SrgbToLinear(128f / 255f) * 2f;
+            Assert.Floats(new[] { 2f, 0f, 0f, 1f, mid, mid, mid, 1f }, boosted);
+        });
+
+        TestRunner.Add("Sky pixels: an 8 bit face boosted by LdrSkyBrightness has the scale of the HDR face of the same picture", () =>
+        {
+            // Two real pixels of Valve's sky_day01_01 front face, the same place in sky_day01_01ft (8 bit, bytes B, G, R) and
+            // sky_day01_01_hdrft (compressed HDR, bytes B, G, R, A): a cloud pixel at (60, 20) and a bright floor pixel at (100, 230).
+            // Measured over the whole faces the HDR decode is twice the 8 bit one in linear light, these pixels agree to about 2 %.
+            AssertSamePicture(new byte[] { 147, 146, 143, 255 }, new byte[] { 241, 238, 227, 10 });
+            AssertSamePicture(new byte[] { 193, 213, 215, 255 }, new byte[] { 200, 248, 253, 22 });
         });
 
         // --- resampling --------------------------------------------------------------------------

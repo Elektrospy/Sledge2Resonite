@@ -22,22 +22,52 @@ namespace Sledge2Resonite.Importing;
 /// skybox of the world only with the setting <c>activateImportedSky</c>) and a preview sphere, like the engine's own
 /// cubemap importer makes.
 /// <para>
-/// Two kinds of cubemap are built. When all six faces have an HDR texture (and <c>skyPreferHdr</c> is on) the cubemap is
-/// floating point (half floats, linear): "$hdrbasetexture" is read as it is, "$hdrcompressedtexture" is decoded from its
-/// 8 bit encoding (<see cref="SkyPixels.DecodeCompressedHdr"/>). Otherwise it is the 8 bit sRGB cubemap of "$basetexture".
+/// Two sources are used and both end as the same kind of cubemap, floating point (half floats, linear). When all six faces
+/// have an HDR texture (and <c>skyPreferHdr</c> is on) "$hdrbasetexture" is read as it is and "$hdrcompressedtexture" is
+/// decoded from its 8 bit encoding (<see cref="SkyPixels.DecodeCompressedHdr"/>). Otherwise the 8 bit "$basetexture" is
+/// converted from sRGB to linear and multiplied by <see cref="SkyFaces.LdrSkyBrightness"/> in the pixels, so it has the
+/// same brightness as the HDR version of the sky and the material tint stays at the sky's own tint.
 /// Either way the "$basetexturetransform" of a face is applied, Valve's skies store half of a face with "scale 1 2".
 /// </para>
 /// </summary>
 internal static class SkyImporter
 {
+    /// <summary>The edge limit of a sky made from 8 bit textures.</summary>
     private const int MaxCubeSize = 4096;
 
-    /// <summary>The half float faces are 8 bytes a pixel, so they get a lower limit.</summary>
+    /// <summary>The HDR faces are half floats, 8 bytes a pixel, and come from bigger sources, so they get a lower limit.</summary>
     private const int MaxHdrCubeSize = 2048;
 
     private sealed record Face(SkyFaceSlot Slot, SkyFaceMaterial Material, ContentManager Content, string Name);
 
     public static async Task ImportAsync(SkySet set, ImportProgress progress)
+    {
+        // The slot of the sky comes first, since the progress indicator is a child of it: made only when the cubemap is
+        // built, which is almost the end, the indicator would show up just before the import is done. The slot is placed and
+        // gets its indicator right away, then the work goes on in the background.
+        await default(ToWorld);
+        Slot root = Engine.Current.WorldManager.FocusedWorld.AddSlot("Sky: " + set.Name);
+        progress.PlaceSlot(root);
+        await progress.AttachAsync(root);
+        await default(ToBackground);
+
+        bool imported = false;
+        try
+        {
+            imported = await ImportIntoAsync(set, progress, root);
+        }
+        finally
+        {
+            if (!imported)
+            {
+                // Nothing was made on the slot, or the import broke off: the slot goes once the failure message was readable.
+                RemoveLater(root, ImportProgress.FailedVisibleSeconds + 1f);
+            }
+        }
+    }
+
+    /// <summary>Imports the sky onto <paramref name="root"/>. False after a failure that was reported, the slot is removed then.</summary>
+    private static async Task<bool> ImportIntoAsync(SkySet set, ImportProgress progress, Slot root)
     {
         progress.Report(ImportPhases.Load.Start, "Reading the sky");
 
@@ -49,7 +79,7 @@ internal static class SkyImporter
             if (face == null)
             {
                 progress.Fail($"The {slot.Source} material of the sky could not be read");
-                return;
+                return false;
             }
 
             faces.Add(face);
@@ -62,7 +92,7 @@ internal static class SkyImporter
         if (hdrTextures != null)
         {
             progress.Report(ImportPhases.Textures.Start, "Building the HDR cubemap");
-            cube = await Task.Run(() => BuildHdrCube(faces, hdrTextures));
+            cube = await Task.Run(() => BuildHdrCube(faces, hdrTextures, progress));
         }
         else
         {
@@ -75,20 +105,19 @@ internal static class SkyImporter
                 if (vtf == null)
                 {
                     progress.Fail($"The {face.Slot.Source} image of the sky could not be read");
-                    return;
+                    return false;
                 }
 
                 ldrTextures[face.Slot.Source] = vtf;
             }
 
             progress.Report(ImportPhases.Textures.Start, "Building the cubemap");
-            cube = await Task.Run(() => BuildLdrCube(faces, ldrTextures));
+            cube = await Task.Run(() => BuildLdrCube(faces, ldrTextures, progress));
         }
 
-        // The material has one tint, the first textured face's, see SkyFaces.CommonTint.
-        // An 8 bit sky is shown at twice its texture so it matches the HDR version of the same sky (SkyFaces.LdrSkyBrightness).
-        float ldrBoost = hdrTextures == null && faces.Any(f => f.Material.HasTexture) ? SkyFaces.LdrSkyBrightness : 1f;
-        float[] skyTint = SkyFaces.ApplyBrightness(SkyFaces.CommonTint(faces.Where(f => f.Material.HasTexture).Select(f => f.Material.Tint).ToList(), out bool tintsDiffer), ModSettings.SkyBrightness * ldrBoost);
+        // The material has one tint, the first textured face's, see SkyFaces.CommonTint. The brightness of an 8 bit sky
+        // relative to an HDR one is already in the pixels (BuildLdrFace), a tint above 1 was not applied by the viewer.
+        float[] skyTint = SkyFaces.ApplyBrightness(SkyFaces.CommonTint(faces.Where(f => f.Material.HasTexture).Select(f => f.Material.Tint).ToList(), out bool tintsDiffer), ModSettings.SkyBrightness);
         if (tintsDiffer)
         {
             ModLog.Info($"Sky {set.Name}: the faces have different $color values, the first one is used for the whole sky");
@@ -98,10 +127,6 @@ internal static class SkyImporter
         Uri uri = await Engine.Current.LocalDB.SaveAssetAsync(cube);
 
         await default(ToWorld);
-        Slot root = Engine.Current.WorldManager.FocusedWorld.AddSlot("Sky: " + set.Name);
-        progress.PlaceSlot(root);
-        await progress.AttachAsync(root);
-
         StaticCubemap cubemap = SlotAssets.AttachCubemap(root, uri, true, false);
         var material = root.AttachComponent<Projection360Material>();
         material.Cubemap.Target = cubemap;
@@ -116,6 +141,27 @@ internal static class SkyImporter
 
         CubemapImporter.CreateSphere(root, cubemap, true);
         progress.Done("Imported sky " + set.Name);
+        return true;
+    }
+
+    /// <summary>Destroys <paramref name="slot"/> after <paramref name="seconds"/>. Can be called from any thread.</summary>
+    private static void RemoveLater(Slot slot, float seconds)
+    {
+        try
+        {
+            World world = slot.World;
+            world.RunSynchronously(() => world.RunInSeconds(seconds, () =>
+            {
+                if (!slot.IsRemoved)
+                {
+                    slot.Destroy();
+                }
+            }));
+        }
+        catch (Exception ex)
+        {
+            ModLog.Debug($"Removing the slot of a failed sky import failed: {ex.Message}");
+        }
     }
 
     /// <summary>Parses the material of a face. Null when it cannot be read.</summary>
@@ -168,18 +214,30 @@ internal static class SkyImporter
         return loaded;
     }
 
-    private static BitmapCube BuildHdrCube(List<Face> faces, Dictionary<SkyFace, VtfFile> textures)
+    private static BitmapCube BuildHdrCube(List<Face> faces, Dictionary<SkyFace, VtfFile> textures, IImportProgress progress)
     {
         int size = SkyFaces.CubeSize(
             faces.Where(f => textures.ContainsKey(f.Slot.Source)).Select(f => EdgeOf(f, textures[f.Slot.Source])),
             MaxHdrCubeSize, SkyFaces.SolidCubeSize);
 
+        return BuildHalfCube(faces, size, face => BuildHdrFace(face, textures, size), progress, "Building the HDR cubemap");
+    }
+
+    /// <summary>
+    /// A linear half float cubemap, every face made by <paramref name="buildFace"/> (RGBA floats, <paramref name="size"/> squared).
+    /// The faces are made one after the other and stored at once, so only one face is in floats (16 bytes a pixel) at a time:
+    /// at 4096 pixels that is 268 MB for a face against 1.6 GB for all six. The pixel work of a face is parallel itself.
+    /// The progress moves with every face (the textures part of the bar), so a long build is not a bar that stands still.
+    /// </summary>
+    private static BitmapCube BuildHalfCube(List<Face> faces, int size, Func<Face, float[]> buildFace, IImportProgress progress, string what)
+    {
         var cube = new BitmapCube(size, size, TextureFormat.RGBAHalf, false, ColorProfile.Linear);
-        var built = faces.AsParallel().Select(face => (face.Slot.Cube, Pixels: BuildHdrFace(face, textures, size))).ToList();
-        foreach ((CubeFace cubeFace, float[] pixels) in built)
+        for (int index = 0; index < faces.Count; index++)
         {
+            progress.Report(ImportPhases.Textures.Step(index, faces.Count), $"{what}, face {index + 1} of {faces.Count}");
+            float[] pixels = buildFace(faces[index]);
             var bitmap = new Bitmap2D(SkyPixels.ToHalfRgba(pixels), size, size, TextureFormat.RGBAHalf, false, ColorProfile.Linear, false, null);
-            cube.FillFrom(bitmap, ToEngineFace(cubeFace), false);
+            cube.FillFrom(bitmap, ToEngineFace(faces[index].Slot.Cube), false);
         }
 
         return cube;
@@ -208,53 +266,37 @@ internal static class SkyImporter
         return SkyPixels.RotateQuarterTurns(pixels, size, face.Slot.QuarterTurns);
     }
 
-    private static BitmapCube BuildLdrCube(List<Face> faces, Dictionary<SkyFace, VtfFile> textures)
+    private static BitmapCube BuildLdrCube(List<Face> faces, Dictionary<SkyFace, VtfFile> textures, IImportProgress progress)
     {
         int size = SkyFaces.CubeSize(
             faces.Where(f => textures.ContainsKey(f.Slot.Source)).Select(f => EdgeOf(f, textures[f.Slot.Source])),
             MaxCubeSize, SkyFaces.SolidCubeSize);
 
-        var cube = new BitmapCube(size, size, TextureFormat.BGRA32, false, ColorProfile.sRGB);
-        var built = faces.AsParallel().Select(face => (face.Slot.Cube, Bitmap: BuildLdrFace(face, textures, size))).ToList();
-        foreach ((CubeFace cubeFace, Bitmap2D bitmap) in built)
-        {
-            cube.FillFrom(bitmap, ToEngineFace(cubeFace), false);
-        }
-
-        return cube;
+        // An 8 bit sky is shown at twice its texture so it matches the HDR version of the same sky (SkyFaces.LdrSkyBrightness).
+        // A sky made only of solid colors is left as it is.
+        float gain = textures.Count > 0 ? SkyFaces.LdrSkyBrightness : 1f;
+        return BuildHalfCube(faces, size, face => BuildLdrFace(face, textures, size, gain), progress, "Building the cubemap");
     }
 
-    private static Bitmap2D BuildLdrFace(Face face, Dictionary<SkyFace, VtfFile> textures, int size)
+    private static float[] BuildLdrFace(Face face, Dictionary<SkyFace, VtfFile> textures, int size, float gain)
     {
-        if (!textures.TryGetValue(face.Slot.Source, out VtfFile vtf))
+        float[] pixels;
+        if (textures.TryGetValue(face.Slot.Source, out VtfFile vtf))
         {
-            byte[] solid = SkyPixels.ToBgra8(SkyPixels.RotateQuarterTurns(SkyPixels.Solid(face.Material.SolidColor, size, linear: false), size, face.Slot.QuarterTurns));
-            return BitmapFactory.CreateBgra32(solid, size, size, ColorProfile.sRGB, false, null);
+            VtfImage image = vtf.GetBaseImage();
+            float[] source = SkyPixels.FromSrgbBgra8ToLinear(image.GetBgra32Data(), gain);
+
+            UvScaleOffset transform = face.Material.TransformFor(image.Width, image.Height, SkyFaces.IsSide(face.Slot.Source));
+            pixels = image.Width == size && image.Height == size && transform.Equals(UvScaleOffset.Identity)
+                ? source
+                : SkyPixels.Resample(source, image.Width, image.Height, size, transform);
+        }
+        else
+        {
+            pixels = SkyPixels.Solid(face.Material.SolidColor, size, linear: true, gain);
         }
 
-        VtfImage baseImage = vtf.GetBaseImage();
-        UvScaleOffset transform = face.Material.TransformFor(baseImage.Width, baseImage.Height, SkyFaces.IsSide(face.Slot.Source));
-        if (!transform.Equals(UvScaleOffset.Identity))
-        {
-            // The image covers only part of the face (Valve's "scale 1 2"), which a plain rescale would stretch.
-            VtfImage image = baseImage;
-            float[] source = SkyPixels.FromBgra8(image.GetBgra32Data());
-            float[] pixels = SkyPixels.RotateQuarterTurns(SkyPixels.Resample(source, image.Width, image.Height, size, transform), size, face.Slot.QuarterTurns);
-            return BitmapFactory.CreateBgra32(SkyPixels.ToBgra8(pixels), size, size, ColorProfile.sRGB, false, null);
-        }
-
-        Bitmap2D bitmap = TextureFactory.CreateBitmap(vtf, TextureRole.Albedo);
-        if (bitmap.Size.x != size || bitmap.Size.y != size)
-        {
-            bitmap = bitmap.GetRescaled(new int2(size, size));
-        }
-
-        for (int turn = 0; turn < face.Slot.QuarterTurns; turn++)
-        {
-            bitmap = bitmap.Rotate90CW();
-        }
-
-        return bitmap;
+        return SkyPixels.RotateQuarterTurns(pixels, size, face.Slot.QuarterTurns);
     }
 
     private static int EdgeOf(Face face, VtfFile vtf)

@@ -68,6 +68,38 @@ internal static class SkyPixels
         return result;
     }
 
+    private static readonly float[] SrgbByteToLinear = BuildSrgbTable();
+
+    private static float[] BuildSrgbTable()
+    {
+        var table = new float[256];
+        for (int i = 0; i < 256; i++)
+        {
+            table[i] = SrgbToLinear(i / 255f);
+        }
+
+        return table;
+    }
+
+    /// <summary>
+    /// 8 bit sRGB BGRA as linear RGBA floats, the color channels multiplied by <paramref name="gain"/>. The alpha channel
+    /// becomes 1: a sky has no use for it. This is how an 8 bit sky is brought to the scale of an HDR sky (see
+    /// <see cref="SkyFaces.LdrSkyBrightness"/>), in the pixels, since a material tint above 1 was not reliable in the viewer.
+    /// </summary>
+    public static float[] FromSrgbBgra8ToLinear(byte[] bgra, float gain)
+    {
+        var result = new float[bgra.Length];
+        Parallel.For(0, bgra.Length / 4, pixel =>
+        {
+            int i = pixel * 4;
+            result[i + 0] = SrgbByteToLinear[bgra[i + 2]] * gain;
+            result[i + 1] = SrgbByteToLinear[bgra[i + 1]] * gain;
+            result[i + 2] = SrgbByteToLinear[bgra[i + 0]] * gain;
+            result[i + 3] = 1f;
+        });
+        return result;
+    }
+
     /// <summary>RGBA floats back to 8 bit BGRA, clamped to 0 to 1.</summary>
     public static byte[] ToBgra8(float[] rgba)
     {
@@ -96,8 +128,11 @@ internal static class SkyPixels
         return result;
     }
 
-    /// <summary>An image of one color, for a face without a texture. <paramref name="linear"/> converts the sRGB bytes to linear first.</summary>
-    public static float[] Solid(byte[] rgb, int size, bool linear)
+    /// <summary>
+    /// An image of one color, for a face without a texture. <paramref name="linear"/> converts the sRGB bytes to linear first,
+    /// <paramref name="gain"/> multiplies the color afterwards (1 leaves it as it is).
+    /// </summary>
+    public static float[] Solid(byte[] rgb, int size, bool linear, float gain = 1f)
     {
         var result = new float[size * size * 4];
         float r = rgb[0] / 255f, g = rgb[1] / 255f, b = rgb[2] / 255f;
@@ -107,6 +142,10 @@ internal static class SkyPixels
             g = SrgbToLinear(g);
             b = SrgbToLinear(b);
         }
+
+        r *= gain;
+        g *= gain;
+        b *= gain;
 
         for (int i = 0; i < result.Length; i += 4)
         {

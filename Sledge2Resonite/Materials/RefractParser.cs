@@ -53,7 +53,7 @@ internal sealed class RefractParser : SourceMaterialConverter
         await TextureProxies.ApplyAsync(slot, material, pbs, animated);
     }
 
-    private static async Task AssignTextureAsync(
+    internal static async Task AssignTextureAsync(
         Vmt material, Slot slot, AnimatedTextureProxy animated, string property, TextureRole role,
         System.Action<StaticTexture2D> assign)
     {
