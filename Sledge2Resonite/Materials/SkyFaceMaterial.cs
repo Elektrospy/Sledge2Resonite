@@ -55,13 +55,31 @@ internal sealed record SkyFaceMaterial
     }
 
     /// <summary>
-    /// The edge (in pixels) a face needs to show a texture of <paramref name="width"/> x <paramref name="height"/> without
-    /// losing detail, with this face's transform: a texture stored at half height with "scale 1 2" is 512 x 256 and fills a
-    /// 512 x 512 face. At least 1.
+    /// The transform to use for a texture of <paramref name="width"/> x <paramref name="height"/>: the one of the material
+    /// when it has one. Without one, a side face whose texture is exactly twice as wide as high is taken to store only the
+    /// upper half of the face, like Valve's HDR skies do with "scale 1 2" (a cube face is square, so stretching a 2:1 image over
+    /// it would distort the sky, and Valve's own 8 bit sides of <c>sky_day01_01</c> are 512 x 256 with no transform in their
+    /// material). Everything else gets the identity.
     /// </summary>
-    public int EffectiveEdge(int width, int height)
+    public UvScaleOffset TransformFor(int width, int height, bool sideFace)
     {
-        double edge = Math.Max(width * Math.Abs(Transform.ScaleX), height * Math.Abs(Transform.ScaleY));
+        if (HasTransform)
+        {
+            return Transform;
+        }
+
+        return sideFace && height > 0 && width == 2 * height ? new UvScaleOffset(1f, 2f, 0f, 0f) : UvScaleOffset.Identity;
+    }
+
+    /// <summary>
+    /// The edge (in pixels) a face needs to show a texture of <paramref name="width"/> x <paramref name="height"/> without
+    /// losing detail, with <see cref="TransformFor"/>: a texture stored at half height is 512 x 256 and fills a 512 x 512
+    /// face. At least 1.
+    /// </summary>
+    public int EffectiveEdge(int width, int height, bool sideFace)
+    {
+        UvScaleOffset transform = TransformFor(width, height, sideFace);
+        double edge = Math.Max(width * Math.Abs(transform.ScaleX), height * Math.Abs(transform.ScaleY));
         return (int)Math.Max(1, Math.Round(edge));
     }
 }

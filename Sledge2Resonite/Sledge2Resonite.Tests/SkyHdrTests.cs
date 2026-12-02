@@ -76,14 +76,49 @@ internal static class SkyHdrTests
             Assert.False(vmt.UnreadKeys.Contains("$basetexturetransform"));
         });
 
+        TestRunner.Add("Sky face material: a half height side texture without a transform is taken as the upper half of the face", () =>
+        {
+            SkyFaceMaterial plain = SkyFaceMaterial.FromVmt(Vmt.Parse("\"UnlitGeneric\" { \"$basetexture\" \"skybox/sky_day01_01bk\" \"$nofog\" 1 }", "x"));
+
+            UvScaleOffset half = plain.TransformFor(512, 256, sideFace: true);
+            Assert.Equal(1f, half.ScaleX);
+            Assert.Equal(2f, half.ScaleY);
+
+            Assert.True(plain.TransformFor(512, 512, sideFace: true).Equals(UvScaleOffset.Identity), "a square side is not changed");
+            Assert.True(plain.TransformFor(512, 256, sideFace: false).Equals(UvScaleOffset.Identity), "top and bottom are not changed");
+            Assert.True(plain.TransformFor(512, 128, sideFace: true).Equals(UvScaleOffset.Identity), "only exactly 2:1");
+            Assert.True(plain.TransformFor(0, 0, sideFace: true).Equals(UvScaleOffset.Identity), "no size");
+        });
+
+        TestRunner.Add("Sky face material: a transform in the material wins over the half height rule", () =>
+        {
+            SkyFaceMaterial explicitScale = SkyFaceMaterial.FromVmt(Vmt.Parse(ValveHdrFace, "x"));
+            Assert.Equal(2f, explicitScale.TransformFor(512, 256, true).ScaleY);
+
+            SkyFaceMaterial other = SkyFaceMaterial.FromVmt(Vmt.Parse("\"sky\" { \"$basetexture\" \"a\" \"$basetexturetransform\" \"center 0 0 scale 2 2\" }", "x"));
+            Assert.Equal(2f, other.TransformFor(512, 256, true).ScaleX);
+            Assert.Equal(2f, other.TransformFor(512, 256, true).ScaleY);
+        });
+
         TestRunner.Add("Sky face material: the edge a face needs counts the transform scale", () =>
         {
             SkyFaceMaterial half = SkyFaceMaterial.FromVmt(Vmt.Parse(ValveHdrFace, "x"));
-            Assert.Equal(512, half.EffectiveEdge(512, 256));
+            Assert.Equal(512, half.EffectiveEdge(512, 256, true));
 
             SkyFaceMaterial whole = SkyFaceMaterial.FromVmt(Vmt.Parse(ValveHdrTop, "x"));
-            Assert.Equal(512, whole.EffectiveEdge(512, 512));
-            Assert.Equal(1, whole.EffectiveEdge(0, 0));
+            Assert.Equal(512, whole.EffectiveEdge(512, 512, false));
+            Assert.Equal(1, whole.EffectiveEdge(0, 0, false));
+
+            SkyFaceMaterial plain = SkyFaceMaterial.FromVmt(Vmt.Parse("\"UnlitGeneric\" { \"$basetexture\" \"a\" }", "x"));
+            Assert.Equal(512, plain.EffectiveEdge(512, 256, true));
+        });
+
+        TestRunner.Add("Sky: the 8 bit boost is the measured factor of two and the side faces are the four around the horizon", () =>
+        {
+            Assert.Equal(2f, SkyFaces.LdrSkyBrightness);
+            Assert.Equal(4, new[] { SkyFace.Front, SkyFace.Back, SkyFace.Left, SkyFace.Right, SkyFace.Up, SkyFace.Down }.Count(SkyFaces.IsSide));
+            Assert.False(SkyFaces.IsSide(SkyFace.Up));
+            Assert.False(SkyFaces.IsSide(SkyFace.Down));
         });
 
         // --- decoding ----------------------------------------------------------------------------

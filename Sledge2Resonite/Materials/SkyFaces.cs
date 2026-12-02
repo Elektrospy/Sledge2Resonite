@@ -261,6 +261,18 @@ internal static class SkyFaces
         return tint.Select(c => c * factor).ToArray();
     }
 
+    /// <summary>The four faces around the horizon (not the top and the bottom).</summary>
+    public static bool IsSide(SkyFace face) => face is SkyFace.Front or SkyFace.Back or SkyFace.Left or SkyFace.Right;
+
+    /// <summary>
+    /// The brightness factor of an 8 bit (LDR) sky over its texture. Measured on Valve's own <c>sky_day01_01</c> (its
+    /// 8 bit and its HDR faces are the same picture): the HDR faces decode to exactly twice the 8 bit faces in linear light,
+    /// in every row of every face (correlation 1.000, ratio 2.0 to 2.04). Source's LDR path has an overbright factor of 2 for
+    /// the same reason, so an 8 bit sky is shown at twice its texture and both kinds of sky then look the same in Resonite.
+    /// Applied on top of the <c>skyBrightness</c> setting.
+    /// </summary>
+    public const float LdrSkyBrightness = 2f;
+
     /// <summary>The cube edge used when no face has a texture, so every face is a solid color.</summary>
     public const int SolidCubeSize = 16;
 

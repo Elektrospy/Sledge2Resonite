@@ -86,7 +86,9 @@ internal static class SkyImporter
         }
 
         // The material has one tint, the first textured face's, see SkyFaces.CommonTint.
-        float[] skyTint = SkyFaces.ApplyBrightness(SkyFaces.CommonTint(faces.Where(f => f.Material.HasTexture).Select(f => f.Material.Tint).ToList(), out bool tintsDiffer), ModSettings.SkyBrightness);
+        // An 8 bit sky is shown at twice its texture so it matches the HDR version of the same sky (SkyFaces.LdrSkyBrightness).
+        float ldrBoost = hdrTextures == null && faces.Any(f => f.Material.HasTexture) ? SkyFaces.LdrSkyBrightness : 1f;
+        float[] skyTint = SkyFaces.ApplyBrightness(SkyFaces.CommonTint(faces.Where(f => f.Material.HasTexture).Select(f => f.Material.Tint).ToList(), out bool tintsDiffer), ModSettings.SkyBrightness * ldrBoost);
         if (tintsDiffer)
         {
             ModLog.Info($"Sky {set.Name}: the faces have different $color values, the first one is used for the whole sky");
@@ -193,9 +195,10 @@ internal static class SkyImporter
                 ? SkyPixels.FromHalfRgba(image.Data, image.Width * image.Height)
                 : SkyPixels.DecodeCompressedHdr(image.GetBgra32Data());
 
-            pixels = image.Width == size && image.Height == size && !face.Material.HasTransform
+            UvScaleOffset transform = face.Material.TransformFor(image.Width, image.Height, SkyFaces.IsSide(face.Slot.Source));
+            pixels = image.Width == size && image.Height == size && transform.Equals(UvScaleOffset.Identity)
                 ? source
-                : SkyPixels.Resample(source, image.Width, image.Height, size, face.Material.Transform);
+                : SkyPixels.Resample(source, image.Width, image.Height, size, transform);
         }
         else
         {
@@ -229,12 +232,14 @@ internal static class SkyImporter
             return BitmapFactory.CreateBgra32(solid, size, size, ColorProfile.sRGB, false, null);
         }
 
-        if (face.Material.HasTransform)
+        VtfImage baseImage = vtf.GetBaseImage();
+        UvScaleOffset transform = face.Material.TransformFor(baseImage.Width, baseImage.Height, SkyFaces.IsSide(face.Slot.Source));
+        if (!transform.Equals(UvScaleOffset.Identity))
         {
             // The image covers only part of the face (Valve's "scale 1 2"), which a plain rescale would stretch.
-            VtfImage image = vtf.GetBaseImage();
+            VtfImage image = baseImage;
             float[] source = SkyPixels.FromBgra8(image.GetBgra32Data());
-            float[] pixels = SkyPixels.RotateQuarterTurns(SkyPixels.Resample(source, image.Width, image.Height, size, face.Material.Transform), size, face.Slot.QuarterTurns);
+            float[] pixels = SkyPixels.RotateQuarterTurns(SkyPixels.Resample(source, image.Width, image.Height, size, transform), size, face.Slot.QuarterTurns);
             return BitmapFactory.CreateBgra32(SkyPixels.ToBgra8(pixels), size, size, ColorProfile.sRGB, false, null);
         }
 
@@ -255,7 +260,7 @@ internal static class SkyImporter
     private static int EdgeOf(Face face, VtfFile vtf)
     {
         VtfImage image = vtf.GetBaseImage();
-        return face.Material.EffectiveEdge(image.Width, image.Height);
+        return face.Material.EffectiveEdge(image.Width, image.Height, SkyFaces.IsSide(face.Slot.Source));
     }
 
     private static BitmapCube.Face ToEngineFace(CubeFace face) => face switch
