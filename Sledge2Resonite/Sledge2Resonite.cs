@@ -54,12 +54,12 @@ public class Sledge2Resonite : ResoniteMod
         new("flipTransformVertical", "Mirror the vertical centre and translate of static texture transforms (Resonite V runs up)", () => true);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<string> TextureSaveFormatKey =
-        new("textureSaveFormat", "File format imported textures are saved in: webp (lossless, small, slower) or png", () => "webp");
+    internal static ModConfigurationKey<Textures.TextureFileFormat> TextureSaveFormatKey =
+        new("textureSaveFormat", "File format imported textures are saved in: Webp (lossless, small, slower) or Png", () => Textures.TextureFileFormat.Webp);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<string> AnimatedTextureModeKey =
-        new("animatedTextureMode", "How animated textures play: auto (one texture per frame for surfaces, sprite sheet for unlit sprites), atlas (always one sprite sheet, tiling surfaces then show neighbouring frames) or frames (always one texture per frame)", () => "auto");
+    internal static ModConfigurationKey<Materials.AnimationMode> AnimatedTextureModeKey =
+        new("animatedTextureMode", "How animated textures play: Auto (one texture per frame for surfaces, sprite sheet for unlit sprites), Atlas (always one sprite sheet, tiling surfaces then show neighbouring frames) or Frames (always one texture per frame)", () => Materials.AnimationMode.Auto);
 
     [AutoRegisterConfigKey]
     internal static ModConfigurationKey<int> SkyUpQuarterTurnsKey =

@@ -66,6 +66,7 @@ Animated textures (`AnimatedTexture`, `MaterialModifyAnimated`) are played eithe
 texture transforms a texture scale and offset. After each material the log lists the parameters nothing used.
 
 ## Settings
+Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`) are enums, so a settings UI that supports them shows a drop down instead of a text field. Older config files with the lower case text values still load.
 * tintSpecular
   * Applies the $color values as tint directly to the specular texture rgb pixels
 * textureRows
@@ -84,9 +85,9 @@ texture transforms a texture scale and offset. After each material the log lists
 * flipTransformVertical
   * Mirrors the vertical centre and translate of static texture transforms, because Resonite's V runs up (not confirmed in game yet)
 * textureSaveFormat
-  * `webp` (lossless, small files, slower) or `png`
+  * Drop down: `Webp` (lossless, small files, slower) or `Png`
 * animatedTextureMode
-  * `auto` (default): surfaces (lit materials, water, refract) play their frames as separate textures, which tile correctly; unlit sprites use a sprite sheet. `atlas`: always a sprite sheet (cheaper, but a tiling surface shows neighbouring frames and empty cells). `frames`: always separate textures
+  * Drop down. `Auto` (default): surfaces (lit materials, water, refract) play their frames as separate textures, which tile correctly; unlit sprites use a sprite sheet. `Atlas`: always a sprite sheet (cheaper, but a tiling surface shows neighbouring frames and empty cells). `Frames`: always separate textures
 * skyUpQuarterTurns, skyDownQuarterTurns
   * Clockwise quarter turns of the top and bottom image of an imported sky. The defaults are not confirmed in game, change them if a sky looks wrong
 * skyPreferHdr
@@ -114,7 +115,7 @@ texture transforms a texture scale and offset. After each material the log lists
 * Eyes (cornea, refraction) and ropes (spline geometry) need mesh data and wait for model import
 * Particle systems (`.pcf`) are not imported yet, they are planned
 * Sky face orientation is not confirmed in game (see the settings)
-* With separate frame textures, maps made from other textures (emission, specular from an alpha channel) show the first frame only. Use `animatedTextureMode` = `atlas` for such a material
+* With separate frame textures, maps made from other textures (emission, specular from an alpha channel) show the first frame only. Use `animatedTextureMode` = `Atlas` for such a material
 * Specular color tints look weird
   * This is a Resonite specific issue, since the tint doesn't only affect the reflective parts.
   * Instead the rgb part of the specular is applied like a detail texture and will just be overlaid on top the albedo

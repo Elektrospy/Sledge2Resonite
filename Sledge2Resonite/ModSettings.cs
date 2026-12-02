@@ -26,8 +26,8 @@ internal static class ModSettings
     public static bool InvertNormalMapGreen => Get(Sledge2Resonite.InvertNormalMapGreenKey);
     public static bool ImportLutAsLinear => Get(Sledge2Resonite.ImportLutAsLinearKey);
 
-    /// <summary>"auto", "atlas" or "frames", see <see cref="Materials.AnimationModes"/>.</summary>
-    public static string AnimatedTextureMode => Get(Sledge2Resonite.AnimatedTextureModeKey);
+    /// <summary>Auto, Atlas or Frames (a drop down in the settings), see <see cref="Materials.AnimationModes"/>.</summary>
+    public static Materials.AnimationMode AnimatedTextureMode => Get(Sledge2Resonite.AnimatedTextureModeKey);
 
     public static bool FlipTransformVertical => Get(Sledge2Resonite.FlipTransformVerticalKey);
 
@@ -46,11 +46,9 @@ internal static class ModSettings
     /// <summary>An imported sky becomes the skybox of the world at once.</summary>
     public static bool ActivateImportedSky => Get(Sledge2Resonite.ActivateImportedSkyKey);
 
-    /// <summary>The extension textures are saved with. Anything but "png" falls back to "webp", the engine default.</summary>
+    /// <summary>The extension textures are saved with, "webp" or "png".</summary>
     public static string TextureSaveFormat =>
-        string.Equals(Get(Sledge2Resonite.TextureSaveFormatKey)?.Trim(), "png", System.StringComparison.OrdinalIgnoreCase)
-            ? "png"
-            : "webp";
+        Textures.TextureFileFormats.Extension(Get(Sledge2Resonite.TextureSaveFormatKey));
 
     private static T Get<T>(ModConfigurationKey<T> key) => Sledge2Resonite.ModConfig.GetValue(key);
 }

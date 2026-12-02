@@ -16,6 +16,13 @@ internal static class AnimationModeTests
             Assert.Equal(AnimationMode.Auto, AnimationModes.Parse("7"), "a number is not a mode");
         });
 
+        TestRunner.Add("Texture format: the enum maps to the file extension, undefined values fall back to webp", () =>
+        {
+            Assert.Equal("webp", Sledge2Resonite.Textures.TextureFileFormats.Extension(Sledge2Resonite.Textures.TextureFileFormat.Webp));
+            Assert.Equal("png", Sledge2Resonite.Textures.TextureFileFormats.Extension(Sledge2Resonite.Textures.TextureFileFormat.Png));
+            Assert.Equal("webp", Sledge2Resonite.Textures.TextureFileFormats.Extension((Sledge2Resonite.Textures.TextureFileFormat)42));
+        });
+
         TestRunner.Add("Animation mode: auto plays surfaces as frames and sprites as a sprite sheet", () =>
         {
             Assert.True(AnimationModes.UseFrames(AnimationMode.Auto, isSurface: true));

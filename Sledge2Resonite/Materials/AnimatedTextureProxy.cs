@@ -48,7 +48,7 @@ internal sealed class AnimatedTextureProxy
     {
         var result = new AnimatedTextureProxy
         {
-            useFrames = AnimationModes.UseFrames(AnimationModes.Parse(ModSettings.AnimatedTextureMode), isSurface),
+            useFrames = AnimationModes.UseFrames(ModSettings.AnimatedTextureMode, isSurface),
         };
         foreach (KeyValuePair<string, float> entry in AnimatedTextureProxies.ParseFramerates(material))
         {
