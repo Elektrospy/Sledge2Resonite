@@ -1,4 +1,5 @@
 using Sledge2Resonite.Textures;
+using System.Linq;
 
 namespace Sledge2Resonite.Tests;
 
@@ -6,7 +7,36 @@ internal static class AtlasTests
 {
     public static void Register()
     {
-        TestRunner.Add("Atlas: one frame is no atlas", () =>
+        TestRunner.Add("Atlas: 128 frames of 256 px use a 12 x 11 grid, 4 cells are empty and the frame count stays 128", () =>
+        {
+            // The animation components get Frames (GridFrames of AtlasInfo, Repeat of TimeIntDriver), never columns * rows.
+            AtlasLayout layout = AtlasLayout.For(128, 256, 256);
+
+            Assert.Equal(12, layout.Columns);
+            Assert.Equal(11, layout.Rows);
+            Assert.Equal(128, layout.Frames, "frames the animation plays");
+            Assert.Equal(4, layout.EmptyCells);
+            Assert.Equal(132, layout.Columns * layout.Rows, "cells, not what the animation counts");
+        });
+
+        TestRunner.Add("Atlas: frame sources list the frame of every step, spread like SourceFrame", () =>
+        {
+            AtlasLayout layout = AtlasLayout.For(128, 256, 256);
+
+            int[] same = layout.FrameSources(128);
+            Assert.Equal(128, same.Length, "one entry per step, not per cell");
+            Assert.True(same.SequenceEqual(Enumerable.Range(0, 128)), "a texture with the animation's frames plays them in order");
+
+            int[] fewer = layout.FrameSources(32);
+            Assert.Equal(128, fewer.Length);
+            Assert.Equal(32, fewer.Distinct().Count(), "a shorter texture repeats its frames, each is saved once");
+            Assert.Equal(0, fewer[0]);
+            Assert.Equal(31, fewer[127]);
+
+            Assert.True(layout.FrameSources(1).All(frame => frame == 0), "a single image is every step");
+        });
+
+                TestRunner.Add("Atlas: one frame is no atlas", () =>
         {
             AtlasLayout layout = AtlasLayout.For(1, 64, 64);
             Assert.False(layout.IsAtlas);

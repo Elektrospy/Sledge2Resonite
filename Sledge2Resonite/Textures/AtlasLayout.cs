@@ -122,4 +122,20 @@ internal readonly record struct AtlasLayout(int Columns, int Rows, int Frames)
     /// <summary>Top left pixel of a frame inside the atlas.</summary>
     public (int X, int Y) CellOrigin(int frame, int frameWidth, int frameHeight) =>
         (frame % Columns * frameWidth, frame / Columns * frameHeight);
+
+    /// <summary>
+    /// The source frame of every cell that holds a frame (<see cref="SourceFrame"/>), for playing the animation as
+    /// one texture per frame: entry <c>n</c> is the frame shown at step <c>n</c>. Entries repeat when the texture has
+    /// fewer frames than the animation, so the caller saves each distinct value once.
+    /// </summary>
+    public int[] FrameSources(int sourceFrames)
+    {
+        var sources = new int[Math.Max(1, Frames)];
+        for (int cell = 0; cell < sources.Length; cell++)
+        {
+            sources[cell] = SourceFrame(cell, sourceFrames);
+        }
+
+        return sources;
+    }
 }

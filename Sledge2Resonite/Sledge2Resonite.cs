@@ -58,6 +58,10 @@ public class Sledge2Resonite : ResoniteMod
         new("textureSaveFormat", "File format imported textures are saved in: webp (lossless, small, slower) or png", () => "webp");
 
     [AutoRegisterConfigKey]
+    internal static ModConfigurationKey<string> AnimatedTextureModeKey =
+        new("animatedTextureMode", "How animated textures play: auto (one texture per frame for surfaces, sprite sheet for unlit sprites), atlas (always one sprite sheet, tiling surfaces then show neighbouring frames) or frames (always one texture per frame)", () => "auto");
+
+    [AutoRegisterConfigKey]
     internal static ModConfigurationKey<int> SkyUpQuarterTurnsKey =
         new("skyUpQuarterTurns", "Clockwise quarter turns of the top image when six sky files are imported as a cubemap (unconfirmed in game, fix here if the sky looks wrong)", () => Materials.SkyFaces.DefaultUpQuarterTurns);
 

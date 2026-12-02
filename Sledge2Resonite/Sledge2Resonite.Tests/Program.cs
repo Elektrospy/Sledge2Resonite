@@ -16,5 +16,6 @@ GridTests.Register();
 SkyTests.Register();
 SkyHdrTests.Register();
 WaterTests.Register();
+AnimationModeTests.Register();
 BigPixelOpsTests.Register();
 return TestRunner.Run();

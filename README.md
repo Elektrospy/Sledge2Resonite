@@ -62,7 +62,7 @@ They become one cubemap with a skybox component and a preview sphere. The skybox
 | `Patch` | Resolved into its base shader | |
 | Anything else | PBS Specular, with what it has in common | A log line says the shader is unknown |
 
-Animated textures (`AnimatedTexture`, `MaterialModifyAnimated`) become sprite sheets with an animator, `TextureScroll` a panner, and static
+Animated textures (`AnimatedTexture`, `MaterialModifyAnimated`) are played either as one texture per frame swapped by a multiplexer (surfaces such as water and lit materials, which tile) or as a sprite sheet with an animator (unlit sprites and particles), see `animatedTextureMode`, `TextureScroll` a panner, and static
 texture transforms a texture scale and offset. After each material the log lists the parameters nothing used.
 
 ## Settings
@@ -85,6 +85,8 @@ texture transforms a texture scale and offset. After each material the log lists
   * Mirrors the vertical centre and translate of static texture transforms, because Resonite's V runs up (not confirmed in game yet)
 * textureSaveFormat
   * `webp` (lossless, small files, slower) or `png`
+* animatedTextureMode
+  * `auto` (default): surfaces (lit materials, water, refract) play their frames as separate textures, which tile correctly; unlit sprites use a sprite sheet. `atlas`: always a sprite sheet (cheaper, but a tiling surface shows neighbouring frames and empty cells). `frames`: always separate textures
 * skyUpQuarterTurns, skyDownQuarterTurns
   * Clockwise quarter turns of the top and bottom image of an imported sky. The defaults are not confirmed in game, change them if a sky looks wrong
 * skyPreferHdr
@@ -107,10 +109,12 @@ texture transforms a texture scale and offset. After each material the log lists
 * 2 and 4 way blend materials (e.g. terrain) will only import the first layer textures
   * color splat material conversion is not implemented at this stage
   * The color mask needs to be extracted and rebuild from the vertex colors of the displacement surfaces
+* Animated textures are sprite sheets, which only look right where the UVs stay inside 0 to 1 (a single quad, a sprite). On a large surface that tiles the texture (water on a big plane) the neighbouring frames and the empty cells of the sheet show next to each other. Offset-only scrolling is not affected
 * Water is a tinted, transparent surface with its normal map: no refraction, reflection tint or depth fade
 * Eyes (cornea, refraction) and ropes (spline geometry) need mesh data and wait for model import
 * Particle systems (`.pcf`) are not imported yet, they are planned
 * Sky face orientation is not confirmed in game (see the settings)
+* With separate frame textures, maps made from other textures (emission, specular from an alpha channel) show the first frame only. Use `animatedTextureMode` = `atlas` for such a material
 * Specular color tints look weird
   * This is a Resonite specific issue, since the tint doesn't only affect the reflective parts.
   * Instead the rgb part of the specular is applied like a detail texture and will just be overlaid on top the albedo

@@ -26,6 +26,9 @@ internal static class ModSettings
     public static bool InvertNormalMapGreen => Get(Sledge2Resonite.InvertNormalMapGreenKey);
     public static bool ImportLutAsLinear => Get(Sledge2Resonite.ImportLutAsLinearKey);
 
+    /// <summary>"auto", "atlas" or "frames", see <see cref="Materials.AnimationModes"/>.</summary>
+    public static string AnimatedTextureMode => Get(Sledge2Resonite.AnimatedTextureModeKey);
+
     public static bool FlipTransformVertical => Get(Sledge2Resonite.FlipTransformVerticalKey);
 
     /// <summary>Clockwise quarter turns of the top image of an imported sky.</summary>

@@ -124,6 +124,28 @@ internal static class TextureFactory
     }
 
     /// <summary>
+    /// Starts converting and saving one frame of a VTF as a texture of its own (for the animation mode that swaps
+    /// textures instead of shifting a sprite sheet). Cached per texture, role and frame like <see cref="StartSaveAsync"/>.
+    /// </summary>
+    public static Task<Uri> StartFrameSaveAsync(VtfFile vtf, string textureName, TextureRole role, int frame)
+    {
+        TextureKey key = TextureKey.Create($"{textureName}@frame{frame}", role);
+
+        return SledgeAssetCache.GetOrStartSave(key, () => Task.Run(async () =>
+        {
+            var frames = vtf.GetBaseFrames();
+            VtfImage image = frames[Math.Min(Math.Max(frame, 0), frames.Count - 1)];
+            byte[] pixels = (byte[])image.GetBgra32Data().Clone();
+            ApplyRoleProcessing(pixels, role);
+
+            Bitmap2D bitmap = BitmapFactory.CreateBgra32(pixels, image.Width, image.Height, GetColorProfile(role), false, null);
+            Uri uri = await SaveBitmapAsync(bitmap);
+            ModLog.Debug($"Texture '{textureName}' frame {frame} ({role}) saved");
+            return uri;
+        }));
+    }
+
+    /// <summary>
     /// Saves a bitmap to the local database in the format of the mod setting. The engine default (lossless WebP)
     /// is slow for the big atlases of animated textures, PNG is the alternative.
     /// </summary>

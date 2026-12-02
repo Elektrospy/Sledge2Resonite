@@ -43,7 +43,7 @@ internal sealed class UnlitGenericParser : SourceMaterialConverter
             ModLog.Info("UnlitTwoTexture: the second texture ($texture2) has no equivalent and is skipped");
         }
 
-        AnimatedTextureProxy animated = AnimatedTextureProxy.Parse(material);
+        AnimatedTextureProxy animated = AnimatedTextureProxy.Parse(material, isSurface: false);
         progress.Report(ImportPhases.Textures.Start, "Texture");
         await AssignTextureAsync(material, slot, unlit, animated);
 

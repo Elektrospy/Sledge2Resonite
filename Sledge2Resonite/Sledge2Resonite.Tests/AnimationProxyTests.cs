@@ -34,6 +34,16 @@ internal static class AnimationProxyTests
 
     public static void Register()
     {
+        TestRunner.Add("Animation: the water02 refract material animates $normalmap at 28 fps (shipped file, backslash paths)", () =>
+        {
+            const string water = "Refract\r\n{\r\n\t$normalMap liquids\\ripplingwater_normal\r\n\t$dudvMap effects\\flat_normal\r\n\t$refractAmount 0.05\r\n\t$blurAmount 0\r\n\t$refractTint \"[1 1.3 1]\"\r\n\t$model 1\r\n\t$noCull 1\r\n\t\r\n\t$envMap env_cubemap\r\n\t$envMapTint \"[1 1 1]\"\r\n\t\r\n\t$center \"[0.5 0.5]\"\r\n\t$scale \"[6 6]\"\r\n\t$angle 135\r\n\t$translate \"[0 0]\"\r\n\t\r\n\t\r\n\tProxies\r\n\t{\r\n\t\tLinearRamp\r\n\t\t{\r\n\t\t\trate 0.04\r\n\t\t\tresultVar \"$translate[1]\"\r\n\t\t}\r\n\t\tTextureTransform\r\n\t\t{\r\n\t\t\tcenterVar $center\r\n\t\t\tscaleVar $scale\r\n\t\t\trotateVar $angle\r\n\t\t\ttranslateVar $translate\r\n\t\t\tresultVar $bumpTransform\r\n\t\t}\r\n\t\tAnimatedTexture\r\n\t\t{\r\n\t\t\tanimatedTextureVar $normalMap\r\n\t\t\tanimatedTextureFrameNumVar $bumpFrame\r\n\t\t\tanimatedTextureFrameRate 28.00\r\n\t\t}\r\n\t}\r\n}";
+            var vmt = Vmt.Parse(water, "water02");
+            Dictionary<string, float> framerates = AnimatedTextureProxies.ParseFramerates(vmt);
+
+            Assert.Equal(28f, framerates["$normalmap"]);
+            Assert.Equal(1, framerates.Count);
+        });
+
         TestRunner.Add("Animation: MaterialModifyAnimated plays $basetexture (animatedflare_1.vmt)", () =>
         {
             Dictionary<string, float> framerates = AnimatedTextureProxies.ParseFramerates(Vmt.Parse(AnimatedFlare, "animatedflare_1"));
