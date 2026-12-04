@@ -10,7 +10,8 @@
         "build",
         "${workspaceFolder}/Sledge2Resonite/Sledge2Resonite.csproj",
         "-c",
-        "Release"
+        "Release",
+        "-tl:off"
       ],
       "options": {
         "cwd": "${workspaceFolder}/Sledge2Resonite"
@@ -30,7 +31,8 @@
         "build",
         "${workspaceFolder}/Sledge2Resonite/Sledge2Resonite.csproj",
         "-c",
-        "Debug"
+        "Debug",
+        "-tl:off"
       ],
       "options": {
         "cwd": "${workspaceFolder}/Sledge2Resonite"
@@ -48,7 +50,8 @@
         "${workspaceFolder}/Sledge2Resonite/Sledge2Resonite.csproj",
         "-c",
         "Release",
-        "-p:CopyToMods=false"
+        "-p:CopyToMods=false",
+        "-tl:off"
       ],
       "options": {
         "cwd": "${workspaceFolder}/Sledge2Resonite"
