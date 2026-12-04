@@ -10,6 +10,8 @@ Source 1 materials are converted to the closest fitting Resonite material. Geome
 2. Clone this Repository (Don't forget the submodules!)
 3. Build the Sledge2Resonite solution (`Sledge2Resonite/Sledge2Resonite.sln`). It builds the `sledge-formats` projects it needs.
    The project looks for Resonite in the default Steam folders, set `ResonitePath` to use another one.
+   In VS Code, `Ctrl+Shift+B` runs the default task, a **Release** build (`dotnet build -c Release`); the tasks `build (debug)` and
+   `build (release, no copy)` are in the same menu. From a terminal, pass `-c Release` yourself, a plain `dotnet build` is Debug.
 4. Place your DLL's (Sledge2Resonite.dll, Sledge.Formats.dll, Sledge.Formats.Texture.dll) under "rml_mods".
   This folder should be at `C:\Program Files (x86)\Steam\steamapps\common\Resonite\rml_mods` for a default install. 
   You can create it if it's missing, or if you launch the game once with ResoniteModLoader.

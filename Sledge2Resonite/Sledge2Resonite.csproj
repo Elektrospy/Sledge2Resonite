@@ -84,10 +84,17 @@
       <ModsDir>$(AppPath)$(ModLoaderShort)_mods/</ModsDir>
     </PropertyGroup>
     <MakeDir Directories="$(ModsDir)" Condition="!Exists('$(ModsDir)')" />
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModsDir)" />
-    <Copy SourceFiles="$(OutputPath)Sledge.Formats.dll" DestinationFolder="$(ModsDir)" Condition="Exists('$(OutputPath)Sledge.Formats.dll')" />
-    <Copy SourceFiles="$(OutputPath)Sledge.Formats.Texture.dll" DestinationFolder="$(ModsDir)" Condition="Exists('$(OutputPath)Sledge.Formats.Texture.dll')" />
-    <Message Text="Copied $(TargetFileName) and Sledge dependencies to $(ModsDir)" Importance="high" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModsDir)">
+      <Output TaskParameter="CopiedFiles" ItemName="CopiedModFile" />
+    </Copy>
+    <Copy SourceFiles="$(OutputPath)Sledge.Formats.dll" DestinationFolder="$(ModsDir)" Condition="Exists('$(OutputPath)Sledge.Formats.dll')">
+      <Output TaskParameter="CopiedFiles" ItemName="CopiedModFile" />
+    </Copy>
+    <Copy SourceFiles="$(OutputPath)Sledge.Formats.Texture.dll" DestinationFolder="$(ModsDir)" Condition="Exists('$(OutputPath)Sledge.Formats.Texture.dll')">
+      <Output TaskParameter="CopiedFiles" ItemName="CopiedModFile" />
+    </Copy>
+    <!-- Full destination paths, one per line. -->
+    <Message Importance="high" Text="[$(Configuration)] Copied to %(CopiedModFile.FullPath)" Condition="'@(CopiedModFile)' != ''" />
   </Target>
   <ItemGroup>
     <!-- The test project links in the Valve/ sources itself and must not be compiled into the mod. -->

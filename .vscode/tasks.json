@@ -3,11 +3,14 @@
   "tasks": [
     {
       "label": "build",
+      "detail": "Release build (default, Ctrl+Shift+B). Copies the mod dlls to <Resonite>/rml_mods.",
       "command": "dotnet",
       "type": "shell",
       "args": [
         "build",
-        "${workspaceFolder}/Sledge2Resonite/Sledge2Resonite.csproj"
+        "${workspaceFolder}/Sledge2Resonite/Sledge2Resonite.csproj",
+        "-c",
+        "Release"
       ],
       "options": {
         "cwd": "${workspaceFolder}/Sledge2Resonite"
@@ -16,6 +19,41 @@
         "kind": "build",
         "isDefault": true
       },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build (debug)",
+      "detail": "Debug build with symbols. Also copies the mod dlls to <Resonite>/rml_mods.",
+      "command": "dotnet",
+      "type": "shell",
+      "args": [
+        "build",
+        "${workspaceFolder}/Sledge2Resonite/Sledge2Resonite.csproj",
+        "-c",
+        "Debug"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/Sledge2Resonite"
+      },
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build (release, no copy)",
+      "detail": "Release build that does not touch the Resonite folder, for packing a clean zip.",
+      "command": "dotnet",
+      "type": "shell",
+      "args": [
+        "build",
+        "${workspaceFolder}/Sledge2Resonite/Sledge2Resonite.csproj",
+        "-c",
+        "Release",
+        "-p:CopyToMods=false"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/Sledge2Resonite"
+      },
+      "group": "build",
       "problemMatcher": "$msCompile"
     }
   ]

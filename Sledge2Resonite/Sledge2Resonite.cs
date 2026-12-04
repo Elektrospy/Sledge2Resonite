@@ -22,67 +22,67 @@ public class Sledge2Resonite : ResoniteMod
     // even where they look odd (trailing spaces, inconsistent casing).
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<int> TextureRowsKey =
+    internal static readonly ModConfigurationKey<int> TextureRowsKey =
         new("textureRows", "Imported items per row in a batch import grid (0 for a square grid)", () => 5);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<float> ImportGridSpacingKey =
+    internal static readonly ModConfigurationKey<float> ImportGridSpacingKey =
         new("importGridSpacing", "Distance in meters between the items of a batch import grid", () => 0.5f);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<bool> TintSpecularKey =
+    internal static readonly ModConfigurationKey<bool> TintSpecularKey =
         new("tintSpecular", "Tint Specular Textures on Import", () => false);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<bool> GenerateFrameAtlasKey =
+    internal static readonly ModConfigurationKey<bool> GenerateFrameAtlasKey =
         new("Generate frame atlas", "Auto generate atlas of multiframe textures", () => true);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<bool> AutoConvertSSBumpKey =
+    internal static readonly ModConfigurationKey<bool> AutoConvertSSBumpKey =
         new("SSBump auto convert", "Auto convert SSBump to NormalMap", () => true);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<bool> InvertNormalMapGreenKey =
+    internal static readonly ModConfigurationKey<bool> InvertNormalMapGreenKey =
         new("Invert normal map G ", "Invert the green color channel of normal maps", () => true);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<bool> ImportLutAsLinearKey =
+    internal static readonly ModConfigurationKey<bool> ImportLutAsLinearKey =
         new("Import lUT as linear ", "Import *.raw LUTs with a linear color profile", () => true);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<bool> FlipTransformVerticalKey =
+    internal static readonly ModConfigurationKey<bool> FlipTransformVerticalKey =
         new("flipTransformVertical", "Mirror the vertical centre and translate of static texture transforms (Resonite V runs up)", () => true);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<Textures.TextureFileFormat> TextureSaveFormatKey =
+    internal static readonly ModConfigurationKey<Textures.TextureFileFormat> TextureSaveFormatKey =
         new("textureSaveFormat", "File format imported textures are saved in: Webp (lossless, small, slower) or Png", () => Textures.TextureFileFormat.Webp);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<Materials.AnimationMode> AnimatedTextureModeKey =
+    internal static readonly ModConfigurationKey<Materials.AnimationMode> AnimatedTextureModeKey =
         new("animatedTextureMode", "How animated textures play: Auto (one texture per frame for surfaces, sprite sheet for unlit sprites), Atlas (always one sprite sheet, tiling surfaces then show neighbouring frames) or Frames (always one texture per frame)", () => Materials.AnimationMode.Auto);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<int> SkyUpQuarterTurnsKey =
+    internal static readonly ModConfigurationKey<int> SkyUpQuarterTurnsKey =
         new("skyUpQuarterTurns", "Clockwise quarter turns of the top image when six sky files are imported as a cubemap (unconfirmed in game, fix here if the sky looks wrong)", () => Materials.SkyFaces.DefaultUpQuarterTurns);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<int> SkyDownQuarterTurnsKey =
+    internal static readonly ModConfigurationKey<int> SkyDownQuarterTurnsKey =
         new("skyDownQuarterTurns", "Clockwise quarter turns of the bottom image when six sky files are imported as a cubemap", () => Materials.SkyFaces.DefaultDownQuarterTurns);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<float> SkyBrightnessKey =
+    internal static readonly ModConfigurationKey<float> SkyBrightnessKey =
         new("skyBrightness", "Multiplies the brightness of every imported sky (1 = as imported). Values above 1 are overdriven and show as bloom", () => 1f);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<bool> SkyPreferHdrKey =
+    internal static readonly ModConfigurationKey<bool> SkyPreferHdrKey =
         new("skyPreferHdr", "Build a sky from its HDR textures (\"$hdrcompressedtexture\", \"$hdrbasetexture\") when all six faces have one, as a floating point cubemap. Otherwise the 8 bit textures are used", () => true);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<bool> SkyLdrAs8BitKey =
+    internal static readonly ModConfigurationKey<bool> SkyLdrAs8BitKey =
         new("skyLdrAs8Bit", "Store a sky made from 8 bit textures as an 8 bit sRGB cubemap, like the engine's own cubemap import, instead of a half float one. Turn it off if the sky looks wrong", () => true);
 
     [AutoRegisterConfigKey]
-    internal static ModConfigurationKey<bool> ActivateImportedSkyKey =
+    internal static readonly ModConfigurationKey<bool> ActivateImportedSkyKey =
         new("activateImportedSky", "Make an imported sky the skybox of the world right away", () => false);
 
     public override void DefineConfiguration(ModConfigurationDefinitionBuilder builder)
