@@ -44,10 +44,12 @@ internal static class ShaderNames
         ["sprite"] = UnlitGeneric,
         ["spritecard"] = UnlitGeneric,
 
-        // Stage 11. The rope shaders only add geometry (splines), the texture is the same. The "sky" shader is the
-        // HDR capable sky material; a complete set of six faces is imported as one cubemap sky before it gets here.
-        ["cable"] = UnlitGeneric,
-        ["splinerope"] = UnlitGeneric,
+        // Stage 11. The rope shaders are lit and have a "$bumpmap", which the unlit material cannot show (the rope looked
+        // flat), so they use the lit conversion like SourceIO does (its cable is a lit Principled shader); the spline
+        // geometry is mesh data. The "sky" shader is the HDR capable sky material; a complete set of six faces is
+        // imported as one cubemap sky before it gets here.
+        ["cable"] = VertexLitGeneric,
+        ["splinerope"] = VertexLitGeneric,
         ["sky"] = UnlitGeneric,
 
         // Teeth are an ordinary lit material with an extra illumination factor.

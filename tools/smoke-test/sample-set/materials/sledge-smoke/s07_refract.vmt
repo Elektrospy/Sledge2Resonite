@@ -1,0 +1,6 @@
+"Refract"
+{
+	"$normalmap" "sledge-smoke/s_normal"
+	"$refracttint" "[0.9 1 1]"
+	"$refractamount" 0.1
+}

@@ -1,0 +1,15 @@
+"Water"
+{
+	"$normalmap" "sledge-smoke/s_water_normal"
+	"$fogcolor" "{ 20 80 90 }"
+	"$abovewater" 1
+	"Proxies"
+	{
+		"AnimatedTexture"
+		{
+			"animatedTextureVar" "$normalmap"
+			"animatedTextureFrameNumVar" "$bumpframe"
+			"animatedTextureFrameRate" 10
+		}
+	}
+}

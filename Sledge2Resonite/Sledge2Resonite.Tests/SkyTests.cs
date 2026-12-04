@@ -12,6 +12,8 @@ internal static class SkyTests
     private static string[] FullSky(string folder, string name) =>
         Suffixes.Select(suffix => $"{folder}/{name}{suffix}.vmt").ToArray();
 
+    private static int SrgbByte(float linear) => (int)System.Math.Round(SkyPixels.LinearToSrgb(linear) * 255f);
+
     public static void Register()
     {
         // --- names -------------------------------------------------------------------------------
@@ -247,13 +249,63 @@ internal static class SkyTests
             Assert.Null(bare.GetString("$basetexture"));
         });
 
+        TestRunner.Add("Sky pixels: linear floats become 8 bit sRGB bytes and back", () =>
+        {
+            byte[] bytes = SkyPixels.ToSrgbBgra8(new[] { 1f, 0f, 0.5f, 1f, 2f, -1f, 0f, 0f });
+            // pixel 1: r 1, g 0, b 0.5 -> BGRA bytes; pixel 2: values outside 0..1 are clamped
+            Assert.Equal((byte)SrgbByte(0.5f), bytes[0]);
+            Assert.Equal((byte)0, bytes[1]);
+            Assert.Equal((byte)255, bytes[2]);
+            Assert.Equal((byte)255, bytes[3]);
+            Assert.Equal((byte)0, bytes[4]);
+            Assert.Equal((byte)0, bytes[5]);
+            Assert.Equal((byte)255, bytes[6]);
+            Assert.Equal((byte)0, bytes[7]);
+
+            // sRGB 128 is about 0.2158 linear, and back again
+            float linear = SkyPixels.SrgbToLinear(128f / 255f);
+            Assert.Equal((byte)128, SkyPixels.ToSrgbBgra8(new[] { linear, linear, linear, 1f })[0]);
+        });
+
+        TestRunner.Add("Sky pixels: Describe gives the mean and the biggest color value", () =>
+        {
+            (float mean, float max) = SkyPixels.Describe(new[] { 0f, 0f, 0f, 1f, 1f, 2f, 3f, 1f });
+            Assert.Equal(1f, mean);
+            Assert.Equal(3f, max);
+            Assert.Equal(0f, SkyPixels.Describe(new float[0]).Mean);
+        });
+
+        TestRunner.Add("Specular tint: the color channels are multiplied, alpha is kept", () =>
+        {
+            // BGRA bytes of one pixel: blue 100, green 200, red 50, alpha 77
+            byte[] pixel = { 100, 200, 50, 77 };
+            Sledge2Resonite.Textures.BgraPixelOps.MultiplyColor(pixel, 0.5f, 1f, 2f);
+            Assert.Equal((byte)200, pixel[0]);
+            Assert.Equal((byte)200, pixel[1]);
+            Assert.Equal((byte)25, pixel[2]);
+            Assert.Equal((byte)77, pixel[3]);
+        });
+
+        TestRunner.Add("Eyes: the cornea texture becomes the normal map when there is none", () =>
+        {
+            Vmt eyes = Vmt.Parse("\"EyeRefract\" { \"$iris\" \"a\" \"$corneatexture\" \"c\" }", "eye");
+            Assert.True(EyeMaterial.UseCorneaAsNormalMap(eyes));
+            Assert.Equal("c", eyes.GetString("$normalmap"));
+
+            Vmt withNormal = Vmt.Parse("\"EyeRefract\" { \"$corneatexture\" \"c\" \"$bumpmap\" \"n\" }", "eye");
+            Assert.False(EyeMaterial.UseCorneaAsNormalMap(withNormal));
+            Assert.Null(withNormal.GetString("$normalmap"));
+
+            Assert.False(EyeMaterial.UseCorneaAsNormalMap(Vmt.Parse("\"Eyes\" { }", "eye")));
+        });
+
         TestRunner.Add("Shader names: eyes, teeth, cable, splinerope and sky have a conversion", () =>
         {
             Assert.True(ShaderNames.Primary.Contains("eyes"));
             Assert.Equal("eyes", ShaderNames.Aliases["eyerefract"]);
             Assert.Equal("vertexlitgeneric", ShaderNames.Aliases["teeth"]);
-            Assert.Equal("unlitgeneric", ShaderNames.Aliases["cable"]);
-            Assert.Equal("unlitgeneric", ShaderNames.Aliases["splinerope"]);
+            Assert.Equal("vertexlitgeneric", ShaderNames.Aliases["cable"]);
+            Assert.Equal("vertexlitgeneric", ShaderNames.Aliases["splinerope"]);
             Assert.Equal("unlitgeneric", ShaderNames.Aliases["sky"]);
         });
     }

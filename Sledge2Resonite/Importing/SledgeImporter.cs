@@ -28,7 +28,7 @@ internal sealed class SledgeImporter
     private static readonly HashSet<string> TextureProperties = new()
     {
         "$basetexture", "$detail", "$normalmap", "$bumpmap", "$normalmap2",
-        "$refracttinttexture", "$heightmap", "$iris",
+        "$refracttinttexture", "$heightmap", "$iris", "$corneatexture",
         "$envmapmask", "$selfillumtexture", "$selfillummask",
     };
 

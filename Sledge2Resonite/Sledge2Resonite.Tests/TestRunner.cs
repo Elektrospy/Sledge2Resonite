@@ -61,6 +61,21 @@ internal static class Assert
         throw new Exception($"{what} expected {typeof(TException).Name} but nothing was thrown");
     }
 
+    /// <summary>Like <see cref="Throws{TException}"/>, and returns the exception so its message can be checked.</summary>
+    public static TException ThrowsAndReturn<TException>(Action body, string what = "") where TException : Exception
+    {
+        try
+        {
+            body();
+        }
+        catch (TException ex)
+        {
+            return ex;
+        }
+
+        throw new Exception($"{what} expected {typeof(TException).Name} but nothing was thrown");
+    }
+
     public static void Null(object value, string what = "")
     {
         if (value != null)

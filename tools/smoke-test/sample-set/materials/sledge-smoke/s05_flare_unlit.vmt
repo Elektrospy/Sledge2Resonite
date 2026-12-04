@@ -1,0 +1,15 @@
+"UnlitGeneric"
+{
+	"$basetexture" "sledge-smoke/s_flare"
+	"$additive" 1
+	"$vertexcolor" 1
+	"Proxies"
+	{
+		"AnimatedTexture"
+		{
+			"animatedTextureVar" "$basetexture"
+			"animatedTextureFrameNumVar" "$frame"
+			"animatedTextureFrameRate" 8
+		}
+	}
+}

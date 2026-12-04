@@ -220,23 +220,31 @@ internal static class SkyImporter
             faces.Where(f => textures.ContainsKey(f.Slot.Source)).Select(f => EdgeOf(f, textures[f.Slot.Source])),
             MaxHdrCubeSize, SkyFaces.SolidCubeSize);
 
-        return BuildHalfCube(faces, size, face => BuildHdrFace(face, textures, size), progress, "Building the HDR cubemap");
+        return BuildCube(faces, size, face => BuildHdrFace(face, textures, size), progress, "Building the HDR cubemap", as8Bit: false);
     }
 
     /// <summary>
-    /// A linear half float cubemap, every face made by <paramref name="buildFace"/> (RGBA floats, <paramref name="size"/> squared).
+    /// A cubemap, every face made by <paramref name="buildFace"/> (linear RGBA floats, <paramref name="size"/> squared), stored
+    /// as linear half floats or, with <paramref name="as8Bit"/>, as 8 bit sRGB (what the engine's own cubemap creator makes).
     /// The faces are made one after the other and stored at once, so only one face is in floats (16 bytes a pixel) at a time:
     /// at 4096 pixels that is 268 MB for a face against 1.6 GB for all six. The pixel work of a face is parallel itself.
     /// The progress moves with every face (the textures part of the bar), so a long build is not a bar that stands still.
+    /// Every face logs its mean and biggest value, to tell a dark texture from a dark import.
     /// </summary>
-    private static BitmapCube BuildHalfCube(List<Face> faces, int size, Func<Face, float[]> buildFace, IImportProgress progress, string what)
+    private static BitmapCube BuildCube(List<Face> faces, int size, Func<Face, float[]> buildFace, IImportProgress progress, string what, bool as8Bit)
     {
-        var cube = new BitmapCube(size, size, TextureFormat.RGBAHalf, false, ColorProfile.Linear);
+        TextureFormat format = as8Bit ? TextureFormat.BGRA32 : TextureFormat.RGBAHalf;
+        ColorProfile profile = as8Bit ? ColorProfile.sRGB : ColorProfile.Linear;
+        var cube = new BitmapCube(size, size, format, false, profile);
         for (int index = 0; index < faces.Count; index++)
         {
             progress.Report(ImportPhases.Textures.Step(index, faces.Count), $"{what}, face {index + 1} of {faces.Count}");
             float[] pixels = buildFace(faces[index]);
-            var bitmap = new Bitmap2D(SkyPixels.ToHalfRgba(pixels), size, size, TextureFormat.RGBAHalf, false, ColorProfile.Linear, false, null);
+            (float mean, float max) = SkyPixels.Describe(pixels);
+            ModLog.Info($"Sky face {faces[index].Slot.Source}: linear mean {mean:0.000}, max {max:0.000} ({(as8Bit ? "8 bit sRGB" : "half float")} cubemap)");
+
+            byte[] data = as8Bit ? SkyPixels.ToSrgbBgra8(pixels) : SkyPixels.ToHalfRgba(pixels);
+            var bitmap = new Bitmap2D(data, size, size, format, false, profile, false, null);
             cube.FillFrom(bitmap, ToEngineFace(faces[index].Slot.Cube), false);
         }
 
@@ -275,7 +283,7 @@ internal static class SkyImporter
         // An 8 bit sky is shown at twice its texture so it matches the HDR version of the same sky (SkyFaces.LdrSkyBrightness).
         // A sky made only of solid colors is left as it is.
         float gain = textures.Count > 0 ? SkyFaces.LdrSkyBrightness : 1f;
-        return BuildHalfCube(faces, size, face => BuildLdrFace(face, textures, size, gain), progress, "Building the cubemap");
+        return BuildCube(faces, size, face => BuildLdrFace(face, textures, size, gain), progress, "Building the cubemap", ModSettings.SkyLdrAs8Bit);
     }
 
     private static float[] BuildLdrFace(Face face, Dictionary<SkyFace, VtfFile> textures, int size, float gain)

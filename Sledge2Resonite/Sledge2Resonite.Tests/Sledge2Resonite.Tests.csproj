@@ -17,6 +17,8 @@
     <Compile Include="../Utilities/TexturePathResolver.cs" LinkBase="Utilities" />
     <Compile Include="../Content/**/*.cs" LinkBase="Content" />
     <Compile Include="../Materials/IMaterialConverter.cs;../Materials/SkyFaces.cs;../Materials/SkyFaceMaterial.cs;../Materials/SkyPixels.cs;../Materials/EyeMaterial.cs;../Materials/WaterSettings.cs;../Materials/AnimationMode.cs;../Materials/MaterialConverterRegistry.cs;../Materials/AlphaUsage.cs;../Materials/SpecularSettings.cs;../Materials/UnlitSettings.cs;../Materials/ShaderNames.cs;../Materials/StaticTransformSettings.cs;../Materials/UnreadParameterReport.cs;../Materials/PbsSettings.cs;../Materials/SourceMaterialConverter.cs" LinkBase="Materials" />
+    <Compile Include="../Dmx/**/*.cs" LinkBase="Dmx" />
+    <Compile Include="../Pcf/**/*.cs" LinkBase="Pcf" />
     <Compile Include="../Importing/LutLayout.cs;../Importing/ImportProgressMath.cs;../Importing/GridLayout.cs" LinkBase="Importing" />
   </ItemGroup>
 </Project>

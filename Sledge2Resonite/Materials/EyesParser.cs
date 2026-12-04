@@ -17,6 +17,11 @@ internal sealed class EyesParser : VertexLitGenericParser
             ModLog.Info($"Eyes: using the iris texture of {materialName} as the base texture");
         }
 
+        if (EyeMaterial.UseCorneaAsNormalMap(material))
+        {
+            ModLog.Info($"Eyes: using the cornea texture of {materialName} as the normal map");
+        }
+
         return base.ConvertCoreAsync(material, materialName, progress);
     }
 }

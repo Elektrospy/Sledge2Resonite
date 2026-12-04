@@ -1,0 +1,5 @@
+"Teeth"
+{
+	"$basetexture" "sledge-smoke/s_base_plain"
+	"$illumfactor" 1.5
+}

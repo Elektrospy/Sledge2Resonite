@@ -1,0 +1,14 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "sledge-smoke/s_lit_anim"
+	"$basetexturetransform" "center .5 .5 scale 3 3 rotate 0 translate 0 0"
+	"Proxies"
+	{
+		"AnimatedTexture"
+		{
+			"animatedTextureVar" "$basetexture"
+			"animatedTextureFrameNumVar" "$frame"
+			"animatedTextureFrameRate" 4
+		}
+	}
+}

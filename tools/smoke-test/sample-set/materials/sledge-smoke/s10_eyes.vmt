@@ -1,0 +1,8 @@
+"EyeRefract"
+{
+	"$iris" "sledge-smoke/s_iris"
+	"$corneatexture" "sledge-smoke/s_cornea"
+	"$ambientoccltexture" "sledge-smoke/s_eye_ao"
+	"$dilation" 0.5
+	"$eyeballradius" 0.5
+}

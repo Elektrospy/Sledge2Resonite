@@ -1,0 +1,9 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "sledge-smoke/s_alphatest"
+	"$color" "[1 0.4 0.4]"
+	"$phong" 1
+	"$phongexponent" 20
+	"$phongboost" 2
+	"$basemapalphaphongmask" 1
+}

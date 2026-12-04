@@ -12,6 +12,23 @@ internal static class StaticTransformTests
 
     public static void Register()
     {
+        TestRunner.Add("Static transform: $detailscale is folded into the detail transform instead of being overwritten", () =>
+        {
+            Vmt material = Material("\"$detailscale\" \"[4 4]\" \"$detailtexturetransform\" \"center 0 0 scale 2 2 rotate 0 translate 0.25 0\"");
+            UvScaleOffset detail = StaticTransformSettings.FromVmt(material, false).Detail.Value;
+            Assert.Floats(new[] { 8f, 8f, 1f, 0f }, new[] { detail.ScaleX, detail.ScaleY, detail.OffsetX, detail.OffsetY });
+            UvScaleOffset direct = StaticTransformSettings.ApplyDetailScale(new UvScaleOffset(2f, 2f, 0.25f, 0f), new[] { 4f, 4f });
+            Assert.Floats(new[] { 8f, 8f, 1f, 0f }, new[] { direct.ScaleX, direct.ScaleY, direct.OffsetX, direct.OffsetY });
+        });
+
+        TestRunner.Add("Static transform: a broken $detailscale leaves the detail transform alone", () =>
+        {
+            var transform = new UvScaleOffset(2f, 2f, 0.5f, 0f);
+            Assert.Equal(transform, StaticTransformSettings.ApplyDetailScale(transform, new[] { 0f, 1f }));
+            Assert.Equal(transform, StaticTransformSettings.ApplyDetailScale(transform, new[] { float.NaN, 1f }));
+            Assert.Equal(transform, StaticTransformSettings.ApplyDetailScale(transform, null));
+        });
+
         TestRunner.Add("Static transform: no transform gives nothing to apply", () =>
         {
             StaticTransformSettings settings = StaticTransformSettings.FromVmt(Material("\"$basetexture\" \"x\""), false);

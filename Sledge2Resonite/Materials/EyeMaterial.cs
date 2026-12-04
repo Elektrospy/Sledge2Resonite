@@ -25,4 +25,22 @@ internal static class EyeMaterial
         material.Data.Set("$basetexture", iris);
         return true;
     }
+
+    /// <summary>
+    /// Makes "$corneatexture" the "$normalmap" of the material when it has no normal map. SourceIO reads the cornea texture
+    /// as a normal map (data, green channel flipped), which is what the normal map role does here. It is the closest
+    /// Resonite has to the shape of the cornea, but not a projected cornea: the iris and the cornea are projected onto the
+    /// eyeball in the Source shader, a mesh matter. Returns true when the cornea was used.
+    /// </summary>
+    public static bool UseCorneaAsNormalMap(Vmt material)
+    {
+        string cornea = material.GetString("$corneatexture");
+        if (cornea == null || material.GetString("$normalmap") != null || material.GetString("$bumpmap") != null)
+        {
+            return false;
+        }
+
+        material.Data.Set("$normalmap", cornea);
+        return true;
+    }
 }

@@ -72,7 +72,6 @@ namespace Sledge2Resonite.Materials;
 /// </remarks>
 /// <see href="https://developer.valvesoftware.com/wiki/Category:List_of_Shader_Parameters"/>
 
-// TODO: fails specular creation on securitystation_bits.vmt -> inside normalmap
 internal abstract class PBSSpecularParser : SourceMaterialConverter
 {
     private const int BytesPerPixel = 4;
@@ -120,7 +119,6 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         await ApplyEmissionAsync(build);
         await ApplyAlbedoColorAsync(build);
         await ApplySpecularColorAsync(build);
-        await ApplySpecularMapTintAsync(build);
         await ApplyDetailScaleAsync(build);
         await ApplyHeightMapScaleAsync(build);
 
@@ -376,6 +374,7 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
 
     private static async Task AssignSpecularMapAsync(MaterialBuild build, Bitmap2D specularMap)
     {
+        TintSpecularMap(build, specularMap);
         StaticTexture2D texture = await TextureFactory.AttachBitmapAsync(build.Slot, specularMap);
         await WorldThread.RunAsync(() => build.Material.SpecularMap.Target = texture);
     }
@@ -391,16 +390,25 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         await WorldThread.RunAsync(() => build.Material.SpecularColor.Value = ToColorX(new float3(tint.R, tint.G, tint.B)));
     }
 
-    // TODO: unfinished feature. The original code resolved a tint but never applied it to the
-    // specular map (and crashed on one of its branches), so for now this only reports the request.
-    private static Task ApplySpecularMapTintAsync(MaterialBuild build)
+    /// <summary>
+    /// The setting "tintSpecular": multiplies the color channels of a specular map made here (from the alpha of the albedo or
+    /// the normal map, or from a mask) with the "$color" of the material, as the setting says. Maps taken over unchanged
+    /// (an atlas made by <see cref="AttachBaseDerivedTextureAsync"/>) are not tinted. Only plain BGRA32 data is touched.
+    /// </summary>
+    private static void TintSpecularMap(MaterialBuild build, Bitmap2D specularMap)
     {
-        if (ModSettings.TintSpecular)
+        if (!ModSettings.TintSpecular || build.Settings.AlbedoColor is not { Length: >= 3 } color)
         {
-            ModLog.Info("Tinting the specular map is not implemented yet");
+            return;
         }
 
-        return Task.CompletedTask;
+        if (specularMap.Format != TextureFormat.BGRA32 || specularMap.RawData.Length == 0)
+        {
+            ModLog.Info("The specular map is not 8 bit BGRA data, it is not tinted");
+            return;
+        }
+
+        BgraPixelOps.MultiplyColor(specularMap.RawData, color[0], color[1], color[2]);
     }
 
     /// <summary>

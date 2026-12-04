@@ -43,6 +43,9 @@ internal static class ModSettings
     /// <summary>Skies are built from their HDR textures when every face has one.</summary>
     public static bool SkyPreferHdr => Get(Sledge2Resonite.SkyPreferHdrKey);
 
+    /// <summary>An 8 bit sky is stored as an 8 bit sRGB cubemap (like the engine's own cubemap import) instead of half floats.</summary>
+    public static bool SkyLdrAs8Bit => Get(Sledge2Resonite.SkyLdrAs8BitKey);
+
     /// <summary>An imported sky becomes the skybox of the world at once.</summary>
     public static bool ActivateImportedSky => Get(Sledge2Resonite.ActivateImportedSkyKey);
 

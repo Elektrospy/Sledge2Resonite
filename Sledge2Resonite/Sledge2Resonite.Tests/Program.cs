@@ -18,4 +18,5 @@ SkyHdrTests.Register();
 WaterTests.Register();
 AnimationModeTests.Register();
 BigPixelOpsTests.Register();
+DmxTests.Register();
 return TestRunner.Run();

@@ -87,6 +87,23 @@ internal static class BgraPixelOps
     }
 
     /// <summary>
+    /// Multiplies the color channels of BGRA pixels by a color (red, green and blue factors, 0 to 1 or above, clamped to the
+    /// byte range), leaving alpha alone. For the setting that tints the specular map with "$color".
+    /// </summary>
+    public static void MultiplyColor(System.Span<byte> bgra, float red, float green, float blue)
+    {
+        for (int i = 0; i + 3 < bgra.Length; i += BytesPerPixel)
+        {
+            bgra[i] = ScaleByte(bgra[i], blue);
+            bgra[i + 1] = ScaleByte(bgra[i + 1], green);
+            bgra[i + 2] = ScaleByte(bgra[i + 2], red);
+        }
+    }
+
+    private static byte ScaleByte(byte value, float factor) =>
+        (byte)System.Math.Clamp((int)System.Math.Round(value * (float.IsFinite(factor) ? System.Math.Max(0f, factor) : 1f)), 0, 255);
+
+    /// <summary>
     /// Blends every pixel over opaque black, so only the parts selected by the alpha channel remain:
     /// the color channels are multiplied by alpha and alpha becomes fully opaque. The multiplication is
     /// done on the stored values as they are, which is what the engine's pixel processing does as well.

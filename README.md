@@ -19,6 +19,7 @@ Source 1 materials are converted to the closest fitting Resonite material. Geome
 ### Tests and checks
 * `dotnet run` inside `Sledge2Resonite/Sledge2Resonite.Tests` runs the unit tests of everything that does not need the engine. No Resonite install and no packages needed.
 * `tools/engine-check/run.sh <folder with the Resonite dlls>` compiles the mod against the real game assemblies to catch wrong engine calls. It needs the game's dlls, so it only runs on a machine that has them.
+* `tools/smoke-test/` has a generated sample set and a checklist of expected in-game results.
 * `AGENTS.md` and the design document (`Sledge2Resonite_Design_Document_Source_1_Material_and_Texture_Conversion.md`) describe the architecture, the conversion rules and the roadmap.
 
 ## Install prebuild
@@ -52,12 +53,12 @@ They become one cubemap with a skybox component and a preview sphere. The skybox
 | Source shader | Becomes | Notes |
 | --- | --- | --- |
 | `VertexLitGeneric`, `LightmappedGeneric` and variants (`SDK_*`, `WorldVertexTransition`, `LightmappedReflective`, 4-way blends) | PBS Specular | Phong and envmap rules, detail, normal, specular and emission maps. Blend shaders import the first layer only. |
-| `UnlitGeneric`, `UnlitTwoTexture`, `Sprite`, `SpriteCard`, `Cable`, `SplineRope`, `Sky` | Unlit material | Blend modes, tint, double sided, vertex colors. No second texture, no billboarding. |
+| `UnlitGeneric`, `UnlitTwoTexture`, `Sprite`, `SpriteCard`, `Sky` | Unlit material | Blend modes, tint, double sided, vertex colors. No second texture, no billboarding. |
 | `Modulate`, `DecalModulate` | Unlit material, multiply | Approximation |
 | `Refract` | Transparent PBS Metallic | Approximation, two normal maps |
 | `Water` | Transparent PBS Metallic | Normal map (animated ones work), `$fogcolor` as tint, `$basetexture` for cheap water. No refraction or depth fade |
-| `Eyes`, `EyeRefract` | PBS Specular with the iris texture | No cornea or refraction |
-| `Teeth` | PBS Specular | |
+| `Eyes`, `EyeRefract` | PBS Specular with the iris texture, the cornea texture as normal map | No refraction or projection |
+| `Teeth`, `Cable`, `SplineRope` | PBS Specular (rope keeps its normal map) | No rope geometry |
 | Six sky files | Cubemap with skybox | Needs all six `.vmt` files in one drop, see Usage |
 | `Patch` | Resolved into its base shader | |
 | Anything else | PBS Specular, with what it has in common | A log line says the shader is unknown |
@@ -90,6 +91,8 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
   * Drop down. `Auto` (default): surfaces (lit materials, water, refract) play their frames as separate textures, which tile correctly; unlit sprites use a sprite sheet. `Atlas`: always a sprite sheet (cheaper, but a tiling surface shows neighbouring frames and empty cells). `Frames`: always separate textures
 * skyUpQuarterTurns, skyDownQuarterTurns
   * Clockwise quarter turns of the top and bottom image of an imported sky. The defaults are not confirmed in game, change them if a sky looks wrong
+* skyLdrAs8Bit
+  * Stores a sky made from 8 bit textures as an 8 bit sRGB cubemap (default), instead of half floats. Turn it off if a sky looks wrong
 * skyPreferHdr
   * Builds a sky from its HDR textures (floating point cubemap) when all six faces have one. Otherwise, or when off, the 8 bit textures are used
 * skyBrightness

@@ -1,0 +1,5 @@
+"Cable"
+{
+	"$basetexture" "sledge-smoke/s_rope"
+	"$bumpmap" "sledge-smoke/s_rope_normal"
+}

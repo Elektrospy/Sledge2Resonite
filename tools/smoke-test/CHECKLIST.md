@@ -1,0 +1,65 @@
+# In-game smoke test
+
+A small set of generated materials and textures with the expected result for each. It needs no game content:
+`python3 generate.py` writes `sample-set/` (already generated here). Every texture is an 8 bit BGRA VTF made by the script, with
+**marker bands** so orientation and flips are visible: a **red band along the top edge** and a **blue band along the left edge**
+of the checker, a white top band and black left band on every sky face.
+
+Run it after each release candidate, with a fresh world. Drop the files from `sample-set/` onto the Resonite window, a folder at
+a time or all of `materials/sledge-smoke/*.vmt` together (a batch lays out in a grid). Tick a row when the result matches.
+Anything that does not match goes into the design document (section 6 or 7) with the log lines of that import.
+
+Settings are the defaults unless the row says otherwise. Textures are found next to the `materials` folder, so keep
+the folder layout.
+
+## A. Materials
+
+| # | Drop | Expected result | Why it is in the set | OK |
+| --- | --- | --- | --- | --- |
+| A1 | `s01_checker.vmt` | PBS specular orb with the grey checker; red band at the top edge, blue band at the left edge. Log lists no unread parameters. | Baseline: albedo orientation and the unread report. | [ ] |
+| A2 | `s02_transform.vmt` | The checker is shifted by a quarter of its height. Note which way the red band moves. If it moves **down** off the top, turn `flipTransformVertical` off. | Open question 7 (V direction of static transforms). | [ ] |
+| A3 | `s03_alphatest.vmt` | Checker with every second 16 px cell see-through (cutout), double sided. | Alpha clip and `$nocull`. | [ ] |
+| A4 | `s04_ssbump.vmt` | Imports without an error, the surface shows a smooth bumpy shading (no harsh green or purple tint). Log says the SSBump conversion ran. | SSBump role. | [ ] |
+| A5 | `s05_flare_unlit.vmt` | Unlit additive material, a glow that moves across the sheet in 8 steps at about 8 frames a second, as **one sprite sheet** (unlit family). | Atlas animation. | [ ] |
+| A6 | `s06_lit_animated.vmt` | Lit material whose texture changes 4 times a second, tiled 3 times. Neighbouring frames and empty cells must **not** show. Log says one texture per frame. | Frames mode on a tiling surface (stage 8d). Watch the frame time of the world with the stats open, compare against `animatedTextureMode` = `Atlas`. | [ ] |
+| A7 | `s07_refract.vmt` | Transparent material with a ripple normal map and a slight cyan tint. | Refract approximation. | [ ] |
+| A8 | `s08_water.vmt` | Transparent blue green water, ripples animate (10 steps a second). Works as of 4 December 2026. | Water and the multiplexer drive. | [x] |
+| A9 | `s09_cable.vmt` | **Lit** material (PBS specular) with a striped rope texture **and visible ridges** from the normal map. Before 4 December it was unlit and flat. | Cable and splinerope use the lit conversion. | [ ] |
+| A10 | `s10_eyes.vmt` | PBS specular with the ring pattern as albedo and a **dome shaped normal map** (the cornea). Log says the cornea was used as the normal map. `$ambientoccltexture` and `$dilation` show in the unread report. | Eyes: iris and cornea. | [ ] |
+| A11 | `s11_teeth.vmt` | Plain lit material in the base colour. Works as of 4 December 2026. | Teeth. | [x] |
+| A12 | `s12_detail.vmt` | The detail checker repeats **8 times** across the face of the material (`$detailscale` 4 times the transform scale 2), not 2 times. | Fixed bug: a static detail transform overwrote `$detailscale`. | [ ] |
+| A13 | `s13_specular_tint.vmt` | Lit material with highlights from the texture alpha. With setting `tintSpecular` **on** the highlights are red, with it off they are white. | `tintSpecular` is now implemented. | [ ] |
+
+## B. Sky (drop all six `materials/skybox/smokesky*.vmt` together)
+
+| # | Check | Expected result | OK |
+| --- | --- | --- | --- |
+| B1 | One item, "Sky: smokesky", with a preview sphere and a skybox component. The world sky does not change (`activateImportedSky` is off). | | [ ] |
+| B2 | Orientation of the sides (turn `activateImportedSky` on, or look at the sphere from inside) | Facing the red face (`ft`): the green face (`lf`) is on your **right**, the yellow face (`rt`) on your left, the cyan face (`bk`) behind you (this is the seam measurement of `AGENTS.md`). Reported good on 4 December 2026 with `sky_borealis01`. | [ ] |
+| B3 | Top and bottom rotation | Facing the red face and looking up, the white band of the purple `up` face is at the edge **next to the green face** (your right) and its black band at the edge next to the cyan face (behind you). Looking down, see the note below for the grey face. | [ ] |
+| B4 | Mirroring | The black bands (left edge of every image) are on the **left** when you face a side. A mirrored face has it on the right. | [ ] |
+| B5 | **Brightness** (reported too dark on 4 December 2026) | Faces look like their colours, lit evenly, not dark. Read the log: each face prints `linear mean ... max ...`. A mean of 0.1 to 0.5 with a dark result means the engine side is wrong (try `skyLdrAs8Bit` on/off and report which of the two looks right). | [ ] |
+| B6 | The same sky with `skyLdrAs8Bit` off | Compare B5 with the half float cubemap. | [ ] |
+
+Note for B3: the bottom face is grey and its rotation default (3 clockwise turns) has never been confirmed. Report the edge the white
+band is at, and the setting `skyDownQuarterTurns` that puts it next to the red face.
+
+## C. Other file types
+
+| # | Drop | Expected result | OK |
+| --- | --- | --- | --- |
+| C1 | `lut/smoke_tint.raw` | A LUT material orb appears (the 2D debug texture of earlier versions is gone, only the 3D texture is attached). | [ ] |
+| C2 | Any single `.vtf` | A texture quad. Normal maps (`s_normal.vtf`) import as data with the green channel flipped. | [ ] |
+| C3 | A batch of all of A (13 `.vmt`) | A grid with one progress indicator each; every indicator disappears; a failure of one item does not stop the next. | [ ] |
+
+## D. Content lookup (needs a real game folder, not part of the generated set)
+
+| # | Check | Expected result | OK |
+| --- | --- | --- | --- |
+| D1 | A `.vmt` from a game folder whose textures are inside a `.vpk` | Textures are found through the `gameinfo.txt` search paths. | [ ] |
+| D2 | The same on Linux with mixed case folder names | Found, case is ignored. | [ ] |
+
+## Before reporting
+
+Send the mod log of the run with the rows that failed. The lines that matter are the shader line, the "unread parameters" line,
+the per texture timing lines, and for skies the `Sky face ...` lines.

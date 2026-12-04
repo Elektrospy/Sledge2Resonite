@@ -161,6 +161,56 @@ internal static class SkyPixels
     public static float SrgbToLinear(float value) =>
         value <= 0.04045f ? value / 12.92f : (float)Math.Pow((value + 0.055f) / 1.055f, 2.4f);
 
+    public static float LinearToSrgb(float value) =>
+        value <= 0.0031308f ? value * 12.92f : 1.055f * (float)Math.Pow(value, 1f / 2.4f) - 0.055f;
+
+    /// <summary>
+    /// Linear RGBA floats as 8 bit sRGB BGRA (the color channels go through the sRGB curve, clamped to 0 to 1, the alpha
+    /// channel is kept as is). This is the form of a cubemap that the engine's own cubemap creator makes from 8 bit pictures:
+    /// an 8 bit sky is stored this way (setting <c>skyLdrAs8Bit</c>) instead of as half floats.
+    /// </summary>
+    public static byte[] ToSrgbBgra8(float[] linearRgba)
+    {
+        var result = new byte[linearRgba.Length];
+        Parallel.For(0, linearRgba.Length / 4, pixel =>
+        {
+            int i = pixel * 4;
+            result[i + 0] = ToByte(LinearToSrgb(Math.Clamp(linearRgba[i + 2], 0f, 1f)));
+            result[i + 1] = ToByte(LinearToSrgb(Math.Clamp(linearRgba[i + 1], 0f, 1f)));
+            result[i + 2] = ToByte(LinearToSrgb(Math.Clamp(linearRgba[i + 0], 0f, 1f)));
+            result[i + 3] = ToByte(linearRgba[i + 3]);
+        });
+        return result;
+    }
+
+    /// <summary>
+    /// The mean and the biggest value of the color channels of an image (RGBA floats), for a log line that says how bright a
+    /// face came out. Meant to find out why a sky looks too dark without a debugger: a mean near 0 means the source
+    /// texture is dark, a normal mean with a dark result in game means the engine side is at fault.
+    /// </summary>
+    public static (float Mean, float Max) Describe(float[] rgba)
+    {
+        double sum = 0;
+        float max = 0f;
+        long count = 0;
+        for (int i = 0; i + 3 < rgba.Length; i += 4)
+        {
+            for (int c = 0; c < 3; c++)
+            {
+                float value = rgba[i + c];
+                sum += value;
+                if (value > max)
+                {
+                    max = value;
+                }
+            }
+
+            count += 3;
+        }
+
+        return (count == 0 ? 0f : (float)(sum / count), max);
+    }
+
     /// <summary>
     /// Resamples an image into a square face of <paramref name="size"/> pixels. Every pixel of the face looks up the
     /// source at <c>uv * scale + offset</c> (the transform of the material, see <see cref="SkyFaceMaterial.Transform"/>),

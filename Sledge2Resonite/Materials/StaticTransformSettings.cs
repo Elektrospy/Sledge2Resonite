@@ -48,7 +48,38 @@ internal sealed class StaticTransformSettings
         var settings = new StaticTransformSettings();
         settings.Main = settings.Pick(material, MainKeys, flipVertical);
         settings.Detail = settings.Pick(material, DetailKeys, flipVertical);
+
+        // The converter writes "$detailscale" to the detail scale first and this transform is applied after it, so
+        // without this step the transform would overwrite it. Source folds "$detailscale" into the detail matrix (the
+        // rows are scaled, translate included), so the combined transform is the transform times the detail scale.
+        float[] detailScale = material.GetUnitVector("$detailscale", 2);
+        if (settings.Detail is UvScaleOffset detail && detailScale != null)
+        {
+            settings.Detail = ApplyDetailScale(detail, detailScale);
+        }
+
         return settings;
+    }
+
+    /// <summary>
+    /// The detail transform with "$detailscale" folded in: <c>uv' = detailscale * (uv * S + O)</c>, so scale and offset are
+    /// both multiplied by it. One value is used for both axes. A scale that is not above 0 or not a number changes nothing.
+    /// </summary>
+    public static UvScaleOffset ApplyDetailScale(UvScaleOffset transform, float[] detailScale)
+    {
+        if (detailScale == null || detailScale.Length == 0)
+        {
+            return transform;
+        }
+
+        float x = detailScale[0];
+        float y = detailScale.Length > 1 ? detailScale[1] : x;
+        if (!float.IsFinite(x) || !float.IsFinite(y) || x <= 0f || y <= 0f)
+        {
+            return transform;
+        }
+
+        return new UvScaleOffset(transform.ScaleX * x, transform.ScaleY * y, transform.OffsetX * x, transform.OffsetY * y);
     }
 
     /// <summary>Converts one transform. Source rotates about the centre before it translates.</summary>

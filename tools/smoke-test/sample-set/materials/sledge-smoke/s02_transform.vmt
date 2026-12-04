@@ -1,0 +1,5 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "sledge-smoke/s_checker"
+	"$basetexturetransform" "center .5 .5 scale 1 1 rotate 0 translate 0 0.25"
+}

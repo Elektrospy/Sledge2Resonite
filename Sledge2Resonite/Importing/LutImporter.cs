@@ -23,16 +23,11 @@ internal static class LutImporter
             return;
         }
 
-        Bitmap2D rawBitmap = new(
-            rawBytes, LutLayout.RawWidth, LutLayout.RawHeight, TextureFormat.RGB24, false, ColorProfile.Linear, false);
         Bitmap3D cube = BuildCube(rawBytes);
-
-        // TODO: the 2D texture is only kept for debugging, remove it when done testing.
-        Uri rawUri = await targetSlot.Engine.LocalDB.SaveAssetAsync(rawBitmap).ConfigureAwait(false);
         Uri cubeUri = await targetSlot.Engine.LocalDB.SaveAssetAsync(cube).ConfigureAwait(false);
 
         await default(ToWorld);
-        AttachLutComponents(targetSlot, rawUri, cubeUri);
+        AttachLutComponents(targetSlot, cubeUri);
     }
 
     /// <summary>
@@ -63,19 +58,15 @@ internal static class LutImporter
 
     /// <summary>
     /// Each 32x32 block of the raw data is one depth slice of the 3D texture, which is the order the
-    /// volume expects its data in, so the bytes are used as they are (copied, the 2D texture owns the original).
+    /// volume expects its data in, so the bytes are used as they are.
     /// </summary>
     private static Bitmap3D BuildCube(byte[] rawBytes) =>
         new((byte[])rawBytes.Clone(), LutLayout.SliceSize, LutLayout.SliceSize, LutLayout.SliceSize,
             TextureFormat.RGB24, false, ColorProfile.Linear);
 
-    private static void AttachLutComponents(Slot slot, Uri rawUri, Uri cubeUri)
+    private static void AttachLutComponents(Slot slot, Uri cubeUri)
     {
         bool linear = ModSettings.ImportLutAsLinear;
-
-        var rawTexture = slot.AttachComponent<StaticTexture2D>();
-        rawTexture.URL.Value = rawUri;
-        rawTexture.FilterMode.Value = TextureFilterMode.Point;
 
         var lutTexture = slot.AttachComponent<StaticTexture3D>();
         lutTexture.URL.Value = cubeUri;

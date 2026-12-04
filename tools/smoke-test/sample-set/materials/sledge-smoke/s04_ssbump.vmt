@@ -1,0 +1,6 @@
+"LightmappedGeneric"
+{
+	"$basetexture" "sledge-smoke/s_base_plain"
+	"$bumpmap" "sledge-smoke/s_ssbump"
+	"$ssbump" 1
+}

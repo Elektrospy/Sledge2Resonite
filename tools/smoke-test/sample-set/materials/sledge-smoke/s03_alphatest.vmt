@@ -1,0 +1,6 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "sledge-smoke/s_alphatest"
+	"$alphatest" 1
+	"$nocull" 1
+}

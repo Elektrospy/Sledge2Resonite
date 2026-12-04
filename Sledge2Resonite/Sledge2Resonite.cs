@@ -78,6 +78,10 @@ public class Sledge2Resonite : ResoniteMod
         new("skyPreferHdr", "Build a sky from its HDR textures (\"$hdrcompressedtexture\", \"$hdrbasetexture\") when all six faces have one, as a floating point cubemap. Otherwise the 8 bit textures are used", () => true);
 
     [AutoRegisterConfigKey]
+    internal static ModConfigurationKey<bool> SkyLdrAs8BitKey =
+        new("skyLdrAs8Bit", "Store a sky made from 8 bit textures as an 8 bit sRGB cubemap, like the engine's own cubemap import, instead of a half float one. Turn it off if the sky looks wrong", () => true);
+
+    [AutoRegisterConfigKey]
     internal static ModConfigurationKey<bool> ActivateImportedSkyKey =
         new("activateImportedSky", "Make an imported sky the skybox of the world right away", () => false);
 
