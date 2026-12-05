@@ -101,14 +101,15 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         await default(ToWorld);
         Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
         progress.PlaceSlot(slot);
-        PbsTarget pbsMaterial = PbsTarget.Create(slot, settings.UseDualSided);
-        if (settings.UseDualSided)
+        bool dualSided = settings.UseDualSided && ModSettings.DoubleSidedMaterials;
+        PbsTarget pbsMaterial = PbsTarget.Create(slot, dualSided);
+        if (dualSided)
         {
             ModLog.Info("$nocull: using the double sided PBS specular material");
         }
         else if (settings.DoubleSided)
         {
-            ModLog.Info("$nocull: the material has detail or height maps, which the double sided PBS material lacks, so it stays single sided");
+            ModLog.Info("$nocull: the material stays single sided (setting doubleSidedMaterials is off, or it has detail or height maps)");
         }
         await progress.AttachAsync(slot);
         await default(ToBackground);

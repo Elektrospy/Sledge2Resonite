@@ -27,11 +27,15 @@ public class Sledge2Resonite : ResoniteMod
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<float> ImportGridSpacingKey =
-        new("importGridSpacing", "Smallest distance in meters between the centres of the items of a batch import grid (bigger items get the room they need)", () => 0.5f);
+        new("importGridSpacing", "Smallest distance in meters between the centres of the items of a batch import grid (bigger items get the room they need)", () => 0.25f);
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> TintSpecularKey =
         new("tintSpecular", "Tint Specular Textures on Import", () => false);
+
+    [AutoRegisterConfigKey]
+    internal static readonly ModConfigurationKey<bool> DoubleSidedMaterialsKey =
+        new("doubleSidedMaterials", "Use the double sided PBS material for '$nocull' (the engine's dual sided materials currently have render issues, so this is off)", () => false);
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<string> ContentSearchPathsKey =

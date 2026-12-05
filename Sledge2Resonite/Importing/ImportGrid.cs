@@ -21,7 +21,7 @@ namespace Sledge2Resonite.Importing;
 internal sealed class ImportGrid
 {
     /// <summary>Space between the edges of two neighbours, in meters for a user of normal size.</summary>
-    private const float GapBetweenItems = 0.1f;
+    private const float GapBetweenItems = 0.05f;
 
     private const string ProgressSlotName = "Import progress";
 

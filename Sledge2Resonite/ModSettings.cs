@@ -16,12 +16,15 @@ internal static class ModSettings
         get
         {
             float spacing = Get(Sledge2Resonite.ImportGridSpacingKey);
-            return spacing > 0.01f ? spacing : 0.5f;
+            return spacing > 0.01f ? spacing : 0.25f;
         }
     }
 
     /// <summary>Extra folders and archives to search for textures, see <see cref="Content.GameInfo.SplitLocations"/>.</summary>
     public static string ContentSearchPaths => Get(Sledge2Resonite.ContentSearchPathsKey) ?? string.Empty;
+
+    /// <summary>"$nocull" gives the double sided PBS material. Off by default: it has render issues.</summary>
+    public static bool DoubleSidedMaterials => Get(Sledge2Resonite.DoubleSidedMaterialsKey);
 
     public static bool TintSpecular => Get(Sledge2Resonite.TintSpecularKey);
     public static bool GenerateFrameAtlas => Get(Sledge2Resonite.GenerateFrameAtlasKey);

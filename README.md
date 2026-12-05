@@ -106,7 +106,7 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
 
 ## Notes
 * Materials
-  * `$nocull` materials use the double sided PBS material. It has no detail or height slots, so a material with those stays single sided
+  * `$nocull` materials stay single sided. The engine's dual sided PBS materials have render issues; the setting `doubleSidedMaterials` switches them on (not for materials with detail or height maps)
   * Each shader has its own conversion (see the table above), unknown shaders fall back to the PBS Specular one
 * Textures
   * Image flags inside the header are partially ignored
