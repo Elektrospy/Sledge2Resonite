@@ -90,6 +90,25 @@ internal static class GameInfo
         }
     }
 
+    /// <summary>
+    /// Splits the setting "contentSearchPaths" into its locations: separated by ";" or line breaks, surrounding
+    /// spaces and quotes removed, backslashes turned into "/", empty entries dropped.
+    /// </summary>
+    public static List<string> SplitLocations(string setting)
+    {
+        var result = new List<string>();
+        foreach (string part in (setting ?? string.Empty).Split(new[] { ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            string location = part.Trim().Trim('"', '\'').Trim().Replace('\\', '/');
+            if (location.Length > 0)
+            {
+                result.Add(location);
+            }
+        }
+
+        return result;
+    }
+
     /// <summary>Joins two paths and resolves "." and ".." without touching the disk.</summary>
     public static string Combine(string root, string relative)
     {

@@ -162,6 +162,26 @@ internal static class ParameterReportTests
         });
 
         // --- what is left over --------------------------------------------------------------------
+        TestRunner.Add("pbs settings: $nocull asks for the double sided material, and is read", () =>
+        {
+            Vmt vmt = Material("\"$basetexture\" \"a/b\" \"$nocull\" 1");
+            PbsSettings settings = Pbs(vmt);
+            Assert.True(settings.DoubleSided);
+            Assert.True(settings.UseDualSided);
+            Assert.Equal(0, UnreadParameterReport.Find(vmt).Count);
+
+            Assert.False(Pbs(Material("\"$basetexture\" \"a/b\"")).DoubleSided);
+            Assert.False(Pbs(Material("\"$basetexture\" \"a/b\"")).UseDualSided);
+        });
+
+        TestRunner.Add("pbs settings: detail and height maps keep the single sided material, which has their slots", () =>
+        {
+            Assert.False(Pbs(Material("\"$basetexture\" \"a/b\" \"$nocull\" 1 \"$detail\" \"a/d\"")).UseDualSided);
+            Assert.False(Pbs(Material("\"$basetexture\" \"a/b\" \"$nocull\" 1 \"$normalmap2\" \"a/n\"")).UseDualSided);
+            Assert.False(Pbs(Material("\"$basetexture\" \"a/b\" \"$nocull\" 1 \"$heightmap\" \"a/h\"")).UseDualSided);
+            Assert.True(Pbs(Material("\"$basetexture\" \"a/b\" \"$nocull\" 1 \"$bumpmap\" \"a/n\"")).UseDualSided);
+        });
+
         TestRunner.Add("pbs settings: only the parameters nothing converts stay unread", () =>
         {
             Vmt vmt = Material(@"

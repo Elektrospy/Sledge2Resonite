@@ -114,6 +114,9 @@ internal sealed class SledgeImporter
                 progress.Fail("Import failed: " + ex.Message);
             }
         }
+
+        // The size of every item is known now, so give each one the room it needs.
+        await grid.FinishAsync();
     }
 
     private async Task ImportVtfAsync(string path, ImportProgress progress)
@@ -168,7 +171,7 @@ internal sealed class SledgeImporter
         }
 
         progress.Report(ImportPhases.Load.Start, "Reading the material");
-        ContentManager content = ContentManager.ForImportedFile(path);
+        ContentManager content = ContentManager.ForImportedFile(path, ModSettings.ContentSearchPaths);
         Vmt material = Vmt.Parse(vmtText, materialName, content.LoadVmtInclude);
 
         foreach (string diagnostic in material.Diagnostics)
@@ -256,7 +259,7 @@ internal sealed class SledgeImporter
         using Stream stream = content.Open(contentPath);
         if (stream == null)
         {
-            ModLog.Info($"Texture not found in the game content: {contentPath}");
+            ModLog.Info($"Texture not found in the game content ({content.Description}): {contentPath}");
             return null;
         }
 

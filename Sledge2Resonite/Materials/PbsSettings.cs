@@ -55,6 +55,36 @@ internal sealed record PbsSettings
     /// <summary>"$pomscale", the height of the height map. Null when not given.</summary>
     public float? HeightScale { get; init; }
 
+    /// <summary>"$nocull": both sides of the surface are drawn.</summary>
+    public bool DoubleSided { get; init; }
+
+    /// <summary>
+    /// The material needs a detail texture, a detail normal map or a height map. Only the single sided PBS materials
+    /// of the engine have those slots, the double sided ones do not.
+    /// </summary>
+    public bool NeedsDetailOrHeight
+    {
+        get
+        {
+            foreach (KeyValuePair<string, string> texture in Textures)
+            {
+                if (texture.Key is "$detail" or "$normalmap2" or "$heightmap")
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Whether the conversion uses the double sided PBS material: the VMT asks for it and nothing it needs is
+    /// missing from that material (see <see cref="NeedsDetailOrHeight"/>). Resonite's PBS materials cannot turn off
+    /// culling, only the DualSided variants draw both sides.
+    /// </summary>
+    public bool UseDualSided => DoubleSided && !NeedsDetailOrHeight;
+
     /// <summary>
     /// Reads the settings. The alpha and specular rules differ per shader (see <see cref="AlphaUsage"/> and
     /// <see cref="SpecularSettings"/>), so the converter resolves them and passes them in.
@@ -91,6 +121,7 @@ internal sealed record PbsSettings
             Emission = material.GetBool("$selfillum"),
             EmissionTint = material.GetUnitVector("$selfillumtint", 3),
             HeightScale = float.IsNaN(height) ? null : height,
+            DoubleSided = material.GetBool("$nocull"),
         };
     }
 }

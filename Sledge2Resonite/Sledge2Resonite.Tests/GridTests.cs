@@ -96,5 +96,104 @@ internal static class GridTests
                 Assert.True(seen.Add($"{p.X:F3}/{p.Y:F3}") || i >= 10, $"item {i} is on a free cell");
             }
         });
+
+        // --- Packing by measured size ----------------------------------------------------------------
+        TestRunner.Add("Grid pack: without known sizes it is the same grid as Offset", () =>
+        {
+            foreach ((int count, int perRow) in new[] { (1, 5), (3, 5), (7, 5), (12, 4), (23, 4), (9, 0) })
+            {
+                var unknown = new GridLayout.ItemSize[count];
+                var packed = GridLayout.Pack(unknown, perRow, 0.75f, 0.1f);
+                for (int i = 0; i < count; i++)
+                {
+                    var expected = GridLayout.Offset(i, count, perRow, 0.75f);
+                    Assert.Floats(new[] { expected.X, expected.Y }, new[] { packed[i].X, packed[i].Y }, $"{count} items, {i}");
+                }
+            }
+        });
+
+        TestRunner.Add("Grid pack: items smaller than the spacing keep the spacing", () =>
+        {
+            var sizes = new[] { new GridLayout.ItemSize(0.2f, 0.2f), new GridLayout.ItemSize(0.3f, 0.1f), new GridLayout.ItemSize(0.1f, 0.3f) };
+            var packed = GridLayout.Pack(sizes, 5, 1f, 0.1f);
+            Assert.Floats(new[] { -1f, 0f, 1f }, new[] { packed[0].X, packed[1].X, packed[2].X });
+        });
+
+        TestRunner.Add("Grid pack: a wide item pushes its neighbours away, with the gap kept", () =>
+        {
+            var sizes = new[] { new GridLayout.ItemSize(0.2f, 0.2f), new GridLayout.ItemSize(3f, 1f), new GridLayout.ItemSize(0.2f, 0.2f) };
+            var packed = GridLayout.Pack(sizes, 5, 0.5f, 0.2f);
+            // The edge of the wide item (centre +- 1.5) is at least the gap away from the cells next to it.
+            Assert.True(packed[1].X - 1.5f - packed[0].X >= 0.1f - 1e-4f, "left neighbour");
+            Assert.True(packed[2].X - (packed[1].X + 1.5f) >= 0.1f - 1e-4f, "right neighbour");
+            Assert.True(packed[0].X < packed[1].X && packed[1].X < packed[2].X, "order");
+        });
+
+        TestRunner.Add("Grid pack: a tall item makes its row high enough, the next row starts below it", () =>
+        {
+            var sizes = new[]
+            {
+                new GridLayout.ItemSize(0.2f, 0.2f), new GridLayout.ItemSize(0.2f, 2f),
+                new GridLayout.ItemSize(0.2f, 0.2f), new GridLayout.ItemSize(0.2f, 0.2f),
+            };
+            var packed = GridLayout.Pack(sizes, 2, 0.5f, 0.2f);
+            float rowOneBottom = packed[1].Y - (2f + 0.2f) / 2f;
+            Assert.True(packed[2].Y + 0.25f <= rowOneBottom + 1e-4f, "second row below the tall item");
+            Assert.Floats(new[] { packed[0].Y, packed[0].Y }, new[] { packed[1].Y, packed[0].Y }, "one row shares its centre line");
+        });
+
+        TestRunner.Add("Grid pack: the whole grid is centred, whatever the sizes", () =>
+        {
+            var sizes = new[]
+            {
+                new GridLayout.ItemSize(1f, 0.5f), new GridLayout.ItemSize(2f, 1f), new GridLayout.ItemSize(0.4f, 0.4f),
+                new GridLayout.ItemSize(3f, 0.2f), new GridLayout.ItemSize(0.1f, 0.1f),
+            };
+            var packed = GridLayout.Pack(sizes, 3, 0.5f, 0.1f);
+            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                float w = System.Math.Max(0.5f, sizes[i].Width + 0.1f), h = System.Math.Max(0.5f, sizes[i].Height + 0.1f);
+                minX = System.Math.Min(minX, packed[i].X - w / 2); maxX = System.Math.Max(maxX, packed[i].X + w / 2);
+                minY = System.Math.Min(minY, packed[i].Y - h / 2); maxY = System.Math.Max(maxY, packed[i].Y + h / 2);
+            }
+
+            Assert.Floats(new[] { 0f }, new[] { (minY + maxY) / 2f }, "vertical centre");
+            // The widest row is centred, the others start at its left edge.
+            Assert.Floats(new[] { 0f }, new[] { (minX + maxX) / 2f }, "horizontal centre");
+        });
+
+        TestRunner.Add("Grid pack: no two cells overlap in a mixed batch", () =>
+        {
+            var rng = new System.Random(7);
+            var sizes = new GridLayout.ItemSize[17];
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                sizes[i] = new GridLayout.ItemSize((float)rng.NextDouble() * 3f, (float)rng.NextDouble() * 2f);
+            }
+
+            var packed = GridLayout.Pack(sizes, 4, 0.5f, 0.1f);
+            for (int a = 0; a < sizes.Length; a++)
+            {
+                for (int b = a + 1; b < sizes.Length; b++)
+                {
+                    float dx = System.Math.Abs(packed[a].X - packed[b].X);
+                    float dy = System.Math.Abs(packed[a].Y - packed[b].Y);
+                    float wa = System.Math.Max(0.5f, sizes[a].Width + 0.1f), wb = System.Math.Max(0.5f, sizes[b].Width + 0.1f);
+                    float ha = System.Math.Max(0.5f, sizes[a].Height + 0.1f), hb = System.Math.Max(0.5f, sizes[b].Height + 0.1f);
+                    bool apartX = dx >= (wa + wb) / 2f - 1e-3f;
+                    bool apartY = dy >= (ha + hb) / 2f - 1e-3f;
+                    Assert.True(apartX || apartY, $"items {a} and {b} overlap");
+                }
+            }
+        });
+
+        TestRunner.Add("Grid pack: nonsense sizes count as unknown", () =>
+        {
+            var sizes = new[] { new GridLayout.ItemSize(float.NaN, -1f), new GridLayout.ItemSize(float.PositiveInfinity, 0f) };
+            var packed = GridLayout.Pack(sizes, 5, 1f, 0.1f);
+            Assert.Floats(new[] { -0.5f, 0.5f }, new[] { packed[0].X, packed[1].X });
+            Assert.Equal(0, GridLayout.Pack(new GridLayout.ItemSize[0], 5, 1f, 0.1f).Length);
+        });
     }
 }

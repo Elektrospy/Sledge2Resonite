@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Sledge2Resonite.Importing;
 
@@ -46,4 +47,70 @@ internal static class GridLayout
         float y = ((rows - 1) / 2f - row) * spacing;
         return (x, y);
     }
+
+    /// <summary>The extent of an imported item in the plane of the grid, in meters. Zero or less means it is not known.</summary>
+    public readonly record struct ItemSize(float Width, float Height);
+
+    /// <summary>
+    /// The centres of all items of a batch when each item gets the room it needs. A cell is as wide and high as its
+    /// item plus <paramref name="gap"/>, but never smaller than <paramref name="spacing"/>, so small items keep the
+    /// distance of <see cref="Offset"/> and big ones no longer overlap their neighbours. An item of unknown size has
+    /// a cell of <paramref name="spacing"/>. Items are placed left to right in rows of
+    /// <see cref="ItemsPerRow"/> and rows below each other. Every row starts at the same left edge (the columns of the
+    /// full rows stay, an incomplete last row is not centred), the row is as high as its biggest cell, and
+    /// the whole grid is centred on (0, 0). With no known sizes the result equals <see cref="Offset"/>.
+    /// </summary>
+    public static (float X, float Y)[] Pack(IReadOnlyList<ItemSize> sizes, int itemsPerRow, float spacing, float gap)
+    {
+        int count = sizes.Count;
+        var result = new (float X, float Y)[count];
+        if (count == 0)
+        {
+            return result;
+        }
+
+        int perRow = ItemsPerRow(count, itemsPerRow);
+        int rows = (count + perRow - 1) / perRow;
+
+        var cellWidth = new float[count];
+        var cellHeight = new float[count];
+        var rowWidth = new float[rows];
+        var rowHeight = new float[rows];
+        for (int i = 0; i < count; i++)
+        {
+            cellWidth[i] = Cell(sizes[i].Width, spacing, gap);
+            cellHeight[i] = Cell(sizes[i].Height, spacing, gap);
+
+            int row = i / perRow;
+            rowWidth[row] += cellWidth[i];
+            rowHeight[row] = Math.Max(rowHeight[row], cellHeight[i]);
+        }
+
+        float gridWidth = 0f;
+        float gridHeight = 0f;
+        for (int row = 0; row < rows; row++)
+        {
+            gridWidth = Math.Max(gridWidth, rowWidth[row]);
+            gridHeight += rowHeight[row];
+        }
+
+        float rowTop = gridHeight / 2f;
+        for (int row = 0; row < rows; row++)
+        {
+            float x = -gridWidth / 2f;
+            float centreY = rowTop - rowHeight[row] / 2f;
+            for (int i = row * perRow; i < Math.Min(count, (row + 1) * perRow); i++)
+            {
+                result[i] = (x + cellWidth[i] / 2f, centreY);
+                x += cellWidth[i];
+            }
+
+            rowTop -= rowHeight[row];
+        }
+
+        return result;
+    }
+
+    private static float Cell(float extent, float spacing, float gap) =>
+        extent > 0f && float.IsFinite(extent) ? Math.Max(spacing, extent + gap) : spacing;
 }

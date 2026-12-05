@@ -77,7 +77,7 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
     private const int BytesPerPixel = 4;
 
     private sealed record MaterialBuild(
-        PBS_Specular Material,
+        PbsTarget Material,
         Slot Slot,
         PbsSettings Settings,
         VtfFile NormalMapVtf,
@@ -101,7 +101,15 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         await default(ToWorld);
         Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
         progress.PlaceSlot(slot);
-        PBS_Specular pbsMaterial = slot.CreateMaterialOrb<PBS_Specular>();
+        PbsTarget pbsMaterial = PbsTarget.Create(slot, settings.UseDualSided);
+        if (settings.UseDualSided)
+        {
+            ModLog.Info("$nocull: using the double sided PBS specular material");
+        }
+        else if (settings.DoubleSided)
+        {
+            ModLog.Info("$nocull: the material has detail or height maps, which the double sided PBS material lacks, so it stays single sided");
+        }
         await progress.AttachAsync(slot);
         await default(ToBackground);
 
@@ -123,7 +131,7 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         await ApplyHeightMapScaleAsync(build);
 
         progress.Report(ImportPhases.Finish.Start, "Animation and scrolling");
-        await TextureProxies.ApplyAsync(build.Slot, material, build.Material, animated);
+        await TextureProxies.ApplyAsync(build.Slot, material, build.Material.Component, animated);
     }
 
     #region Texture assignment
@@ -135,7 +143,7 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
     private static async Task<VtfFile> AssignTexturesAsync(
         PbsSettings settings,
         Slot slot,
-        PBS_Specular material,
+        PbsTarget material,
         AnimatedTextureProxy animated,
         IImportProgress progress)
     {
@@ -170,7 +178,11 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
                     material.AlbedoTexture.Target = texture;
                     break;
                 case "$detail":
-                    material.DetailAlbedoTexture.Target = texture;
+                    LogUnsupportedWithoutDetail(material, property.Key);
+                    if (material.Lit is { } litDetailAlbedoTexture)
+                    {
+                        litDetailAlbedoTexture.DetailAlbedoTexture.Target = texture;
+                    }
                     break;
                 case "$normalmap":
                 case "$bumpmap":
@@ -178,10 +190,18 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
                     normalMapVtf = vtf;
                     break;
                 case "$normalmap2":
-                    material.DetailNormalMap.Target = texture;
+                    LogUnsupportedWithoutDetail(material, property.Key);
+                    if (material.Lit is { } litDetailNormalMap)
+                    {
+                        litDetailNormalMap.DetailNormalMap.Target = texture;
+                    }
                     break;
                 case "$heightmap":
-                    material.HeightMap.Target = texture;
+                    LogUnsupportedWithoutDetail(material, property.Key);
+                    if (material.Lit is { } litHeightMap)
+                    {
+                        litHeightMap.HeightMap.Target = texture;
+                    }
                     break;
             }
 
@@ -225,9 +245,19 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
             _ => TextureRole.Specular,
         };
 
+    /// <summary>Cannot happen with the current choice of material (see <see cref="PbsSettings.UseDualSided"/>), kept as a guard.</summary>
+    private static void LogUnsupportedWithoutDetail(PbsTarget material, string key)
+    {
+        if (material.Lit == null)
+        {
+            ModLog.Info($"{key} is not used: the double sided material has no slot for it");
+        }
+    }
+
     private static void LogMissingTexture(string texturePath)
     {
-        ModLog.Error($"Texture was not found in dictionary with name {TexturePathResolver.GetTextureName(texturePath)}");
+        // Not an error of the mod, the content search already logged where it looked. The material is imported without it.
+        ModLog.Info($"Texture {TexturePathResolver.GetTextureName(texturePath)} is not available, the material is imported without it");
         ModLog.Debug("Known textures: " + string.Join(", ", SledgeAssetCache.TextureNames));
     }
 
@@ -242,11 +272,11 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
             return;
         }
 
-        await WorldThread.RunAsync(() => build.Material.BlendMode.Value = BlendMode.Cutout);
+        await WorldThread.RunAsync(() => build.Material.SetCutout());
 
         if (build.Settings.Alpha.AlphaTestReference is float cutoff)
         {
-            await WorldThread.RunAsync(() => build.Material.AlphaCutoff.Value = cutoff);
+            await WorldThread.RunAsync(() => build.Material.SetAlphaCutoff(cutoff));
         }
     }
 
@@ -255,7 +285,7 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         if (build.Settings.Alpha.Translucent)
         {
             ModLog.Info("alphablend: translucent");
-            await WorldThread.RunAsync(() => build.Material.BlendMode.Value = BlendMode.Alpha);
+            await WorldThread.RunAsync(() => build.Material.SetAlphaBlend());
         }
     }
 
@@ -329,7 +359,7 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
             return;
         }
 
-        Bitmap2D specularMap = TextureFactory.CreateBitmap(albedoVtf, TextureRole.SpecularFromAlbedo, generateMipmaps: true);
+        Bitmap2D specularMap = TextureFactory.CreateBitmap(albedoVtf, TextureRole.SpecularFromAlbedo);
         await AssignSpecularMapAsync(build, specularMap);
     }
 
@@ -517,19 +547,19 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
 
     private static async Task ApplyDetailScaleAsync(MaterialBuild build)
     {
-        if (build.Settings.DetailScale is not { } scale)
+        if (build.Settings.DetailScale is not { } scale || build.Material.Lit is not { } lit)
         {
             return;
         }
 
-        await WorldThread.RunAsync(() => build.Material.DetailTextureScale.Value = new float2(scale[0], scale[1]));
+        await WorldThread.RunAsync(() => lit.DetailTextureScale.Value = new float2(scale[0], scale[1]));
     }
 
     private static async Task ApplyHeightMapScaleAsync(MaterialBuild build)
     {
-        if (build.Settings.HeightScale is float scale)
+        if (build.Settings.HeightScale is float scale && build.Material.Lit is { } lit)
         {
-            await WorldThread.RunAsync(() => build.Material.HeightScale.Value = scale);
+            await WorldThread.RunAsync(() => lit.HeightScale.Value = scale);
         }
     }
 

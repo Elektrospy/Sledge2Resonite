@@ -38,7 +38,8 @@ The mod will try to do an in place conversion and spawn the result in front of y
 Several files dropped together are laid out in a grid, each with its own progress indicator.
 
 Materials find their textures in the game folder they were dropped from: the folder above the `materials` folder of the `.vmt`,
-then the search paths of its `gameinfo.txt` (loose folders and `.vpk` archives). File names are matched ignoring case.
+then the search paths of its `gameinfo.txt` (loose folders and `.vpk` archives). The `gameinfo.txt` is looked for above that folder, or directly below it. File names are matched ignoring case.
+For exported materials without a game folder around them, add the folders or `.vpk` files that hold the textures to the setting `contentSearchPaths`.
 
 To import a skybox, drop all six material files of the sky together (for example `sky_day01_01bk.vmt`, `dn`, `ft`, `lf`, `rt`, `up`).
 They become one cubemap with a skybox component and a preview sphere. The skybox is not activated automatically (see the settings).
@@ -74,6 +75,7 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
   * Applies the $color values as tint directly to the specular texture rgb pixels
 * textureRows
   * Defines the number of imported items per row of the grid of a batch import (0 for a square grid)
+* contentSearchPaths: extra folders and `.vpk` files to search for textures, separated by `;`, for exported materials with no game folder around them (a folder also adds the archives in it)
 * importGridSpacing
   * Distance in meters between the items of that grid. Raise it if big items overlap
 * Generate frame atlas
@@ -104,6 +106,7 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
 
 ## Notes
 * Materials
+  * `$nocull` materials use the double sided PBS material. It has no detail or height slots, so a material with those stays single sided
   * Each shader has its own conversion (see the table above), unknown shaders fall back to the PBS Specular one
 * Textures
   * Image flags inside the header are partially ignored
@@ -119,7 +122,7 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
 * Water is a tinted, transparent surface with its normal map: no refraction, reflection tint or depth fade
 * Eyes (cornea, refraction) and ropes (spline geometry) need mesh data and wait for model import
 * Particle systems (`.pcf`) are not imported yet, they are planned
-* Sky face orientation is not confirmed in game (see the settings)
+* Sky face orientation is confirmed for the sides and the top; the rotation of the bottom face is not (see the settings)
 * With separate frame textures, maps made from other textures (emission, specular from an alpha channel) show the first frame only. Use `animatedTextureMode` = `Atlas` for such a material
 * Specular color tints look weird
   * This is a Resonite specific issue, since the tint doesn't only affect the reflective parts.

@@ -369,6 +369,69 @@ internal static class ContentTests
             });
         });
 
+        TestRunner.Add("content manager: a gameinfo.txt in a folder below the dropped folder is used (an export with the mod folder inside)", () =>
+        {
+            WithTempFolder(root =>
+            {
+                string export = Path.Combine(root, "Exports", "root");
+                WriteFile(export, "materials/glass/a.vmt", "\"vertexlitgeneric\" { }");
+                WriteFile(export, "bms/gameinfo.txt",
+                    "\"GameInfo\" { FileSystem { SearchPaths { game |gameinfo_path|bms_textures.vpk } } }");
+                File.WriteAllBytes(Path.Combine(export, "bms", "bms_textures_dir.vpk"),
+                    new VpkBuilder().Add("materials/glass/pane.vtf", "PANE").BuildDirectory(2));
+
+                ContentManager content = ContentManager.ForImportedFile(Path.Combine(export, "materials", "glass", "a.vmt"));
+                Assert.Equal("PANE", ReadText(content.Open("materials/glass/pane.vtf")), "found in the archive of the gameinfo below");
+            });
+        });
+
+        TestRunner.Add("content manager: contentSearchPaths adds a folder with its archives, an archive file and a relative path", () =>
+        {
+            WithTempFolder(root =>
+            {
+                string export = Path.Combine(root, "Exports", "root");
+                WriteFile(export, "materials/glass/a.vmt", "\"vertexlitgeneric\" { }");
+                string install = Path.Combine(root, "Install", "bms");
+                Directory.CreateDirectory(install);
+                File.WriteAllBytes(Path.Combine(install, "bms_textures_dir.vpk"),
+                    new VpkBuilder().Add("materials/glass/pane.vtf", "PANE").BuildDirectory(2));
+                File.WriteAllBytes(Path.Combine(root, "Install", "extra_dir.vpk"),
+                    new VpkBuilder().Add("materials/glass/extra.vtf", "EXTRA").BuildDirectory(1));
+                WriteFile(export, "more/materials/glass/relative.vtf", "REL");
+                string vmt = Path.Combine(export, "materials", "glass", "a.vmt");
+
+                ContentManager none = ContentManager.ForImportedFile(vmt);
+                Assert.False(none.Exists("materials/glass/pane.vtf"), "nothing is found without the setting");
+
+                string setting = install + ";\"" + Path.Combine(root, "Install", "extra_dir.vpk") + "\"\n more ";
+                ContentManager content = ContentManager.ForImportedFile(vmt, setting);
+                Assert.Equal("PANE", ReadText(content.Open("materials/glass/pane.vtf")), "archive in a plain folder");
+                Assert.Equal("EXTRA", ReadText(content.Open("materials/glass/extra.vtf")), "archive file with _dir in its name");
+                Assert.Equal("REL", ReadText(content.Open("materials/glass/relative.vtf")), "relative to the dropped game folder");
+
+                Assert.False(ContentManager.ForImportedFile(vmt).Exists("materials/glass/pane.vtf"), "the cache does not mix settings");
+            });
+        });
+
+        TestRunner.Add("content manager: a contentSearchPaths entry that does not exist is skipped", () =>
+        {
+            WithTempFolder(root =>
+            {
+                WriteFile(root, "materials/a.vmt", "\"x\" { }");
+                ContentManager content = ContentManager.ForImportedFile(Path.Combine(root, "materials", "a.vmt"), "/no/such/place;nothing.vpk");
+                Assert.Equal(1, content.Providers.Count, "only the dropped folder");
+            });
+        });
+
+        TestRunner.Add("game info: the contentSearchPaths setting is split into clean locations", () =>
+        {
+            Assert.Equal(0, GameInfo.SplitLocations(null).Count, "null");
+            Assert.Equal(0, GameInfo.SplitLocations("  ;; \n").Count, "blank");
+            Assert.Equal(
+                "/a/b|C:/x y/z.vpk|rel/dir",
+                string.Join("|", GameInfo.SplitLocations(" /a/b ; \"C:\\x y\\z.vpk\" \r\n 'rel/dir' ")));
+        });
+
         TestRunner.Add("content manager: a file outside a materials folder has no content to search", () =>
         {
             WithTempFolder(root =>

@@ -90,7 +90,7 @@ internal sealed class UnlitGenericParser : SourceMaterialConverter
 
         if (!SledgeAssetCache.TryGetTextureByPath(path, out VtfFile vtf))
         {
-            ModLog.Error($"Texture was not found in dictionary with name {TexturePathResolver.GetTextureName(path)}");
+            ModLog.Info($"Texture {TexturePathResolver.GetTextureName(path)} is not available, the material is imported without it");
             return;
         }
 

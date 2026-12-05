@@ -10,7 +10,7 @@ internal static class ModSettings
     /// <summary>How many imported items are in a row of the grid a batch import is laid out in.</summary>
     public static int TextureRows => Get(Sledge2Resonite.TextureRowsKey);
 
-    /// <summary>Distance in meters between the centres of two items of a batch grid.</summary>
+    /// <summary>Smallest distance in meters between the centres of two items of a batch grid; an item bigger than that gets a bigger cell.</summary>
     public static float ImportGridSpacing
     {
         get
@@ -19,6 +19,9 @@ internal static class ModSettings
             return spacing > 0.01f ? spacing : 0.5f;
         }
     }
+
+    /// <summary>Extra folders and archives to search for textures, see <see cref="Content.GameInfo.SplitLocations"/>.</summary>
+    public static string ContentSearchPaths => Get(Sledge2Resonite.ContentSearchPathsKey) ?? string.Empty;
 
     public static bool TintSpecular => Get(Sledge2Resonite.TintSpecularKey);
     public static bool GenerateFrameAtlas => Get(Sledge2Resonite.GenerateFrameAtlasKey);

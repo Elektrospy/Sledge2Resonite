@@ -27,11 +27,18 @@ public class Sledge2Resonite : ResoniteMod
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<float> ImportGridSpacingKey =
-        new("importGridSpacing", "Distance in meters between the items of a batch import grid", () => 0.5f);
+        new("importGridSpacing", "Smallest distance in meters between the centres of the items of a batch import grid (bigger items get the room they need)", () => 0.5f);
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> TintSpecularKey =
         new("tintSpecular", "Tint Specular Textures on Import", () => false);
+
+    [AutoRegisterConfigKey]
+    internal static readonly ModConfigurationKey<string> ContentSearchPathsKey =
+        new("contentSearchPaths",
+            "Extra folders and .vpk files to search for textures, separated by ';'. For exported materials that have no game folder " +
+            "(with a gameinfo.txt) around them. A folder also adds the .vpk archives in it, a relative path starts at the dropped game folder",
+            () => string.Empty);
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> GenerateFrameAtlasKey =

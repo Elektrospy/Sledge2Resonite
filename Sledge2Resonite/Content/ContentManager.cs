@@ -40,7 +40,12 @@ internal sealed class ContentManager : IContentProvider
     /// The content of the game that an imported file belongs to. The result is reused for other files of the same
     /// game until <see cref="ClearCache"/>, so a VPK directory is read once per import.
     /// </summary>
-    public static ContentManager ForImportedFile(string importedPath)
+    /// <param name="importedPath">A file below a "materials" folder.</param>
+    /// <param name="extraLocations">
+    /// The setting "contentSearchPaths" (see <see cref="GameInfo.SplitLocations"/>): more folders and archives to search
+    /// after the ones of the gameinfo.txt, for exported content that has no game folder around it.
+    /// </param>
+    public static ContentManager ForImportedFile(string importedPath, string extraLocations = null)
     {
         // Without a "materials" folder in the path there is no telling where the game folder is, and the
         // texture paths in the material mean nothing, so there is nothing to search.
@@ -49,12 +54,13 @@ internal sealed class ContentManager : IContentProvider
             return new ContentManager(Array.Empty<IContentProvider>());
         }
 
+        string cacheKey = gameRoot + "\n" + extraLocations;
         lock (Cache)
         {
-            if (!Cache.TryGetValue(gameRoot, out ContentManager manager))
+            if (!Cache.TryGetValue(cacheKey, out ContentManager manager))
             {
-                manager = Build(gameRoot);
-                Cache[gameRoot] = manager;
+                manager = Build(gameRoot, extraLocations);
+                Cache[cacheKey] = manager;
             }
 
             return manager;
@@ -118,18 +124,27 @@ internal sealed class ContentManager : IContentProvider
         return null;
     }
 
-    private static ContentManager Build(string gameRoot)
+    private static ContentManager Build(string gameRoot, string extraLocations)
     {
         var providers = new List<IContentProvider>();
         var added = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         AddFolder(providers, added, gameRoot);
 
-        string gameInfoPath = FindGameInfo(gameRoot);
+        string gameInfoPath = FindGameInfo(gameRoot) ?? FindGameInfoBelow(gameRoot);
         if (gameInfoPath != null)
         {
+            ModLog.Info($"Using {gameInfoPath} for the content search paths");
             AddGameInfoPaths(providers, added, gameInfoPath);
         }
+        else
+        {
+            ModLog.Info($"No gameinfo.txt in {gameRoot}, in the {GameInfoSearchLevels - 1} folders above it or in the folders directly below it, " +
+                        "so no .vpk archives are known. If the textures are in a game folder or archive somewhere else, " +
+                        "add its path to the setting contentSearchPaths");
+        }
+
+        AddExtraLocations(providers, added, gameRoot, extraLocations);
 
         ModLog.Info($"Content search order for {gameRoot}: "
             + (providers.Count == 0 ? "nothing found" : string.Join("; ", providers.Select(p => p.Description))));
@@ -151,6 +166,57 @@ internal sealed class ContentManager : IContentProvider
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// A gameinfo.txt in a folder directly below the dropped game folder (an export of a game that keeps its mod folders
+    /// in "root/bms"), when there is none above. The first one in name order wins.
+    /// </summary>
+    private static string FindGameInfoBelow(string gameRoot)
+    {
+        try
+        {
+            foreach (string child in Directory.EnumerateDirectories(gameRoot).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
+            {
+                string found = TexturePathResolver.FindExistingPathIgnoreCase(Path.Combine(child, "gameinfo.txt"));
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // not listable, nothing to find there
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The locations of the setting "contentSearchPaths". A relative one starts at the dropped game folder. A plain
+    /// folder counts with the archives in it (as "folder/*" does in a gameinfo.txt), a ".vpk" is one archive.
+    /// </summary>
+    private static void AddExtraLocations(List<IContentProvider> providers, HashSet<string> added, string gameRoot, string extraLocations)
+    {
+        foreach (string location in GameInfo.SplitLocations(extraLocations))
+        {
+            bool rooted = location.StartsWith('/') || (location.Length > 1 && location[1] == ':');
+            string full = rooted ? GameInfo.Combine(location, string.Empty) : GameInfo.Combine(gameRoot, location);
+
+            string last = full[(full.LastIndexOf('/') + 1)..];
+            bool isPattern = last.Contains('*') || last.EndsWith(ArchiveExtension, StringComparison.OrdinalIgnoreCase);
+            if (!isPattern && TexturePathResolver.FindExistingDirectoryIgnoreCase(full) != null)
+            {
+                full += "/*";
+            }
+
+            int before = providers.Count;
+            AddLocation(providers, added, full);
+            ModLog.Info(providers.Count > before
+                ? $"contentSearchPaths: {location} adds {providers.Count - before} location(s)"
+                : $"contentSearchPaths: {location} adds nothing (not found, empty or already searched)");
+        }
     }
 
     private static void AddGameInfoPaths(List<IContentProvider> providers, HashSet<string> added, string gameInfoPath)
@@ -284,6 +350,7 @@ internal sealed class ContentManager : IContentProvider
         VpkArchive archive = VpkArchive.TryOpen(file);
         if (archive != null)
         {
+            ModLog.Debug($"Opened {archive.Description}: {archive.Count} file(s)");
             providers.Add(archive);
         }
     }
