@@ -26,6 +26,11 @@ internal static class ModSettings
     /// <summary>"$nocull" gives the double sided PBS material. Off by default: it has render issues.</summary>
     public static bool DoubleSidedMaterials => Get(Sledge2Resonite.DoubleSidedMaterialsKey);
 
+    /// <summary>Look in the Steam games as the last place for textures.</summary>
+    public static bool SearchSteamLibraries => Get(Sledge2Resonite.SearchSteamLibrariesKey);
+
+    public static string SteamPath => Get(Sledge2Resonite.SteamPathKey) ?? string.Empty;
+
     public static bool TintSpecular => Get(Sledge2Resonite.TintSpecularKey);
     public static bool GenerateFrameAtlas => Get(Sledge2Resonite.GenerateFrameAtlasKey);
     public static bool AutoConvertSSBump => Get(Sledge2Resonite.AutoConvertSSBumpKey);

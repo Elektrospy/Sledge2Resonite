@@ -38,6 +38,14 @@ public class Sledge2Resonite : ResoniteMod
         new("doubleSidedMaterials", "Use the double sided PBS material for '$nocull' (the engine's dual sided materials currently have render issues, so this is off)", () => false);
 
     [AutoRegisterConfigKey]
+    internal static readonly ModConfigurationKey<bool> SearchSteamLibrariesKey =
+        new("searchSteamLibraries", "When a texture is not found next to the dropped material, look in the Source games installed through Steam (all libraries)", () => true);
+
+    [AutoRegisterConfigKey]
+    internal static readonly ModConfigurationKey<string> SteamPathKey =
+        new("steamPath", "A Steam folder or library folder to search besides the usual places (for a Steam installed somewhere else)", () => string.Empty);
+
+    [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<string> ContentSearchPathsKey =
         new("contentSearchPaths",
             "Extra folders and .vpk files to search for textures, separated by ';'. For exported materials that have no game folder " +

@@ -58,7 +58,7 @@ band is at, and the setting `skyDownQuarterTurns` that puts it next to the red f
 
 | # | Check | Expected result | OK |
 | --- | --- | --- | --- |
-| D1 | A `.vmt` from a game folder whose textures are inside a `.vpk` | Textures are found through the `gameinfo.txt` search paths. 5 December: an export with no game folder around it found nothing. Now the log says why, a `gameinfo.txt` directly below the dropped folder is used, and the setting `contentSearchPaths` takes the install folder or the `.vpk`. Retest with that setting. | [ ] |
+| D1 | A `.vmt` from a game folder whose textures are inside a `.vpk` | Textures are found through the `gameinfo.txt` search paths. 5 December: an export with no game folder around it found nothing. Now the log says why, a `gameinfo.txt` directly below the dropped folder is used, and the setting `contentSearchPaths` takes the install folder or the `.vpk`. Since then the Steam libraries are searched too (`searchSteamLibraries`, `steamPath`): the same drop should now find its textures with no setting, and the log says which Steam game had them. | [ ] |
 | D2 | The same on Linux with mixed case folder names | Found, case is ignored. | [x] |
 
 ## Before reporting

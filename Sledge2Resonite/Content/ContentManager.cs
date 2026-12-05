@@ -45,7 +45,11 @@ internal sealed class ContentManager : IContentProvider
     /// The setting "contentSearchPaths" (see <see cref="GameInfo.SplitLocations"/>): more folders and archives to search
     /// after the ones of the gameinfo.txt, for exported content that has no game folder around it.
     /// </param>
-    public static ContentManager ForImportedFile(string importedPath, string extraLocations = null)
+    /// <param name="searchSteam">
+    /// As a last resort look in the Source games installed through Steam (see <see cref="SteamFallbackProvider"/>).
+    /// </param>
+    /// <param name="steamPath">An extra Steam folder or library folder to look in, besides the usual places.</param>
+    public static ContentManager ForImportedFile(string importedPath, string extraLocations = null, bool searchSteam = false, string steamPath = null)
     {
         // Without a "materials" folder in the path there is no telling where the game folder is, and the
         // texture paths in the material mean nothing, so there is nothing to search.
@@ -54,12 +58,12 @@ internal sealed class ContentManager : IContentProvider
             return new ContentManager(Array.Empty<IContentProvider>());
         }
 
-        string cacheKey = gameRoot + "\n" + extraLocations;
+        string cacheKey = gameRoot + "\n" + extraLocations + "\n" + searchSteam + "\n" + steamPath;
         lock (Cache)
         {
             if (!Cache.TryGetValue(cacheKey, out ContentManager manager))
             {
-                manager = Build(gameRoot, extraLocations);
+                manager = Build(gameRoot, extraLocations, searchSteam, steamPath);
                 Cache[cacheKey] = manager;
             }
 
@@ -124,7 +128,36 @@ internal sealed class ContentManager : IContentProvider
         return null;
     }
 
-    private static ContentManager Build(string gameRoot, string extraLocations)
+    /// <summary>The content of one installed game: the search paths of its gameinfo.txt, nothing else.</summary>
+    internal static ContentManager ForGameInfo(string gameInfoPath)
+    {
+        var providers = new List<IContentProvider>();
+        AddGameInfoPaths(providers, new HashSet<string>(StringComparer.OrdinalIgnoreCase), gameInfoPath);
+        return new ContentManager(providers);
+    }
+
+    private static void AddSteamFallback(List<IContentProvider> providers, string gameRoot, string steamPath)
+    {
+        var roots = new List<string>();
+        if (!string.IsNullOrWhiteSpace(steamPath))
+        {
+            roots.Add(steamPath.Trim().Trim('"').Replace('\\', '/'));
+        }
+
+        roots.AddRange(SteamLibraries.DefaultRoots());
+        List<string> libraries = SteamLibraries.FindLibraries(roots);
+        List<SteamGame> games = SteamLibraries.OrderByRelevance(SteamLibraries.FindGames(libraries), gameRoot);
+        if (games.Count == 0)
+        {
+            ModLog.Info("Steam libraries: no installed Source games found" + (libraries.Count == 0 ? " (no Steam folder found, see the setting steamPath)" : string.Empty));
+            return;
+        }
+
+        ModLog.Info($"Steam libraries: {games.Count} game(s) in {libraries.Count} librar{(libraries.Count == 1 ? "y" : "ies")}, searched last");
+        providers.Add(new SteamFallbackProvider(games));
+    }
+
+    private static ContentManager Build(string gameRoot, string extraLocations, bool searchSteam, string steamPath)
     {
         var providers = new List<IContentProvider>();
         var added = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -145,6 +178,10 @@ internal sealed class ContentManager : IContentProvider
         }
 
         AddExtraLocations(providers, added, gameRoot, extraLocations);
+        if (searchSteam)
+        {
+            AddSteamFallback(providers, gameRoot, steamPath);
+        }
 
         ModLog.Info($"Content search order for {gameRoot}: "
             + (providers.Count == 0 ? "nothing found" : string.Join("; ", providers.Select(p => p.Description))));

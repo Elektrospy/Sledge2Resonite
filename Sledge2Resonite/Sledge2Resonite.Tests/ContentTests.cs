@@ -432,6 +432,80 @@ internal static class ContentTests
                 string.Join("|", GameInfo.SplitLocations(" /a/b ; \"C:\\x y\\z.vpk\" \r\n 'rel/dir' ")));
         });
 
+        TestRunner.Add("steam: libraries come from libraryfolders.vdf, the Steam folder counts too, duplicates and missing ones are dropped", () =>
+        {
+            WithTempFolder(root =>
+            {
+                string steam = Path.Combine(root, "Steam");
+                string second = Path.Combine(root, "mnt", "SteamLibrary");
+                Directory.CreateDirectory(second);
+                WriteFile(steam, "steamapps/libraryfolders.vdf",
+                    "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"" + steam + "\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\""
+                    + second + "\"\n\t}\n\t\"2\"\n\t{\n\t\t\"path\"\t\t\"" + Path.Combine(root, "gone") + "\"\n\t}\n}\n");
+
+                var libraries = SteamLibraries.FindLibraries(new[] { steam });
+                Assert.Equal(2, libraries.Count, "steam folder once, the second library, not the missing one");
+                Assert.Equal(second, libraries[1]);
+            });
+        });
+
+        TestRunner.Add("steam: games are the folders with a gameinfo.txt, directly or one level down", () =>
+        {
+            WithTempFolder(root =>
+            {
+                WriteFile(root, "steamapps/common/Black Mesa/bms/gameinfo.txt", "x");
+                WriteFile(root, "steamapps/common/Half-Life 2/hl2/gameinfo.txt", "x");
+                WriteFile(root, "steamapps/common/Half-Life 2/episodic/gameinfo.txt", "x");
+                WriteFile(root, "steamapps/common/Some Tool/readme.txt", "x");
+                WriteFile(root, "steamapps/common/Direct Game/gameinfo.txt", "x");
+
+                var games = SteamLibraries.FindGames(new[] { root });
+                Assert.Equal(4, games.Count, "tool without gameinfo is skipped, a game with two mod folders counts twice");
+                Assert.Equal("Black Mesa", games[0].Name);
+                Assert.Equal(2, games.Count(g => g.Name == "Half-Life 2"), "two mod folders");
+            });
+        });
+
+        TestRunner.Add("steam: games named in the dropped path come first, the rest keeps its order", () =>
+        {
+            var games = new[] { new SteamGame("Alien Swarm", "a"), new SteamGame("Black Mesa", "b"), new SteamGame("Portal 2", "c"), new SteamGame("TF", "d") };
+            var ordered = SteamLibraries.OrderByRelevance(games, "/mnt/sda/Exports/black-mesa/root/materials/x.vmt");
+            Assert.Equal("Black Mesa", ordered[0].Name);
+            Assert.Equal("Alien Swarm", ordered[1].Name);
+            Assert.Equal("Portal 2", ordered[2].Name);
+            Assert.Equal("Black Mesa", SteamLibraries.OrderByRelevance(games, "C:\\Games\\BlackMesa\\root\\a.vmt")[0].Name, "spaces and separators do not matter");
+        });
+
+        TestRunner.Add("content manager: the Steam games are the last place, found through another library, off by default", () =>
+        {
+            WithTempFolder(root =>
+            {
+                string steam = Path.Combine(root, "Steam");
+                string library = Path.Combine(root, "mnt", "SteamLibrary");
+                WriteFile(steam, "steamapps/libraryfolders.vdf", "\"libraryfolders\" { \"1\" { \"path\" \"" + library + "\" } }");
+                WriteFile(library, "steamapps/common/Black Mesa/bms/gameinfo.txt",
+                    "\"GameInfo\" { FileSystem { SearchPaths { game |gameinfo_path|bms_textures.vpk } } }");
+                File.WriteAllBytes(Path.Combine(library, "steamapps", "common", "Black Mesa", "bms", "bms_textures_dir.vpk"),
+                    new VpkBuilder().Add("materials/glass/pane.vtf", "PANE").BuildDirectory(2));
+                WriteFile(library, "steamapps/common/Other Game/og/gameinfo.txt", "\"GameInfo\" { FileSystem { SearchPaths { game |gameinfo_path|. } } }");
+
+                string export = Path.Combine(root, "Exports", "Black Mesa", "root");
+                WriteFile(export, "materials/glass/a.vmt", "\"vertexlitgeneric\" { }");
+                string vmt = Path.Combine(export, "materials", "glass", "a.vmt");
+
+                Assert.False(ContentManager.ForImportedFile(vmt).Exists("materials/glass/pane.vtf"), "off unless asked for");
+                ContentManager content = ContentManager.ForImportedFile(vmt, null, true, steam);
+                Assert.Equal("PANE", ReadText(content.Open("materials/glass/pane.vtf")), "found in the archive of an installed game");
+                Assert.False(content.Exists("materials/glass/nothing.vtf"), "a missing file stays missing, twice");
+                Assert.False(content.Exists("materials/glass/nothing.vtf"));
+
+                // The dropped folder wins over the games.
+                WriteFile(export, "materials/glass/pane.vtf", "LOOSE");
+                ContentManager.ClearCache();
+                Assert.Equal("LOOSE", ReadText(ContentManager.ForImportedFile(vmt, null, true, steam).Open("materials/glass/pane.vtf")));
+            });
+        });
+
         TestRunner.Add("content manager: a file outside a materials folder has no content to search", () =>
         {
             WithTempFolder(root =>

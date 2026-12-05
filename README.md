@@ -39,7 +39,7 @@ Several files dropped together are laid out in a grid, each with its own progres
 
 Materials find their textures in the game folder they were dropped from: the folder above the `materials` folder of the `.vmt`,
 then the search paths of its `gameinfo.txt` (loose folders and `.vpk` archives). The `gameinfo.txt` is looked for above that folder, or directly below it. File names are matched ignoring case.
-For exported materials without a game folder around them, add the folders or `.vpk` files that hold the textures to the setting `contentSearchPaths`.
+Textures that are still missing are looked for in the installed Steam games (setting `searchSteamLibraries`). For anything else, add the folders or `.vpk` files that hold the textures to the setting `contentSearchPaths`.
 
 To import a skybox, drop all six material files of the sky together (for example `sky_day01_01bk.vmt`, `dn`, `ft`, `lf`, `rt`, `up`).
 They become one cubemap with a skybox component and a preview sphere. The skybox is not activated automatically (see the settings).
@@ -75,6 +75,8 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
   * Applies the $color values as tint directly to the specular texture rgb pixels
 * textureRows
   * Defines the number of imported items per row of the grid of a batch import (0 for a square grid)
+* searchSteamLibraries (default on): when a texture is not found next to the dropped material, the Source games installed through Steam are searched, in all libraries of `libraryfolders.vdf`. Games named like the dropped folder ("Black Mesa") are tried first
+* steamPath: a Steam folder or library folder to include, for a Steam installed in an unusual place
 * contentSearchPaths: extra folders and `.vpk` files to search for textures, separated by `;`, for exported materials with no game folder around them (a folder also adds the archives in it)
 * importGridSpacing
   * Distance in meters between the items of that grid. Raise it if big items overlap

@@ -171,7 +171,7 @@ internal sealed class SledgeImporter
         }
 
         progress.Report(ImportPhases.Load.Start, "Reading the material");
-        ContentManager content = ContentManager.ForImportedFile(path, ModSettings.ContentSearchPaths);
+        ContentManager content = ContentManager.ForImportedFile(path, ModSettings.ContentSearchPaths, ModSettings.SearchSteamLibraries, ModSettings.SteamPath);
         Vmt material = Vmt.Parse(vmtText, materialName, content.LoadVmtInclude);
 
         foreach (string diagnostic in material.Diagnostics)

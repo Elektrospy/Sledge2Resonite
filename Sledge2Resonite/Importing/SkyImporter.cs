@@ -168,7 +168,7 @@ internal static class SkyImporter
     private static Face ReadFace(string vmtPath, SkyFaceSlot slot)
     {
         string name = Path.GetFileNameWithoutExtension(vmtPath);
-        ContentManager content = ContentManager.ForImportedFile(vmtPath, ModSettings.ContentSearchPaths);
+        ContentManager content = ContentManager.ForImportedFile(vmtPath, ModSettings.ContentSearchPaths, ModSettings.SearchSteamLibraries, ModSettings.SteamPath);
         Vmt vmt = Vmt.Parse(File.ReadAllText(vmtPath), name, content.LoadVmtInclude);
         if (!vmt.IsLoaded)
         {
