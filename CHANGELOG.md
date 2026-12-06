@@ -16,6 +16,7 @@ Includes everything planned for 0.5.0, which was not released on its own.
 ### Changed
 - `$nocull` keeps the single sided PBS material. The double sided material has render issues, `doubleSidedMaterials` switches it on.
 - A texture that cannot be found is an info line, not an error with a stack trace.
+- The CS1591 warnings (missing XML comments) of the `sledge-formats` projects are muted by a `Directory.Build.targets` at the repo root, the submodule itself is untouched.
 - `VmtRegexTesting` is no longer part of the solution, so `dotnet build` works in the solution folder.
 
 ### Fixed

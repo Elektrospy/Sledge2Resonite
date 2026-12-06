@@ -1,0 +1,10 @@
+<Project>
+  <!--
+    The sledge-formats submodule documents only part of its public API, which gives many CS1591 warnings in every build.
+    This mutes them for its projects only, without editing the submodule. It is a .targets file so that it adds to the
+    default NoWarn of the SDK (1701;1702) instead of replacing it.
+  -->
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.Replace('\', '/').Contains('/sledge-formats/'))">
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>
