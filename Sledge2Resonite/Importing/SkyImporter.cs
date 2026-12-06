@@ -92,7 +92,8 @@ internal static class SkyImporter
         if (hdrTextures != null)
         {
             progress.Report(ImportPhases.Textures.Start, "Building the HDR cubemap");
-            cube = await Task.Run(() => BuildHdrCube(faces, hdrTextures, progress));
+            float hdrGain = await Task.Run(() => MatchHdrToLdr(set.Name, faces, hdrTextures));
+            cube = await Task.Run(() => BuildHdrCube(faces, hdrTextures, progress, hdrGain));
         }
         else
         {
@@ -214,13 +215,62 @@ internal static class SkyImporter
         return loaded;
     }
 
-    private static BitmapCube BuildHdrCube(List<Face> faces, Dictionary<SkyFace, VtfFile> textures, IImportProgress progress)
+    /// <summary>
+    /// The factor for the HDR faces so the sky is as bright as its 8 bit version (<see cref="SkyFaces.HdrMatchGain"/>), 1 when
+    /// a textured face has no 8 bit texture to compare with. The means are taken over the whole faces, untransformed:
+    /// both versions of a face are the same picture, so a transform affects both the same way.
+    /// </summary>
+    private static float MatchHdrToLdr(string skyName, List<Face> faces, Dictionary<SkyFace, VtfFile> hdrTextures)
+    {
+        double ldrSum = 0, hdrSum = 0;
+        long ldrCount = 0, hdrCount = 0;
+        foreach (Face face in faces.Where(f => hdrTextures.ContainsKey(f.Slot.Source)))
+        {
+            if (face.Material.LdrTexture == null)
+            {
+                return 1f;
+            }
+
+            VtfFile ldr = SledgeImporter.LoadContentTexture(face.Content, face.Material.LdrTexture);
+            if (ldr == null)
+            {
+                return 1f;
+            }
+
+            VtfImage ldrImage = ldr.GetBaseImage();
+            (double lsum, long lcount) = SkyPixels.SumRgb(SkyPixels.FromSrgbBgra8ToLinear(ldrImage.GetBgra32Data(), 1f));
+            ldrSum += lsum;
+            ldrCount += lcount;
+
+            VtfImage hdrImage = hdrTextures[face.Slot.Source].GetBaseImage();
+            float[] hdr = hdrImage.Format == VtfImageFormat.Rgba16161616F
+                ? SkyPixels.FromHalfRgba(hdrImage.Data, hdrImage.Width * hdrImage.Height)
+                : SkyPixels.DecodeCompressedHdr(hdrImage.GetBgra32Data());
+            (double hsum, long hcount) = SkyPixels.SumRgb(hdr);
+            hdrSum += hsum;
+            hdrCount += hcount;
+        }
+
+        if (ldrCount == 0 || hdrCount == 0)
+        {
+            return 1f;
+        }
+
+        double ldrMean = ldrSum / ldrCount;
+        double hdrMean = hdrSum / hdrCount;
+        float gain = SkyFaces.HdrMatchGain(ldrMean, hdrMean);
+        ModLog.Info($"Sky {skyName}: mean {ldrMean:0.000} (8 bit) against {hdrMean:0.000} (HDR), HDR brightness factor {gain:0.00}" +
+                    (gain > 1f ? " (the HDR textures are darker than the 8 bit ones, they were made for Source's automatic exposure)" : ""));
+        return gain;
+    }
+
+    private static BitmapCube BuildHdrCube(List<Face> faces, Dictionary<SkyFace, VtfFile> textures, IImportProgress progress, float gain)
     {
         int size = SkyFaces.CubeSize(
             faces.Where(f => textures.ContainsKey(f.Slot.Source)).Select(f => EdgeOf(f, textures[f.Slot.Source])),
             MaxHdrCubeSize, SkyFaces.SolidCubeSize);
 
-        return BuildCube(faces, size, face => BuildHdrFace(face, textures, size), progress, "Building the HDR cubemap", as8Bit: false);
+        return BuildCube(faces, size, face => BuildHdrFace(face, textures, size, gain), progress, "Building the HDR cubemap", as8Bit: false);
     }
 
     /// <summary>
@@ -251,7 +301,7 @@ internal static class SkyImporter
         return cube;
     }
 
-    private static float[] BuildHdrFace(Face face, Dictionary<SkyFace, VtfFile> textures, int size)
+    private static float[] BuildHdrFace(Face face, Dictionary<SkyFace, VtfFile> textures, int size, float gain)
     {
         float[] pixels;
         if (textures.TryGetValue(face.Slot.Source, out VtfFile vtf))
@@ -260,6 +310,16 @@ internal static class SkyImporter
             float[] source = image.Format == VtfImageFormat.Rgba16161616F
                 ? SkyPixels.FromHalfRgba(image.Data, image.Width * image.Height)
                 : SkyPixels.DecodeCompressedHdr(image.GetBgra32Data());
+
+            if (gain != 1f)
+            {
+                for (int i = 0; i + 3 < source.Length; i += 4)
+                {
+                    source[i] *= gain;
+                    source[i + 1] *= gain;
+                    source[i + 2] *= gain;
+                }
+            }
 
             UvScaleOffset transform = face.Material.TransformFor(image.Width, image.Height, SkyFaces.IsSide(face.Slot.Source));
             pixels = image.Width == size && image.Height == size && transform.Equals(UvScaleOffset.Identity)

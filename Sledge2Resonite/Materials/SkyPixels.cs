@@ -183,6 +183,20 @@ internal static class SkyPixels
         return result;
     }
 
+    /// <summary>The sum of the red, green and blue values (alpha left out) and the number of those values, to combine faces into one mean.</summary>
+    public static (double Sum, long Count) SumRgb(float[] rgba)
+    {
+        double sum = 0;
+        long count = 0;
+        for (int i = 0; i + 3 < rgba.Length; i += 4)
+        {
+            sum += rgba[i] + rgba[i + 1] + rgba[i + 2];
+            count += 3;
+        }
+
+        return (sum, count);
+    }
+
     /// <summary>
     /// The mean and the biggest value of the color channels of an image (RGBA floats), for a log line that says how bright a
     /// face came out. Meant to find out why a sky looks too dark without a debugger: a mean near 0 means the source

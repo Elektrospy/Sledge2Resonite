@@ -273,6 +273,30 @@ internal static class SkyFaces
     /// </summary>
     public const float LdrSkyBrightness = 2f;
 
+    /// <summary>
+    /// The factor that brings a compressed HDR sky to the brightness of the 8 bit version of the same sky, for a sky that
+    /// has both. The two are one picture, but the HDR one is authored for Source's automatic exposure, which Resonite does
+    /// not have: the faces of <c>inboundsky</c> decode to about a quarter of the 8 bit sky (mean 0.09 to 0.23 against 0.19
+    /// to 0.44 in linear light before the factor of 2), a dull sky with no highlights at all. <paramref name="ldrMean"/> is
+    /// the mean linear value of the 8 bit faces (before <see cref="LdrSkyBrightness"/>), <paramref name="hdrMean"/> the
+    /// mean of the decoded HDR faces. The HDR sky is only ever brightened, and left alone when it is within 25 % of the
+    /// target (<c>sky_day01_01</c> matches to 2 %), so real highlights are kept and the sky is never dimmed.
+    /// Returns 1 when either mean is not usable.
+    /// </summary>
+    public static float HdrMatchGain(double ldrMean, double hdrMean)
+    {
+        if (!double.IsFinite(ldrMean) || !double.IsFinite(hdrMean) || ldrMean <= 1e-6 || hdrMean <= 1e-6)
+        {
+            return 1f;
+        }
+
+        double ratio = ldrMean * LdrSkyBrightness / hdrMean;
+        return ratio <= 1.25 ? 1f : (float)Math.Min(ratio, MaxHdrMatchGain);
+    }
+
+    /// <summary>The biggest factor <see cref="HdrMatchGain"/> returns.</summary>
+    public const float MaxHdrMatchGain = 16f;
+
     /// <summary>The cube edge used when no face has a texture, so every face is a solid color.</summary>
     public const int SolidCubeSize = 16;
 

@@ -378,6 +378,11 @@ def make_formats():
     slices = [image(16, 16, lambda x, y, z=z: (x * 17, y * 17, z * 17, 255)) for z in range(16)]
     write_vtf_raw(os.path.join(root, "v01_volume.vtf"), 16, 16, slices, FORMAT_BGRA8888, depth=16)
 
+    # same volume with the channels swapped and inverted: as a colour correction LUT it visibly changes the picture,
+    # while v01 is an identity LUT (output equals input), which looks like nothing at all
+    changed = [image(16, 16, lambda x, y, z=z: (255 - z * 17, 255 - x * 17, 255 - y * 17, 255)) for z in range(16)]
+    write_vtf_raw(os.path.join(root, "v02_volume_lut_changed.vtf"), 16, 16, changed, FORMAT_BGRA8888, depth=16)
+
 
 if __name__ == "__main__":
     make_textures()

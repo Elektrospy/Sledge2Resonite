@@ -18,7 +18,7 @@ the folder layout.
 | --- | --- | --- | --- | --- |
 | A1 | `s01_checker.vmt` | PBS specular orb with the grey checker; red band at the top edge, blue band at the left edge. Log lists no unread parameters. | Baseline: albedo orientation and the unread report. | [x] |
 | A2 | `s02_transform.vmt` | The checker is shifted by a quarter of its height. Note which way the red band moves. If it moves **down** off the top, turn `flipTransformVertical` off. | Open question 7 (V direction of static transforms). | [x] |
-| A3 | `s03_alphatest.vmt` | Checker with every second 16 px cell see-through (cutout), and single sided (the dual sided PBS materials have render issues, so `doubleSidedMaterials` is off by default; turn it on to get both sides). Cutout worked on 5 December. | Alpha clip and `$nocull` (`PBS_DualSidedSpecular`). | [ ] |
+| A3 | `s03_alphatest.vmt` | Checker with every second 16 px cell see-through (cutout), and single sided (the dual sided PBS materials have render issues, so `doubleSidedMaterials` is off by default; turn it on to get both sides). Cutout worked on 5 December. | Alpha clip and `$nocull` (`PBS_DualSidedSpecular`). | [x] |
 | A4 | `s04_ssbump.vmt` | Imports without an error, the surface shows a smooth bumpy shading (no harsh green or purple tint). Log says the SSBump conversion ran. | SSBump role. | [x] |
 | A5 | `s05_flare_unlit.vmt` | Unlit additive material, a glow that moves across the sheet in 8 steps at about 8 frames a second, as **one sprite sheet** (unlit family). | Atlas animation. | [x] |
 | A6 | `s06_lit_animated.vmt` | Lit material whose texture changes 4 times a second, tiled 3 times. Neighbouring frames and empty cells must **not** show. Log says one texture per frame. | Frames mode on a tiling surface (stage 8d). Watch the frame time of the world with the stats open, compare against `animatedTextureMode` = `Atlas`. | [x] |
@@ -28,7 +28,7 @@ the folder layout.
 | A10 | `s10_eyes.vmt` | PBS specular with the ring pattern as albedo and a **dome shaped normal map** (the cornea). Log says the cornea was used as the normal map. `$ambientoccltexture` and `$dilation` show in the unread report. | Eyes: iris and cornea. | [x] |
 | A11 | `s11_teeth.vmt` | Plain lit material in the base colour. Works as of 4 December 2026. | Teeth. | [x] |
 | A12 | `s12_detail.vmt` | The detail checker repeats **8 times** across the face of the material (`$detailscale` 4 times the transform scale 2), not 2 times. | Fixed bug: a static detail transform overwrote `$detailscale`. | [x] |
-| A13 | `s13_specular_tint.vmt` | Lit material with highlights from the texture alpha. With setting `tintSpecular` **on** the highlights are red, with it off they are white. Failed on 5 December with `Length of data doesn't match` (mip flag on a base level only bitmap), fixed. | `tintSpecular` and the specular map from the albedo alpha. | [ ] |
+| A13 | `s13_specular_tint.vmt` | Lit material with highlights from the texture alpha. With setting `tintSpecular` **on** the highlights are red, with it off they are white. Failed on 5 December with `Length of data doesn't match` (mip flag on a base level only bitmap), fixed. | `tintSpecular` and the specular map from the albedo alpha. | [x] |
 
 ## B. Sky (drop all six `materials/skybox/smokesky*.vmt` together)
 
@@ -52,25 +52,25 @@ band is at, and the setting `skyDownQuarterTurns` that puts it next to the red f
 | --- | --- | --- | --- |
 | C1 | `lut/smoke_tint.raw` | A LUT material orb appears (the 2D debug texture of earlier versions is gone, only the 3D texture is attached). A red tinted transparent ball is correct. | [x] |
 | C2 | Any single `.vtf` | A texture quad. Normal maps (`s_normal.vtf`) import as data with the green channel flipped. | [x] |
-| C3 | A batch of all of A (13 `.vmt`) | A grid with one progress indicator each; every indicator disappears; a failure of one item does not stop the next. Since 5 December the grid uses the size of each item: nothing overlaps, big items get more room. | [ ] |
+| C3 | A batch of all of A (13 `.vmt`) | A grid with one progress indicator each; every indicator disappears; a failure of one item does not stop the next. Since 5 December the grid uses the size of each item: nothing overlaps, big items get more room. | [x] |
 
 ## D. Content lookup (needs a real game folder, not part of the generated set)
 
 | # | Check | Expected result | OK |
 | --- | --- | --- | --- |
-| D1 | A `.vmt` from a game folder whose textures are inside a `.vpk` | Textures are found through the `gameinfo.txt` search paths. 5 December: an export with no game folder around it found nothing. Now the log says why, a `gameinfo.txt` directly below the dropped folder is used, and the setting `contentSearchPaths` takes the install folder or the `.vpk`. Since then the Steam libraries are searched too (`searchSteamLibraries`, `steamPath`): the same drop should now find its textures with no setting, and the log says which Steam game had them. | [ ] |
+| D1 | A `.vmt` from a game folder whose textures are inside a `.vpk` | Textures are found through the `gameinfo.txt` search paths. 5 December: an export with no game folder around it found nothing. Now the log says why, a `gameinfo.txt` directly below the dropped folder is used, and the setting `contentSearchPaths` takes the install folder or the `.vpk`. Since then the Steam libraries are searched too (`searchSteamLibraries`, `steamPath`): the same drop should now find its textures with no setting, and the log says which Steam game had them. | [x] |
 | D2 | The same on Linux with mixed case folder names | Found, case is ignored. | [x] |
 
 ## E. Texture formats (stage 12, drop the files of `sample-set/formats` one at a time)
 
 | # | Drop | Expected result | OK |
 | --- | --- | --- | --- |
-| E1 | `h01_hdr_half.vtf` | A texture quad. Left half a gray ramp up to white, right half **brighter than white** (overbright, not clamped; bloom if the world has it). Red band on top, blue band on the left. Log: `HDR texture ...: linear mean ..., max 7.8`. | [ ] |
-| E2 | `h02_hdr_float32.vtf` | The same picture as E1 (32 bit floats were not readable before). | [ ] |
-| E3 | `h03_compressed.hdr.vtf` | A gray ramp that is overbright on most of the width. Log says `HDR texture` with `CompressedBgra8` (the name ends in `hdr`). | [ ] |
+| E1 | `h01_hdr_half.vtf` | A texture quad. Left half a gray ramp up to white, right half **brighter than white** (overbright, not clamped; bloom if the world has it). Red band on top, blue band on the left. Log: `HDR texture ...: linear mean ..., max 7.8`. | [x] |
+| E2 | `h02_hdr_float32.vtf` | The same picture as E1 (32 bit floats were not readable before). | [x] |
+| E3 | `h03_compressed.hdr.vtf` | A gray ramp that is overbright on most of the width. Log says `HDR texture` with `CompressedBgra8` (the name ends in `hdr`). | [x] |
 | E4 | `c01_cubemap.vtf` | A preview sphere that shows the cubemap, 8 bit. Seen from inside, facing the red face: green on the right, yellow on the left, cyan behind, purple above, grey below (like the sky, B2). Orientation of up and down is **not confirmed**, report the edge of the white and black bands. | [ ] |
-| E5 | `c02_cubemap_half.vtf` | The same sphere as E4 but HDR: the white bands are 4 times brighter than the faces. Log has a `Cubemap face ...: linear mean ..., max 4.000` line for each face. | [ ] |
-| E6 | `v01_volume.vtf` | A grabbable slot with a `StaticTexture3D` (nothing to look at). Log says `Volume texture ...: 16x16x16`. Plug it into a material or LUT that takes a 3D texture to see red growing to the right, green downwards, blue with depth. | [ ] |
+| E5 | `c02_cubemap_half.vtf` | The same sphere as E4 but HDR: the white bands are 4 times brighter than the faces. Log has a `Cubemap face ...: linear mean ..., max 4.000` line for each face. | [x] |
+| E6 | `v01_volume.vtf` | A grabbable slot with a `StaticTexture3D`, **nothing to look at** (a 3D texture has no picture of its own). Log says `Volume texture ...: 16x16x16`. `v01` is an identity colour correction LUT (red grows to the right, green downwards, blue with depth, output equals input), so in a `LUT_Material` it changes nothing and the orb is invisible. Drop `v02_volume_lut_changed.vtf` and plug that into a `LUT_Material` instead: the orb must visibly shift the colours behind it (inverted, with red, green and blue swapped around). | [x] |
 
 ## Before reporting
 

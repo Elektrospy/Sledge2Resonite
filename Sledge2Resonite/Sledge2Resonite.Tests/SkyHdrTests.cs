@@ -8,10 +8,10 @@ namespace Sledge2Resonite.Tests;
 internal static class SkyHdrTests
 {
     private const string ValveHdrFace = "\"sky\"\n{\n\t\"$hdrcompressedTexture\" \"skybox/sky_day01_01_hdrbk\"\t\n\t\"$nofog\" \"1\"\n\t\"$ignorez\" \"1\"\n" +
-                                        "\t\"$basetexture\" \"skybox/sky_day01_01bk\"\n\t\"$basetexturetransform\" \"center 0 0 scale 1 2 rotate 0 translate 0 0\"\n}\n";
+    "\t\"$basetexture\" \"skybox/sky_day01_01bk\"\n\t\"$basetexturetransform\" \"center 0 0 scale 1 2 rotate 0 translate 0 0\"\n}\n";
 
     private const string ValveHdrTop = "\"sky\"\n{\n\t\"$hdrcompressedTexture\" \"skybox/sky_day01_01_hdrup\"\t\n\t\"$nofog\" \"1\"\n\t\"$ignorez\" \"1\"\n" +
-                                       "\t\"$basetexture\" \"skybox/sky_day01_01up\"\n\t//\"$basetexturetransform\" \"center 0 0 scale 1 2 rotate 0 translate 0 0\"\n}\n";
+    "\t\"$basetexture\" \"skybox/sky_day01_01up\"\n\t//\"$basetexturetransform\" \"center 0 0 scale 1 2 rotate 0 translate 0 0\"\n}\n";
 
     private static float[] Image(int width, int height, Func<int, int, float> value)
     {
@@ -252,6 +252,27 @@ internal static class SkyHdrTests
 
             Assert.Equal(8 * 8 * 4, face.Length);
             Assert.True(face.Where((v, i) => i % 4 != 3).All(v => Math.Abs(v - 8f) < 1e-4f), "all 8");
+        });
+
+        // --- HDR brightness match ------------------------------------------------------------------
+        TestRunner.Add("Sky HDR match: a sky that already matches its 8 bit version (HDR twice the 8 bit one) is left alone", () =>
+        {
+            Assert.Equal(1f, SkyFaces.HdrMatchGain(0.20, 0.40));
+            Assert.Equal(1f, SkyFaces.HdrMatchGain(0.20, 0.41));
+        });
+
+        TestRunner.Add("Sky HDR match: the inboundsky numbers (HDR 0.09 against 8 bit 0.19) are brightened to about the 8 bit sky at twice", () =>
+        {
+            float gain = SkyFaces.HdrMatchGain(0.1912, 0.0903);
+            Assert.True(Math.Abs(0.0903f * gain - 0.1912f * SkyFaces.LdrSkyBrightness) < 0.001f, $"gain {gain}");
+        });
+
+        TestRunner.Add("Sky HDR match: a brighter HDR sky is never dimmed, a broken mean or an extreme ratio is limited", () =>
+        {
+            Assert.Equal(1f, SkyFaces.HdrMatchGain(0.1, 2.0));
+            Assert.Equal(1f, SkyFaces.HdrMatchGain(0.0, 0.5));
+            Assert.Equal(1f, SkyFaces.HdrMatchGain(0.5, double.NaN));
+            Assert.Equal(SkyFaces.MaxHdrMatchGain, SkyFaces.HdrMatchGain(0.5, 0.0001));
         });
 
         // --- turning -----------------------------------------------------------------------------
