@@ -5,7 +5,7 @@ namespace Sledge2Resonite.Importing;
 
 /// <summary>
 /// Where the items of a batch import go: a grid with the same distance between neighbours, filled left to right and
-/// then top to bottom, and centred on the point in front of the user. Works in the plane the user faces, X to the right
+/// then bottom to top (the first item is at the bottom left), and centred on the point in front of the user. Works in the plane the user faces, X to the right
 /// and Y up. Contains no engine types so it can be unit tested.
 /// </summary>
 internal static class GridLayout
@@ -44,7 +44,7 @@ internal static class GridLayout
         int row = index / perRow;
 
         float x = (column - (columns - 1) / 2f) * spacing;
-        float y = ((rows - 1) / 2f - row) * spacing;
+        float y = (row - (rows - 1) / 2f) * spacing;
         return (x, y);
     }
 
@@ -56,7 +56,7 @@ internal static class GridLayout
     /// item plus <paramref name="gap"/>, but never smaller than <paramref name="spacing"/>, so small items keep the
     /// distance of <see cref="Offset"/> and big ones no longer overlap their neighbours. An item of unknown size has
     /// a cell of <paramref name="spacing"/>. Items are placed left to right in rows of
-    /// <see cref="ItemsPerRow"/> and rows below each other. Every row starts at the same left edge (the columns of the
+    /// <see cref="ItemsPerRow"/> and rows above each other, the first row at the bottom. Every row starts at the same left edge (the columns of the
     /// full rows stay, an incomplete last row is not centred), the row is as high as its biggest cell, and
     /// the whole grid is centred on (0, 0). With no known sizes the result equals <see cref="Offset"/>.
     /// </summary>
@@ -94,18 +94,18 @@ internal static class GridLayout
             gridHeight += rowHeight[row];
         }
 
-        float rowTop = gridHeight / 2f;
+        float rowBottom = -gridHeight / 2f;
         for (int row = 0; row < rows; row++)
         {
             float x = -gridWidth / 2f;
-            float centreY = rowTop - rowHeight[row] / 2f;
+            float centreY = rowBottom + rowHeight[row] / 2f;
             for (int i = row * perRow; i < Math.Min(count, (row + 1) * perRow); i++)
             {
                 result[i] = (x + cellWidth[i] / 2f, centreY);
                 x += cellWidth[i];
             }
 
-            rowTop -= rowHeight[row];
+            rowBottom += rowHeight[row];
         }
 
         return result;

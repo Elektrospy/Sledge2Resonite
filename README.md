@@ -47,6 +47,9 @@ They become one cubemap with a skybox component and a preview sphere. The skybox
 ## Supported files
 1. *.vtf - Valve Texture Format
   https://developer.valvesoftware.com/wiki/Valve_Texture_Format
+  * A normal texture becomes a quad. HDR textures (half float, 16 bit, 32 bit float, and compressed HDR when the file name ends in `hdr`) keep their range as half float textures
+  * A cubemap (6 faces, such as `c0_0_0.hdr.vtf`) becomes a cubemap asset with a preview sphere
+  * A volume texture (several depth slices) becomes a 3D texture on a grabbable slot
 2. *.vmt - Valve Material Type
   https://developer.valvesoftware.com/wiki/Material
 3. *.raw - color correction LUT's
@@ -113,7 +116,8 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
 * Textures
   * Image flags inside the header are partially ignored
     * We encountered a lot of texture files, with "broken" flags (e.g. albedo textures been flagged as normal map)
-  * Only 8 bit textures are decoded, so HDR textures (and `_hdr` skies) lose range
+  * Textures that a material uses are still read as 8 bit, so an HDR texture used by a material loses range (single `.vtf` drops and skies keep it)
+  * The orientation of the faces of an imported cubemap `.vtf` is not confirmed in game
 	
 ## Known issues
 * Not all material settings are been utilized

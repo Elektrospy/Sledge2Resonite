@@ -3,6 +3,7 @@ using Elements.Core;
 using FrooxEngine;
 using Renderite.Shared;
 using Sledge.Formats.Texture.Vtf;
+using Sledge2Resonite.Materials;
 using Sledge2Resonite.Textures;
 using Sledge2Resonite.Utilities;
 using System;
@@ -24,14 +25,31 @@ internal static class VtfTextureImporter
         ModLog.Debug("CreateTextureQuadFromVtf");
         await default(ToWorld);
 
+        // Cubemaps and volume textures are not a picture, they become the matching asset.
+        VtfKind kind = vtf.GetKind();
+        if (kind == VtfKind.Cubemap)
+        {
+            await VtfCubemapImporter.CreateCubemapAsync(textureName, vtf, slot, progress);
+            return;
+        }
+
+        if (kind == VtfKind.Volume)
+        {
+            await VtfVolumeImporter.CreateVolumeAsync(textureName, vtf, slot, progress);
+            return;
+        }
+
         TextureRole role = TextureRoleResolver.ForStandaloneTexture(textureName, vtf);
         ModLog.Debug($"Texture role of {textureName}: {role}");
 
         progress.Report(ImportPhases.Textures.Map(0f), "Converting");
         await default(ToBackground);
-        Bitmap2D bitmap = ModSettings.GenerateFrameAtlas && vtf.GetFrameCount() > 1
-            ? CreateAtlasBitmap(vtf, role)
-            : CreateSingleBitmap(vtf, role);
+        bool hdr = vtf.GetBaseImage().TryGetHdrFormat(textureName, out HdrFormat hdrFormat);
+        Bitmap2D bitmap = hdr
+            ? CreateHdrBitmap(textureName, vtf, hdrFormat)
+            : ModSettings.GenerateFrameAtlas && vtf.GetFrameCount() > 1
+                ? CreateAtlasBitmap(vtf, role)
+                : CreateSingleBitmap(vtf, role);
 
         progress.Report(ImportPhases.Textures.Map(0.5f), "Saving");
         ModLog.Info($"Saving asset {textureName} to local database");
@@ -43,12 +61,28 @@ internal static class VtfTextureImporter
         ModLog.Info($"Attach component 'StaticTexture2D' to {slot.Name}");
         StaticTexture2D texture = slot.AttachComponent<StaticTexture2D>();
         texture.URL.Value = uri;
-        texture.IsNormalMap.Value = role.IsNormalMap();
+        texture.IsNormalMap.Value = !hdr && role.IsNormalMap();
         TextureFilterConfigurator.Apply(texture, vtf);
 
         ImageImporter.SetupTextureProxyComponents(slot, texture, StereoLayout.None, ImageProjection.Perspective, false);
         ImageImporter.CreateQuad(slot, texture, StereoLayout.None, true);
         slot.AttachComponent<Grabbable>().Scalable.Value = true;
+    }
+
+    /// <summary>
+    /// A high dynamic range texture as a half float image, so values above 1 survive. Only the first frame is used.
+    /// </summary>
+    private static Bitmap2D CreateHdrBitmap(string textureName, VtfFile vtf, HdrFormat format)
+    {
+        VtfImage image = vtf.GetBaseImage();
+        ModLog.Info($"HDR texture {textureName}: {image.Width}x{image.Height}, {format}" + (vtf.GetFrameCount() > 1 ? ", only the first frame is used" : string.Empty));
+
+        float[] pixels = image.DecodeHdr(format);
+        (float mean, float max) = SkyPixels.Describe(pixels);
+        ModLog.Info($"HDR texture {textureName}: linear mean {mean:0.000}, max {max:0.000}");
+
+        byte[] data = SkyPixels.ToHalfRgba(pixels);
+        return new Bitmap2D(data, image.Width, image.Height, TextureFormat.RGBAHalf, false, ColorProfile.Linear, false, null);
     }
 
     private static Bitmap2D CreateSingleBitmap(VtfFile vtf, TextureRole role)

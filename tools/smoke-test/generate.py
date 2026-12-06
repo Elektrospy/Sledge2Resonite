@@ -15,6 +15,8 @@ FOLDER = "sledge-smoke"
 FLAG_CLAMPS, FLAG_CLAMPT, FLAG_NORMAL, FLAG_NOMIP, FLAG_NOLOD = 0x4, 0x8, 0x80, 0x100, 0x200
 FLAG_SSBUMP = 0x08000000
 FORMAT_BGRA8888 = 12
+FORMAT_RGBA16161616F, FORMAT_RGB323232F = 24, 28
+FLAG_ENVMAP = 0x4000
 
 
 def write_vtf(path, width, height, frames, flags=0):
@@ -302,8 +304,84 @@ def make_lut():
         f.write(data)
 
 
+def write_vtf_raw(path, width, height, chunks, fmt, flags=0, faces=1, depth=1):
+    """One mip level. chunks: the image data in file order (frame, face, slice), already encoded in fmt."""
+    header = struct.pack(
+        "<4sIIIHHIHH4x3f4xfiBiBBH",
+        b"VTF\0", 7, 2, 80, width, height, flags | FLAG_NOMIP | FLAG_NOLOD, 1, 0xFFFF if faces == 6 else 0,
+        0.5, 0.5, 0.5, 1.0, fmt, 1, -1, 0, 0, depth,
+    )
+    header = header.ljust(80, b"\0")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(header)
+        for chunk in chunks:
+            f.write(chunk)
+
+
+def float_image(width, height, pixel, encode):
+    """pixel(x, y) -> (r, g, b, a) floats; encode(values) -> bytes of one pixel."""
+    data = bytearray()
+    for y in range(height):
+        for x in range(width):
+            data += encode(pixel(x, y))
+    return bytes(data)
+
+
+def half4(v):
+    return struct.pack("<4e", *[min(65504.0, max(0.0, c)) for c in v])
+
+
+def float3(v):
+    return struct.pack("<3f", v[0], v[1], v[2])
+
+
+def make_formats():
+    """HDR, cubemap and volume textures (stage 12). Dropped as single files from sample-set/formats."""
+    root = os.path.join(OUT, "formats")
+
+    # A gray ramp from 0 to 1 on the left half, then 1 to 8 on the right half (overbright). Red band on top, blue on the left.
+    def ramp(x, y):
+        if y < 8:
+            return (1.0, 0.0, 0.0, 1.0)
+        if x < 8:
+            return (0.0, 0.0, 1.0, 1.0)
+        g = x / 32 if x < 32 else 1 + (x - 32) / 32 * 7
+        return (g, g, g, 1.0)
+    write_vtf_raw(os.path.join(root, "h01_hdr_half.vtf"), 64, 64, [float_image(64, 64, ramp, half4)], FORMAT_RGBA16161616F)
+    write_vtf_raw(os.path.join(root, "h02_hdr_float32.vtf"), 64, 64, [float_image(64, 64, ramp, float3)], FORMAT_RGB323232F)
+
+    # compressed HDR: BGRA8888 with an exponent in alpha (rgb / 255 * alpha / 255 * 16), recognised by the name ending in "hdr"
+    compressed = image(64, 64, lambda x, y: (x * 4, x * 4, x * 4, 128))
+    write_vtf_raw(os.path.join(root, "h03_compressed.hdr.vtf"), 64, 64, [compressed], FORMAT_BGRA8888)
+
+    # cubemap, faces in the order of the file format: right, left, back, front, up, down. Same colors and bands as the sky.
+    colors = {"rt": (230, 200, 40), "lf": (40, 210, 60), "bk": (40, 200, 220), "ft": (230, 40, 40), "up": (180, 60, 220), "dn": (120, 120, 120)}
+    order = ["rt", "lf", "bk", "ft", "up", "dn"]
+
+    def face_color(key, x, y, size=64):
+        r, g, b = colors[key]
+        if y < 6:
+            return (255, 255, 255)
+        if x < 6:
+            return (0, 0, 0)
+        shade = 0.6 + 0.4 * (y / size)
+        return (r * shade, g * shade, b * shade)
+    write_vtf_raw(os.path.join(root, "c01_cubemap.vtf"), 64, 64,
+                  [image(64, 64, lambda x, y, k=k: tuple(clamp8(c) for c in face_color(k, x, y)) + (255,)) for k in order],
+                  FORMAT_BGRA8888, FLAG_ENVMAP, faces=6)
+    write_vtf_raw(os.path.join(root, "c02_cubemap_half.vtf"), 64, 64,
+                  [float_image(64, 64, lambda x, y, k=k: tuple(c / 255 * 4 for c in face_color(k, x, y)) + (1.0,), half4) for k in order],
+                  FORMAT_RGBA16161616F, FLAG_ENVMAP, faces=6)
+
+    # volume: 16 slices, red grows to the right, green downwards, blue with the slice
+    slices = [image(16, 16, lambda x, y, z=z: (x * 17, y * 17, z * 17, 255)) for z in range(16)]
+    write_vtf_raw(os.path.join(root, "v01_volume.vtf"), 16, 16, slices, FORMAT_BGRA8888, depth=16)
+
+
 if __name__ == "__main__":
     make_textures()
     make_materials()
     make_lut()
+    make_formats()
     print("Wrote", OUT)

@@ -313,7 +313,7 @@ internal static class SkyImporter
         return face.Material.EffectiveEdge(image.Width, image.Height, SkyFaces.IsSide(face.Slot.Source));
     }
 
-    private static BitmapCube.Face ToEngineFace(CubeFace face) => face switch
+    internal static BitmapCube.Face ToEngineFace(CubeFace face) => face switch
     {
         CubeFace.PosX => BitmapCube.Face.PosX,
         CubeFace.NegX => BitmapCube.Face.NegX,

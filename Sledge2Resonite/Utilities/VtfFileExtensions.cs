@@ -40,5 +40,62 @@ internal static class VtfFileExtensions
         return frames.Count <= 1 ? AtlasLayout.None : AtlasLayout.For(frames.Count, frames[0].Width, frames[0].Height);
     }
 
+    public static int GetFaceCount(this VtfFile vtf) => Math.Max(1, vtf.Images.Select(image => image.Face).Distinct().Count());
+
+    public static int GetSliceCount(this VtfFile vtf) => Math.Max(1, vtf.Images.Select(image => image.Slice).Distinct().Count());
+
+    /// <summary>One image, a cubemap or a volume texture.</summary>
+    public static VtfKind GetKind(this VtfFile vtf) => HdrPixels.Classify(vtf.GetFaceCount(), vtf.GetSliceCount());
+
+    /// <summary>The full resolution image of every face of the first frame, in face order (right, left, back, front, up, down, and the sphere map of old files).</summary>
+    public static List<VtfImage> GetBaseFaces(this VtfFile vtf) =>
+        vtf.Images
+            .Where(image => image.Mipmap == 0 && image.Frame == 0 && image.Slice == 0)
+            .OrderBy(image => image.Face)
+            .ToList();
+
+    /// <summary>The full resolution image of every slice of a volume texture, front to back.</summary>
+    public static List<VtfImage> GetBaseSlices(this VtfFile vtf) =>
+        vtf.Images
+            .Where(image => image.Mipmap == 0 && image.Frame == 0 && image.Face == 0)
+            .OrderBy(image => image.Slice)
+            .ToList();
+
+    /// <summary>
+    /// Whether the image is high dynamic range, and how its pixels are laid out. Compressed HDR is plain BGRA8888, it
+    /// is only known by the name of the file (see <see cref="HdrPixels.NameMarksHdr"/>).
+    /// </summary>
+    public static bool TryGetHdrFormat(this VtfImage image, string textureName, out HdrFormat format)
+    {
+        switch (image.Format)
+        {
+            case VtfImageFormat.Rgba16161616F:
+                format = HdrFormat.Half4;
+                return true;
+            case VtfImageFormat.Rgba16161616:
+                format = HdrFormat.UShort4;
+                return true;
+            case VtfImageFormat.R32F:
+                format = HdrFormat.Float1;
+                return true;
+            case VtfImageFormat.Rgb323232F:
+                format = HdrFormat.Float3;
+                return true;
+            case VtfImageFormat.Rgba32323232F:
+                format = HdrFormat.Float4;
+                return true;
+            case VtfImageFormat.Bgra8888 when HdrPixels.NameMarksHdr(textureName):
+                format = HdrFormat.CompressedBgra8;
+                return true;
+            default:
+                format = default;
+                return false;
+        }
+    }
+
+    /// <summary>The linear RGBA floats of a high dynamic range image, see <see cref="HdrPixels.Decode"/>.</summary>
+    public static float[] DecodeHdr(this VtfImage image, HdrFormat format) =>
+        HdrPixels.Decode(format, format == HdrFormat.CompressedBgra8 ? image.GetBgra32Data() : image.Data, image.Width, image.Height);
+
     public static bool HasImageFlag(this VtfFile vtf, VtfImageFlag flag) => vtf.Header.Flags.HasFlag(flag);
 }

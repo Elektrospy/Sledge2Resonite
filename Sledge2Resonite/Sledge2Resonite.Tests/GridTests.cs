@@ -21,13 +21,13 @@ internal static class GridTests
             Assert.Floats(new[] { 0f, 0f, 0f }, new[] { At(0, 3).Y, At(1, 3).Y, At(2, 3).Y }, "y");
         });
 
-        TestRunner.Add("Grid: a full row wraps to the next row below it", () =>
+        TestRunner.Add("Grid: a full row wraps to the next row above it", () =>
         {
-            // 7 items, 5 per row: two rows, the second one starts below the first column
-            Assert.Floats(new[] { -2f, 0.5f }, new[] { At(0, 7).X, At(0, 7).Y }, "first");
-            Assert.Floats(new[] { 2f, 0.5f }, new[] { At(4, 7).X, At(4, 7).Y }, "last of row 1");
-            Assert.Floats(new[] { -2f, -0.5f }, new[] { At(5, 7).X, At(5, 7).Y }, "first of row 2");
-            Assert.Floats(new[] { -1f, -0.5f }, new[] { At(6, 7).X, At(6, 7).Y }, "second of row 2");
+            // 7 items, 5 per row: two rows, the first one is at the bottom and the second one starts above the first column
+            Assert.Floats(new[] { -2f, -0.5f }, new[] { At(0, 7).X, At(0, 7).Y }, "first, bottom left");
+            Assert.Floats(new[] { 2f, -0.5f }, new[] { At(4, 7).X, At(4, 7).Y }, "last of row 1");
+            Assert.Floats(new[] { -2f, 0.5f }, new[] { At(5, 7).X, At(5, 7).Y }, "first of row 2");
+            Assert.Floats(new[] { -1f, 0.5f }, new[] { At(6, 7).X, At(6, 7).Y }, "second of row 2");
         });
 
         TestRunner.Add("Grid: all neighbours are exactly one spacing apart", () =>
@@ -47,8 +47,8 @@ internal static class GridTests
             for (int i = 0; i + 4 < count; i++)
             {
                 var a = At(i, count, 4, 0.75f);
-                var below = At(i + 4, count, 4, 0.75f);
-                Assert.Floats(new[] { 0f, -0.75f }, new[] { below.X - a.X, below.Y - a.Y }, $"{i} to the one below");
+                var above = At(i + 4, count, 4, 0.75f);
+                Assert.Floats(new[] { 0f, 0.75f }, new[] { above.X - a.X, above.Y - a.Y }, $"{i} to the one above");
             }
         });
 
@@ -129,7 +129,7 @@ internal static class GridTests
             Assert.True(packed[0].X < packed[1].X && packed[1].X < packed[2].X, "order");
         });
 
-        TestRunner.Add("Grid pack: a tall item makes its row high enough, the next row starts below it", () =>
+        TestRunner.Add("Grid pack: a tall item makes its row high enough, the next row starts above it", () =>
         {
             var sizes = new[]
             {
@@ -137,8 +137,8 @@ internal static class GridTests
                 new GridLayout.ItemSize(0.2f, 0.2f), new GridLayout.ItemSize(0.2f, 0.2f),
             };
             var packed = GridLayout.Pack(sizes, 2, 0.5f, 0.2f);
-            float rowOneBottom = packed[1].Y - (2f + 0.2f) / 2f;
-            Assert.True(packed[2].Y + 0.25f <= rowOneBottom + 1e-4f, "second row below the tall item");
+            float rowOneTop = packed[1].Y + (2f + 0.2f) / 2f;
+            Assert.True(packed[2].Y - 0.25f >= rowOneTop - 1e-4f, "second row above the tall item");
             Assert.Floats(new[] { packed[0].Y, packed[0].Y }, new[] { packed[1].Y, packed[0].Y }, "one row shares its centre line");
         });
 

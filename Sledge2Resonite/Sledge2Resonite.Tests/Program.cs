@@ -19,4 +19,5 @@ WaterTests.Register();
 AnimationModeTests.Register();
 BigPixelOpsTests.Register();
 DmxTests.Register();
+HdrTests.Register();
 return TestRunner.Run();

@@ -6,7 +6,7 @@ A small set of generated materials and textures with the expected result for eac
 of the checker, a white top band and black left band on every sky face.
 
 Run it after each release candidate, with a fresh world. Drop the files from `sample-set/` onto the Resonite window, a folder at
-a time or all of `materials/sledge-smoke/*.vmt` together (a batch lays out in a grid). Tick a row when the result matches.
+a time or all of `materials/sledge-smoke/*.vmt` together (a batch lays out in a grid, the first item at the bottom left, rows going up). Tick a row when the result matches.
 Anything that does not match goes into the design document (section 6 or 7) with the log lines of that import.
 
 Settings are the defaults unless the row says otherwise. Textures are found next to the `materials` folder, so keep
@@ -60,6 +60,17 @@ band is at, and the setting `skyDownQuarterTurns` that puts it next to the red f
 | --- | --- | --- | --- |
 | D1 | A `.vmt` from a game folder whose textures are inside a `.vpk` | Textures are found through the `gameinfo.txt` search paths. 5 December: an export with no game folder around it found nothing. Now the log says why, a `gameinfo.txt` directly below the dropped folder is used, and the setting `contentSearchPaths` takes the install folder or the `.vpk`. Since then the Steam libraries are searched too (`searchSteamLibraries`, `steamPath`): the same drop should now find its textures with no setting, and the log says which Steam game had them. | [ ] |
 | D2 | The same on Linux with mixed case folder names | Found, case is ignored. | [x] |
+
+## E. Texture formats (stage 12, drop the files of `sample-set/formats` one at a time)
+
+| # | Drop | Expected result | OK |
+| --- | --- | --- | --- |
+| E1 | `h01_hdr_half.vtf` | A texture quad. Left half a gray ramp up to white, right half **brighter than white** (overbright, not clamped; bloom if the world has it). Red band on top, blue band on the left. Log: `HDR texture ...: linear mean ..., max 7.8`. | [ ] |
+| E2 | `h02_hdr_float32.vtf` | The same picture as E1 (32 bit floats were not readable before). | [ ] |
+| E3 | `h03_compressed.hdr.vtf` | A gray ramp that is overbright on most of the width. Log says `HDR texture` with `CompressedBgra8` (the name ends in `hdr`). | [ ] |
+| E4 | `c01_cubemap.vtf` | A preview sphere that shows the cubemap, 8 bit. Seen from inside, facing the red face: green on the right, yellow on the left, cyan behind, purple above, grey below (like the sky, B2). Orientation of up and down is **not confirmed**, report the edge of the white and black bands. | [ ] |
+| E5 | `c02_cubemap_half.vtf` | The same sphere as E4 but HDR: the white bands are 4 times brighter than the faces. Log has a `Cubemap face ...: linear mean ..., max 4.000` line for each face. | [ ] |
+| E6 | `v01_volume.vtf` | A grabbable slot with a `StaticTexture3D` (nothing to look at). Log says `Volume texture ...: 16x16x16`. Plug it into a material or LUT that takes a 3D texture to see red growing to the right, green downwards, blue with depth. | [ ] |
 
 ## Before reporting
 
