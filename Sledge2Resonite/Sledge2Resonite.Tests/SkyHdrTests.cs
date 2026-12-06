@@ -8,10 +8,10 @@ namespace Sledge2Resonite.Tests;
 internal static class SkyHdrTests
 {
     private const string ValveHdrFace = "\"sky\"\n{\n\t\"$hdrcompressedTexture\" \"skybox/sky_day01_01_hdrbk\"\t\n\t\"$nofog\" \"1\"\n\t\"$ignorez\" \"1\"\n" +
-    "\t\"$basetexture\" \"skybox/sky_day01_01bk\"\n\t\"$basetexturetransform\" \"center 0 0 scale 1 2 rotate 0 translate 0 0\"\n}\n";
+                                        "\t\"$basetexture\" \"skybox/sky_day01_01bk\"\n\t\"$basetexturetransform\" \"center 0 0 scale 1 2 rotate 0 translate 0 0\"\n}\n";
 
     private const string ValveHdrTop = "\"sky\"\n{\n\t\"$hdrcompressedTexture\" \"skybox/sky_day01_01_hdrup\"\t\n\t\"$nofog\" \"1\"\n\t\"$ignorez\" \"1\"\n" +
-    "\t\"$basetexture\" \"skybox/sky_day01_01up\"\n\t//\"$basetexturetransform\" \"center 0 0 scale 1 2 rotate 0 translate 0 0\"\n}\n";
+                                       "\t\"$basetexture\" \"skybox/sky_day01_01up\"\n\t//\"$basetexturetransform\" \"center 0 0 scale 1 2 rotate 0 translate 0 0\"\n}\n";
 
     private static float[] Image(int width, int height, Func<int, int, float> value)
     {

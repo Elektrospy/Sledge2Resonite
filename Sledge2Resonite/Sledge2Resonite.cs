@@ -104,6 +104,10 @@ public class Sledge2Resonite : ResoniteMod
     internal static readonly ModConfigurationKey<bool> ActivateImportedSkyKey =
         new("activateImportedSky", "Make an imported sky the skybox of the world right away", () => false);
 
+    [AutoRegisterConfigKey]
+    internal static readonly ModConfigurationKey<int> LogKeepDaysKey =
+        new("logKeepDays", "How many previous days of log files (Sledge2Resonite-yyyy-MM-dd.log in the folder Sledge2Resonite_logs next to the mod DLL) are kept besides today's; older files are deleted when the mod starts. 0 keeps only today, a negative number never deletes", () => 7);
+
     public override void DefineConfiguration(ModConfigurationDefinitionBuilder builder)
     {
         builder
@@ -114,6 +118,7 @@ public class Sledge2Resonite : ResoniteMod
     public override void OnEngineInit()
     {
         ModConfig = GetConfiguration();
+        ModLog.CleanUpOldFiles();
 
         // Register the extensions first, so they still work if patching fails below.
         Engine.Current.RunPostInit(() => ImportExtensionRegistrar.Register());

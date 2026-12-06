@@ -64,5 +64,11 @@ internal static class ModSettings
     public static string TextureSaveFormat =>
         Textures.TextureFileFormats.Extension(Get(Sledge2Resonite.TextureSaveFormatKey));
 
+    /// <summary>
+    /// How many previous days of log files are kept besides today's (default 7, 0 keeps only today, a negative number never deletes).
+    /// 7 while the configuration is not available yet.
+    /// </summary>
+    public static int LogKeepDays => Sledge2Resonite.ModConfig == null ? 7 : Get(Sledge2Resonite.LogKeepDaysKey);
+
     private static T Get<T>(ModConfigurationKey<T> key) => Sledge2Resonite.ModConfig.GetValue(key);
 }
