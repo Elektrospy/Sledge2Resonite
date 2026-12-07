@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Documentation only (7 December 2026): test counts (281 pass), the smoke test checklist (reopened rows A3, A13, B3, C3, D1; new sections F and G), the design document (section 4a lists the work left to completion) and the README settings (`doubleSidedMaterials`, `logKeepDays`).
+
 ## 0.6.0 (6 December 2026)
 
 Includes everything planned for 0.5.0, which was not released on its own.
@@ -36,6 +40,8 @@ Includes everything planned for 0.5.0, which was not released on its own.
 
 ### Known issues
 - Textures used by a material are still decoded to 8 bit.
+- `$detailblendmode`/`$detailblendfactor` are not read, and proxies other than animation, scroll and transforms are ignored silently.
+- Not yet checked in game: cubemap and volume `.vtf` files, the bottom sky face rotation, the round 2 fixes of 5 December.
 
 ## 0.4.0 (28 November 2026)
 

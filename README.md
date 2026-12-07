@@ -81,6 +81,10 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
 * searchSteamLibraries (default on): when a texture is not found next to the dropped material, the Source games installed through Steam are searched, in all libraries of `libraryfolders.vdf`. Games named like the dropped folder ("Black Mesa") are tried first
 * steamPath: a Steam folder or library folder to include, for a Steam installed in an unusual place
 * contentSearchPaths: extra folders and `.vpk` files to search for textures, separated by `;`, for exported materials with no game folder around them (a folder also adds the archives in it)
+* doubleSidedMaterials (default off)
+  * Uses the engine's dual sided PBS material for `$nocull` materials (it has render issues; not used for materials with detail or height maps)
+* logKeepDays (default 7)
+  * How many previous daily log files are kept in `Sledge2Resonite_logs` (0 keeps only today, negative never deletes)
 * importGridSpacing
   * Distance in meters between the items of that grid. Raise it if big items overlap
 * Generate frame atlas
@@ -127,7 +131,10 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
 * Animated textures are sprite sheets, which only look right where the UVs stay inside 0 to 1 (a single quad, a sprite). On a large surface that tiles the texture (water on a big plane) the neighbouring frames and the empty cells of the sheet show next to each other. Offset-only scrolling is not affected
 * Water is a tinted, transparent surface with its normal map: no refraction, reflection tint or depth fade
 * Eyes (cornea, refraction) and ropes (spline geometry) need mesh data and wait for model import
-* Particle systems (`.pcf`) are not imported yet, they are planned
+* Particle systems (`.pcf`) are not imported yet, they are planned (release 0.8.0)
+* `$detailblendmode` and `$detailblendfactor` are not read yet: detail maps always use the native detail slot (planned for 0.7.0)
+* Proxies other than animated textures, scrolling and texture transforms are ignored without a log line (planned for 0.7.0)
+* In-game checks still open: cubemap and volume `.vtf` files, the rotation of the bottom sky face, and a retest of cutout materials, the specular tint and the batch grid
 * Sky face orientation is confirmed for the sides and the top; the rotation of the bottom face is not (see the settings)
 * With separate frame textures, maps made from other textures (emission, specular from an alpha channel) show the first frame only. Use `animatedTextureMode` = `Atlas` for such a material
 * Specular color tints look weird
