@@ -1,6 +1,6 @@
 # Sledge2Resonite: Source 1 Material and Texture Conversion
 
-Design document · mod version 0.6.0 · status as of 7 December 2026 (281 unit tests pass and the engine compile check passes, both run on 7 December; stages 7 to 11 checked in game apart from the items in row 12b; stage 12 core done in code, in-game check pending: HDR textures, cubemap and volume `.vtf` drops; stages 13 and 14 not started; stage 17 started with an engine-free DMX/PCF reader; what is missing to completion: section 4a)
+Design document · mod version 0.6.0 · status as of 7 December 2026 (282 unit tests pass and the engine compile check passes, both run on 7 December; stages 7 to 11 checked in game apart from the items in row 12b; stage 12 core done in code, in-game check pending: HDR textures, cubemap and volume `.vtf` drops; stages 13 and 14 not started; stage 17 started with an engine-free DMX/PCF reader; what is missing to completion: section 4a)
 
 ## 1. Purpose and scope
 
@@ -31,7 +31,7 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 | Materials | `Materials/` | Converter registry, shader names and aliases, `SourceMaterialConverter` base and converters (PBS, unlit, refract, water, eyes), settings groups (alpha, specular, PBS, unlit, water), sky rules (`SkyFaces`), eye rules (`EyeMaterial`), unread parameter report, animation and scroll proxies | Rules yes, converters no |
 | Textures | `Textures/` | Texture roles, pixel operations, atlas layout, texture factory with per-import cache | Partly |
 | Utilities | `Utilities/` | Path resolving, reflection helpers, texture transform lookup, bitmap helpers | Partly |
-| Tests | `Sledge2Resonite.Tests/` | 281 tests over the engine-free sources (7 December 2026), no packages needed | n/a |
+| Tests | `Sledge2Resonite.Tests/` | 282 tests over the engine-free sources (7 December 2026), no packages needed | n/a |
 | Tools | `tools/engine-check/` | Script that compiles the mod against the real game assemblies, see section 8 | n/a |
 
 **Design principles**
@@ -47,7 +47,7 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 
 | Source shader | Resonite result | Status |
 | --- | --- | --- |
-| `vertexlitgeneric`, `sdk_vertexlitgeneric` | `PBS_Specular`, with phong and envmap rules; `$nocull` stays single sided (the dual sided PBS materials have render issues); the setting `doubleSidedMaterials` (default off) gives `PBS_DualSidedSpecular`, except for a material with a detail or height map | Done |
+| `vertexlitgeneric`, `sdk_vertexlitgeneric` | `PBS_Specular`, with phong and envmap rules; `$nocull` gives `PBS_DualSidedSpecular` when the material is alpha clipped (reported fine in game, 7 December 2026) and stays single sided otherwise, because the dual sided materials had render issues for other kinds; the setting `doubleSidedMaterials` (default off) gives it to every `$nocull` material. A material with a detail or height map is always single sided (`PbsSettings.ChooseDualSided`) | Done |
 | `lightmappedgeneric` and aliases: `sdk_lightmappedgeneric`, `worldvertextransition`, `lightmappedreflective`, `lightmapped_4wayblend`, `bms_lightmapped_4wayblend` | `PBS_Specular`, envmap rules | Done, first layer only |
 | `unlitgeneric`, `sdk_unlitgeneric`, `unlittwotexture`, `sprite`, `spritecard` | `UnlitMaterial` with blend, tint, culling, vertex colours, animation and scroll | Done, no second texture, no billboarding |
 | `modulate`, `decalmodulate` | `UnlitMaterial`, multiply blend | Done, approximation (Source multiplies by 2) |
@@ -156,7 +156,7 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 
 **Verification status**
 
-- **7 December 2026: 281 unit tests pass, 0 fail** (`dotnet run --no-restore` with a .NET 8 SDK, offline restore from an empty folder) and **`tools/engine-check/run.sh` passes** against the supplied `Resonite_dlls` (0 errors; the 2 warnings are in the untouched `sledge-formats` submodule). The 13 DMX/PCF tests are included. Nothing in this paragraph needs the game; nothing in game was run on that date.
+- **7 December 2026: 282 unit tests pass, 0 fail** (`dotnet run --no-restore` with a .NET 8 SDK, offline restore from an empty folder) and **`tools/engine-check/run.sh` passes** against the supplied `Resonite_dlls` (0 errors; the 2 warnings are in the untouched `sledge-formats` submodule). The 13 DMX/PCF tests are included. Nothing in this paragraph needs the game; nothing in game was run on that date.
 - Earlier count, 219 unit tests (run on 2 December 2026): the 146 of stages 9 and 10 (the 16 of stage 10 included), 8 for progress and big pixel arrays, 9 for the batch grid, 44 for skies, eyes and the new shader names (the earlier count of 204 was 3 short) 6 for water, 1 for the frame count of a grid with empty cells, 1 for the animation of the shipped `water02.vmt`, 1 for the frame sources and 3 for the animation mode.
 - The engine compile check passes with water included (2 December 2026). The `RefractMaterial` and `FresnelMaterial` fields were listed with a reflection tool over the patched copies.
 - The whole mod compiles with no errors against the real `FrooxEngine.dll`, `Elements.*`, `Renderite.Shared`, `ResoniteModLoader` and `0Harmony.dll`, by `tools/engine-check/run.sh`. It copies the game assemblies, rewrites their .NET 11 `System.*` references to 8 and compiles the sources with net8.0. The Harmony stub is no longer needed, since the real `0Harmony.dll` is used, which also checks the Harmony call signatures. A deliberately wrong call was caught, so the check is real; the sky code failed it several times on the way (a missing using, a wrong save overload, a name clash with the engine's `ImportItem`).
@@ -187,6 +187,7 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 | --- | --- | --- |
 | Stage 13, detail blend modes | `$detailblendmode` and `$detailblendfactor` are not read; every detail map goes into the native detail slot as it was. Decide native slot against baking into the albedo (question 2, baking changes tiling), put the rules in an engine-free class with tests first. SourceIO's `blender_bindings/material_loader/shaders/source1_shaders/detail.py` lists the modes | S to M |
 | Stage 14, proxies | Only `AnimatedTexture`, `MaterialModifyAnimated`, `TextureScroll` and the texture transforms are understood. Constant ones (`Equals`, `Add`, `Multiply`, `selectfirstifnonzero`) are not folded and time driven ones (`Sine`, `LinearRamp`) are not reported, so they vanish without a log line | S to M |
+| Dual sided for other kinds | Done for alpha clip (7 December, 282 tests). Check opaque and translucent `$nocull` materials with `doubleSidedMaterials` on; if fine, make it the default and drop the setting | S |
 | Limits to decide: fix or accept | `$additive` for lit shaders, `unlittwotexture` `$texture2`, `$ignorez`, teeth `$illumfactor`, eyes `$ambientoccltexture` (the field of `PBS_Specular` was not checked), rotation of static transforms, HDR textures used by a material (decoded to 8 bit), animated HDR frames, water refraction and depth fade, second and further layers of blend shaders (needs vertex colours, so geometry). Each gets a fix or a written, accepted limit in section 7 and the README | S each |
 | Stage 15, release gate | Smoke test rows for stages 13 and 14 (section F of the checklist), README and this document in step with section 3.1, version 0.7.0 in five places (`Sledge2Resonite.csproj` twice, `Properties/AssemblyInfo.cs` twice, `ModVersion` in `Sledge2Resonite.cs`), `CHANGELOG.md`, tag and release DLLs | S |
 
@@ -393,7 +394,7 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 
 ## 8. Testing approach
 
-- **Unit tests** (281 pass on 7 December 2026; the counts 219, 238, 252, 256 and 266 in older texts were earlier states) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules, the shader name table, the progress phases, big pixel arrays, the batch grid, sky naming, grouping, layout and cube size, the eye iris rule and the water settings. They run with `dotnet run` in the test project and need no packages (offline: `dotnet restore --source <empty folder>` once, then `dotnet run --no-restore`).
+- **Unit tests** (282 pass on 7 December 2026; the counts 219, 238, 252, 256 and 266 in older texts were earlier states) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules, the shader name table, the progress phases, big pixel arrays, the batch grid, sky naming, grouping, layout and cube size, the eye iris rule and the water settings. They run with `dotnet run` in the test project and need no packages (offline: `dotnet restore --source <empty folder>` once, then `dotnet run --no-restore`).
 - **Compile check against the real engine** (`tools/engine-check/run.sh <folder with the Resonite dlls>`) catches wrong engine calls. Reflection-based calls are checked separately against the assemblies. The engine types to build against can be listed with a throwaway reflection or metadata tool over the patched copies, and the engine's own code can be read as a list of the calls in a method (that is how the `CubemapCreator` was studied).
 - **In-game checks** remain manual, which is why stage 15 adds a sample set with expected results.
 - New rules should be added as engine-free classes with tests first, then wired into a converter.

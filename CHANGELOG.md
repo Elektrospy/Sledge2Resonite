@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Changed
+- Alpha clipped `$nocull` materials use the double sided PBS specular material (reported fine in game); other `$nocull` materials still need `doubleSidedMaterials`.
+
 Documentation only (7 December 2026): test counts (281 pass), the smoke test checklist (reopened rows A3, A13, B3, C3, D1; new sections F and G), the design document (section 4a lists the work left to completion) and the README settings (`doubleSidedMaterials`, `logKeepDays`).
 
 ## 0.6.0 (6 December 2026)

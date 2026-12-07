@@ -161,6 +161,19 @@ internal static class ParameterReportTests
             Assert.Null(Pbs(Material("\"$selfillum\" 1 \"$selfillumtint\" \"glowy\"")).EmissionTint);
         });
 
+        TestRunner.Add("pbs settings: dual sided is chosen for alpha clip, or for all when the setting is on", () =>
+        {
+            PbsSettings clip = Pbs(Material("\"$basetexture\" \"a/b\" \"$nocull\" 1 \"$alphatest\" 1"));
+            Assert.True(clip.ChooseDualSided(false));
+            PbsSettings opaque = Pbs(Material("\"$basetexture\" \"a/b\" \"$nocull\" 1"));
+            Assert.False(opaque.ChooseDualSided(false));
+            Assert.True(opaque.ChooseDualSided(true));
+            PbsSettings plain = Pbs(Material("\"$basetexture\" \"a/b\" \"$alphatest\" 1"));
+            Assert.False(plain.ChooseDualSided(true));
+            PbsSettings detail = Pbs(Material("\"$basetexture\" \"a/b\" \"$detail\" \"c/d\" \"$nocull\" 1 \"$alphatest\" 1"));
+            Assert.False(detail.ChooseDualSided(true));
+        });
+
         // --- what is left over --------------------------------------------------------------------
         TestRunner.Add("pbs settings: $nocull asks for the double sided material, and is read", () =>
         {

@@ -82,7 +82,7 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
 * steamPath: a Steam folder or library folder to include, for a Steam installed in an unusual place
 * contentSearchPaths: extra folders and `.vpk` files to search for textures, separated by `;`, for exported materials with no game folder around them (a folder also adds the archives in it)
 * doubleSidedMaterials (default off)
-  * Uses the engine's dual sided PBS material for `$nocull` materials (it has render issues; not used for materials with detail or height maps)
+  * Alpha clipped `$nocull` materials always use the engine's dual sided PBS material. This setting gives it to every `$nocull` material (not checked for the others; not used for materials with detail or height maps)
 * logKeepDays (default 7)
   * How many previous daily log files are kept in `Sledge2Resonite_logs` (0 keeps only today, negative never deletes)
 * importGridSpacing
@@ -115,7 +115,7 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
 
 ## Notes
 * Materials
-  * `$nocull` materials stay single sided. The engine's dual sided PBS materials have render issues; the setting `doubleSidedMaterials` switches them on (not for materials with detail or height maps)
+  * Alpha clipped `$nocull` materials are double sided, other `$nocull` materials stay single sided because the engine's dual sided PBS materials had render issues; the setting `doubleSidedMaterials` switches them on (not for materials with detail or height maps)
   * Each shader has its own conversion (see the table above), unknown shaders fall back to the PBS Specular one
 * Textures
   * Image flags inside the header are partially ignored

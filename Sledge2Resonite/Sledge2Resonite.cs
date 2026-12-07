@@ -35,7 +35,7 @@ public class Sledge2Resonite : ResoniteMod
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> DoubleSidedMaterialsKey =
-        new("doubleSidedMaterials", "Use the double sided PBS material for '$nocull' (the engine's dual sided materials currently have render issues, so this is off)", () => false);
+        new("doubleSidedMaterials", "Use the double sided PBS material for every '$nocull' material. Alpha clipped ones always get it, for the others it is off because it was not checked for them", () => false);
 
     [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> SearchSteamLibrariesKey =

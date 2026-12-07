@@ -23,7 +23,7 @@ internal static class ModSettings
     /// <summary>Extra folders and archives to search for textures, see <see cref="Content.GameInfo.SplitLocations"/>.</summary>
     public static string ContentSearchPaths => Get(Sledge2Resonite.ContentSearchPathsKey) ?? string.Empty;
 
-    /// <summary>"$nocull" gives the double sided PBS material. Off by default: it has render issues.</summary>
+    /// <summary>"$nocull" gives the double sided PBS material for every material, not only alpha clipped ones (those always get it). Off by default: other kinds have not been checked.</summary>
     public static bool DoubleSidedMaterials => Get(Sledge2Resonite.DoubleSidedMaterialsKey);
 
     /// <summary>Look in the Steam games as the last place for textures.</summary>

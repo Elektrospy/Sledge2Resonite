@@ -86,6 +86,13 @@ internal sealed record PbsSettings
     public bool UseDualSided => DoubleSided && !NeedsDetailOrHeight;
 
     /// <summary>
+    /// Whether to really use the double sided material: it is possible (<see cref="UseDualSided"/>) and either the material is
+    /// alpha clipped, where the engine's dual sided material is known to render fine (7 December 2026), or the user turned
+    /// on the setting for every <c>$nocull</c> material.
+    /// </summary>
+    public bool ChooseDualSided(bool forAllNoCull) => UseDualSided && (forAllNoCull || Alpha.AlphaTest);
+
+    /// <summary>
     /// Reads the settings. The alpha and specular rules differ per shader (see <see cref="AlphaUsage"/> and
     /// <see cref="SpecularSettings"/>), so the converter resolves them and passes them in.
     /// </summary>
