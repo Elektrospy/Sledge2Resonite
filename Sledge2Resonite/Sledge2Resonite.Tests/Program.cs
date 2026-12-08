@@ -20,6 +20,7 @@ WaterTests.Register();
 AnimationModeTests.Register();
 BigPixelOpsTests.Register();
 DmxTests.Register();
+DetailBlendTests.Register();
 HdrTests.Register();
 LogFileTests.Register();
 return TestRunner.Run();

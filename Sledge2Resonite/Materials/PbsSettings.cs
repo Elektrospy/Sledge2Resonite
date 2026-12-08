@@ -46,6 +46,9 @@ internal sealed record PbsSettings
     /// <summary>"$detailscale" for both axes (a single value is used for both), null keeps the default.</summary>
     public float[] DetailScale { get; init; }
 
+    /// <summary>How the "$detail" texture is used (<see cref="DetailBlend"/>), null when the material has none.</summary>
+    public DetailPlan Detail { get; init; }
+
     /// <summary>"$selfillum": the material glows.</summary>
     public bool Emission { get; init; }
 
@@ -99,6 +102,7 @@ internal sealed record PbsSettings
     public static PbsSettings FromVmt(Vmt material, AlphaUsage alpha, SpecularSettings specular)
     {
         var textures = new List<KeyValuePair<string, string>>();
+        DetailPlan detail = null;
         foreach (KeyValuePair<string, string> parameter in material.Parameters)
         {
             if (!TextureKeySet.Contains(parameter.Key))
@@ -107,6 +111,19 @@ internal sealed record PbsSettings
             }
 
             string path = material.GetString(parameter.Key);
+            if (path != null && parameter.Key == "$detail")
+            {
+                // A mode the detail slot cannot express leaves the texture out: it is not loaded or saved either.
+                detail = DetailBlend.Plan(
+                    material.GetInt("$detailblendmode", 0),
+                    material.GetFloat("$detailblendfactor", 1f),
+                    material.GetUnitVector("$detailtint", 3));
+                if (!detail.UsesSlot)
+                {
+                    continue;
+                }
+            }
+
             if (path != null)
             {
                 textures.Add(new KeyValuePair<string, string>(parameter.Key, path));
@@ -125,6 +142,7 @@ internal sealed record PbsSettings
             SsBump = material.GetBool("$ssbump"),
             AlbedoColor = material.GetUnitVector("$color", 3),
             DetailScale = material.GetUnitVector("$detailscale", 2),
+            Detail = detail,
             Emission = material.GetBool("$selfillum"),
             EmissionTint = material.GetUnitVector("$selfillumtint", 3),
             HeightScale = float.IsNaN(height) ? null : height,

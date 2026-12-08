@@ -207,7 +207,7 @@ internal static class ParameterReportTests
             Pbs(vmt);
 
             Assert.Equal(
-                "$detailblendmode,$detailblendfactor,$envmap",
+                "$envmap",
                 string.Join(",", UnreadParameterReport.Find(vmt)));
         });
 

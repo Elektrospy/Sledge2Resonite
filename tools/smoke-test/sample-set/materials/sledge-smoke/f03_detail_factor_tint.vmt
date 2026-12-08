@@ -1,0 +1,9 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "sledge-smoke/s_base_plain"
+	"$detail" "sledge-smoke/s_detail"
+	"$detailscale" "[4 4]"
+	"$detailblendmode" 0
+	"$detailblendfactor" 0.5
+	"$detailtint" "[1 0.5 0.5]"
+}

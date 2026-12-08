@@ -1,6 +1,6 @@
 # Sledge2Resonite: Source 1 Material and Texture Conversion
 
-Design document · mod version 0.6.0 · status as of 7 December 2026 (282 unit tests pass and the engine compile check passes, both run on 7 December; stages 7 to 11 checked in game apart from the items in row 12b; stage 12 core done in code, in-game check pending: HDR textures, cubemap and volume `.vtf` drops; stages 13 and 14 not started; stage 17 started with an engine-free DMX/PCF reader; what is missing to completion: section 4a)
+Design document · mod version 0.6.0 · status as of 7 December 2026 (294 unit tests pass and the engine compile check passes, both run on 7 December; stages 7 to 11 checked in game apart from the items in row 12b; stage 12 core done in code, in-game check pending: HDR textures, cubemap and volume `.vtf` drops; stage 13 done in code (native detail slot only, no baking; in-game rows F1 to F3 pending), stage 14 not started; stage 17 started with an engine-free DMX/PCF reader; what is missing to completion: section 4a)
 
 ## 1. Purpose and scope
 
@@ -31,7 +31,7 @@ Sledge2Resonite is a Resonite mod that imports Source engine 1 assets dropped in
 | Materials | `Materials/` | Converter registry, shader names and aliases, `SourceMaterialConverter` base and converters (PBS, unlit, refract, water, eyes), settings groups (alpha, specular, PBS, unlit, water), sky rules (`SkyFaces`), eye rules (`EyeMaterial`), unread parameter report, animation and scroll proxies | Rules yes, converters no |
 | Textures | `Textures/` | Texture roles, pixel operations, atlas layout, texture factory with per-import cache | Partly |
 | Utilities | `Utilities/` | Path resolving, reflection helpers, texture transform lookup, bitmap helpers | Partly |
-| Tests | `Sledge2Resonite.Tests/` | 282 tests over the engine-free sources (7 December 2026), no packages needed | n/a |
+| Tests | `Sledge2Resonite.Tests/` | 294 tests over the engine-free sources (7 December 2026), no packages needed | n/a |
 | Tools | `tools/engine-check/` | Script that compiles the mod against the real game assemblies, see section 8 | n/a |
 
 **Design principles**
@@ -148,7 +148,7 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 | 17a | Engine-free DMX binary reader (`Dmx/`) and PCF model (`Pcf/`), 13 tests with a test writer | Written, compiled with the engine check and the 13 DMX tests pass (7 December 2026); the format rules (string table sizes per version, where names live) are from memory and **unchecked against a real .pcf**, see question 19. Not wired in: no `.pcf` extension is registered and nothing calls the reader |
 | 15a | Engine compile check as a script in the repo (`tools/engine-check/`) | Done |
 | 17 | Particle systems from `.pcf` files (DMX reader, plan, PhotonDust components) | Planned, see section 5. `PhotonDust.dll` is supplied; fields still to list, no real `.pcf` yet |
-| 13 | Detail layer and blend modes | **Not started.** `$detailblendmode` and `$detailblendfactor` are only named in a comment of `PBSSpecularParser`, nothing reads them |
+| 13 | Detail layer and blend modes | Done in code (7 December 2026), 12 new tests, compiled. Decision: the native detail slot only, no baking, so one texture is shared and no extra GPU memory is used. `DetailBlend.Plan` reads `$detailblendmode`, `$detailblendfactor` and `$detailtint`: mode 0 is native, mode 7 and any factor below 1 or tint are approximated (slot applies the detail in full, untinted; one log line each), every other mode and a factor of 0 leave the detail out (not loaded, not saved, a log line), which also allows `$nocull` double sided again. In-game rows F1 to F3 pending: the slot is assumed to modulate like mode 0 |
 | 14 | Proxy coverage | **Not started.** Only `AnimatedTexture`, `MaterialModifyAnimated`, `TextureScroll` and the texture transforms are read; no other proxy is folded or reported |
 | 8d | Animated textures as one texture per frame, swapped by an `AssetMultiplexer` (`animatedTextureMode`, an enum shown as a drop down: Auto, Atlas, Frames). Auto: frames for surfaces, sprite sheet for the unlit family. Fixes tiling surfaces, which showed neighbouring frames and empty cells with the sprite sheet | Done, 4 new tests, compiled against the engine, in-game check pending (the multiplexer drive, load time and memory of 100+ small textures) |
 | 11c | Water: own converter (`WaterParser`, engine-free `WaterSettings`), decision against `RefractMaterial`/`FresnelMaterial` written down (section 3.7). Closes stage 11 in code; eye refraction and rope geometry moved to stage 16 | Done, 6 new tests, compiled against the engine, in-game check pending (look, animated ripples, tint) |
@@ -156,7 +156,7 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 
 **Verification status**
 
-- **7 December 2026: 282 unit tests pass, 0 fail** (`dotnet run --no-restore` with a .NET 8 SDK, offline restore from an empty folder) and **`tools/engine-check/run.sh` passes** against the supplied `Resonite_dlls` (0 errors; the 2 warnings are in the untouched `sledge-formats` submodule). The 13 DMX/PCF tests are included. Nothing in this paragraph needs the game; nothing in game was run on that date.
+- **Latest run: 294 unit tests pass, 0 fail** (`dotnet run --no-restore` with a .NET 8 SDK, offline restore from an empty folder) and **`tools/engine-check/run.sh` passes** against the supplied `Resonite_dlls` (0 errors; the 2 warnings are in the untouched `sledge-formats` submodule). The 13 DMX/PCF tests are included. Nothing in this paragraph needs the game; nothing in game was run on that date.
 - Earlier count, 219 unit tests (run on 2 December 2026): the 146 of stages 9 and 10 (the 16 of stage 10 included), 8 for progress and big pixel arrays, 9 for the batch grid, 44 for skies, eyes and the new shader names (the earlier count of 204 was 3 short) 6 for water, 1 for the frame count of a grid with empty cells, 1 for the animation of the shipped `water02.vmt`, 1 for the frame sources and 3 for the animation mode.
 - The engine compile check passes with water included (2 December 2026). The `RefractMaterial` and `FresnelMaterial` fields were listed with a reflection tool over the patched copies.
 - The whole mod compiles with no errors against the real `FrooxEngine.dll`, `Elements.*`, `Renderite.Shared`, `ResoniteModLoader` and `0Harmony.dll`, by `tools/engine-check/run.sh`. It copies the game assemblies, rewrites their .NET 11 `System.*` references to 8 and compiles the sources with net8.0. The Harmony stub is no longer needed, since the real `0Harmony.dll` is used, which also checks the Harmony call signatures. A deliberately wrong call was caught, so the check is real; the sky code failed it several times on the way (a missing using, a wrong save overload, a name clash with the engine's `ImportItem`).
@@ -185,7 +185,7 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 
 | Item | State today | Size |
 | --- | --- | --- |
-| Stage 13, detail blend modes | `$detailblendmode` and `$detailblendfactor` are not read; every detail map goes into the native detail slot as it was. Decide native slot against baking into the albedo (question 2, baking changes tiling), put the rules in an engine-free class with tests first. SourceIO's `blender_bindings/material_loader/shaders/source1_shaders/detail.py` lists the modes | S to M |
+| Stage 13, detail blend modes | Code done (`Materials/DetailBlend.cs`, `DetailBlendTests.cs`). Left: smoke rows F1 to F3 in game (does the slot modulate like mode 0?); if it does not, adjust the table in `DetailBlend` | S |
 | Stage 14, proxies | Only `AnimatedTexture`, `MaterialModifyAnimated`, `TextureScroll` and the texture transforms are understood. Constant ones (`Equals`, `Add`, `Multiply`, `selectfirstifnonzero`) are not folded and time driven ones (`Sine`, `LinearRamp`) are not reported, so they vanish without a log line | S to M |
 | Dual sided for other kinds | Done for alpha clip (7 December, 282 tests). Check opaque and translucent `$nocull` materials with `doubleSidedMaterials` on; if fine, make it the default and drop the setting | S |
 | Limits to decide: fix or accept | `$additive` for lit shaders, `unlittwotexture` `$texture2`, `$ignorez`, teeth `$illumfactor`, eyes `$ambientoccltexture` (the field of `PBS_Specular` was not checked), rotation of static transforms, HDR textures used by a material (decoded to 8 bit), animated HDR frames, water refraction and depth fade, second and further layers of blend shaders (needs vertex colours, so geometry). Each gets a fix or a written, accepted limit in section 7 and the README | S each |
@@ -248,7 +248,16 @@ HDR and floating point VTF formats, cubemap faces and volume textures. First che
 
 ### Stage 13: detail layer and blend modes (S to M)
 
-Map `$detailblendmode` and `$detailblendfactor`. Either use Resonite's native detail slot where the material has one, or bake the detail into the albedo at import time. Baking changes how tiling behaves, so decide that first.
+Decided and done on 7 December 2026: use Resonite's native detail slot only and never bake the detail into the albedo, because baking costs GPU memory and loses the sharing of one detail texture between materials. The slot (`DetailAlbedoTexture`, `DetailTextureScale`, `DetailTextureOffset`) has no mode, strength or tint, and is assumed to modulate like mode 0.
+
+| Mode (Valve names) | Handling |
+| --- | --- |
+| 0 DecalModulate | Native |
+| 7 Two-pattern DecalModulate | Slot used, approximated (Source reads only red and alpha of the detail) |
+| 1 Additive, 2 Translucent detail, 3 Blend factor fade, 4 Translucent base, 5 Unlit additive, 6 Unlit additive threshold fade, 8 Multiply, 9 Base mask via detail alpha, 10 SSBump bump, 11 SSBump albedo | Detail left out and logged. Not loaded or saved either |
+| Not 0 to 11 | Left out and logged |
+
+`$detailblendfactor` below 1 and a `$detailtint` other than white cannot be done by the slot, so the detail is applied in full and untinted and one line per difference is logged; a factor of 0 leaves the detail out. A material whose detail is left out is no longer held to the single sided material (`NeedsDetailOrHeight`). `$detailtexturetransform` was already handled with the other static transforms (stage 8). The rules live in `DetailBlend.Plan` and are tested engine-free.
 
 ### Stage 14: proxy coverage (S to M)
 
@@ -341,7 +350,7 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 ## 6. Open questions
 
 1. **Alpha colour profile.** `ColorProfile` has a third value, `sRGBAlpha`. Colour textures whose alpha is data (masks, translucency) may be more correct with it than with `sRGB`. Test in game before changing.
-2. **Detail texture profile.** `$detail` is imported as sRGB because it is a colour layer in Resonite's material. SourceIO treats it as data because it blends in its own shader. Revisit with stage 13.
+2. **Detail texture profile (stage 13 uses the slot, so this stays sRGB until F1 says otherwise).** `$detail` is imported as sRGB because it is a colour layer in Resonite's material. SourceIO treats it as data because it blends in its own shader. Revisit with stage 13.
 3. **Patch `replace` semantics.** `replace` currently only overwrites parameters the base already has, as Valve documents. SourceIO applies it to everything. Pick one deliberately.
 4. **Engine animation helper.** `AtlasInfo` has an `AnimateTarget` method that builds the same driver setup. Using it would remove the reflection wiring, but its behaviour is unverified.
 5. **Unknown shaders.** Fallback to the PBS conversion (current) or skip with a clear message. The fallback usually gives something usable, but can look wrong.
@@ -387,14 +396,14 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 - A sky needs all six `.vmt` files in one drop; the faces are not searched for in the game content. A sky face that is dropped alone becomes an unlit material.
 - A sky's faces share one cube edge (the biggest face, power of two, at most 4096); smaller faces are scaled up. The saved cubemap has no format setting.
 - Particle systems (`.pcf`) are not imported yet (stage 17).
-- `$detailblendmode` and `$detailblendfactor` are not read: a detail map always uses the native detail slot (stage 13). Proxies other than animation, scroll and the texture transforms are neither applied nor reported (stage 14).
+- Detail maps use the native detail slot only: modes other than 0 and 7 leave the detail out, and `$detailblendfactor` and `$detailtint` are not applied (all logged, stage 13). Proxies other than animation, scroll and the texture transforms are neither applied nor reported (stage 14).
 - Eyes have no cornea projection or refraction (the cornea is only a normal map over the mesh UVs, like the iris), `$ambientoccltexture` is not used (the occlusion map field of `PBS_Specular` was not checked against the engine), teeth ignore `$illumfactor`, cable and splinerope have no geometry.
 - `tintSpecular` multiplies the specular maps made at import (from albedo or normal map alpha, or from a mask). A specular map taken over as an animated atlas is not tinted.
 - Water has no refraction, reflection tint or depth fade, and `refract` shares the same limits. The water look and its animated ripples are not seen in game.
 
 ## 8. Testing approach
 
-- **Unit tests** (282 pass on 7 December 2026; the counts 219, 238, 252, 256 and 266 in older texts were earlier states) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules, the shader name table, the progress phases, big pixel arrays, the batch grid, sky naming, grouping, layout and cube size, the eye iris rule and the water settings. They run with `dotnet run` in the test project and need no packages (offline: `dotnet restore --source <empty folder>` once, then `dotnet run --no-restore`).
+- **Unit tests** (294 pass, run on 7 December 2026 after stage 13; the counts 219, 238, 252, 256 and 266 in older texts were earlier states) cover everything engine-free: parsing, static texture transforms, content lookup (loose folders, VPK files built by a test writer, gameinfo, search order), conditions, patches, vectors, transforms, roles, pixel operations, atlas layout, alpha and specular rules, PBS settings, the unread parameter report, the converter base, unlit rules, the shader name table, the progress phases, big pixel arrays, the batch grid, sky naming, grouping, layout and cube size, the eye iris rule and the water settings. They run with `dotnet run` in the test project and need no packages (offline: `dotnet restore --source <empty folder>` once, then `dotnet run --no-restore`).
 - **Compile check against the real engine** (`tools/engine-check/run.sh <folder with the Resonite dlls>`) catches wrong engine calls. Reflection-based calls are checked separately against the assemblies. The engine types to build against can be listed with a throwaway reflection or metadata tool over the patched copies, and the engine's own code can be read as a list of the calls in a method (that is how the `CubemapCreator` was studied).
 - **In-game checks** remain manual, which is why stage 15 adds a sample set with expected results.
 - New rules should be added as engine-free classes with tests first, then wired into a converter.

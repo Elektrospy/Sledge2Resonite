@@ -26,8 +26,8 @@ namespace Sledge2Resonite.Materials;
 /// "$detail" "some/path/texturename" -> Detail albedo texture
 /// "$detailscale" "1" -> Detail albedo texture scale, default = 4 if not specified
 /// "$detailtint" "[.5 .5 .5]" -> Detail texture color tint(RGB format)
-/// "$detailblendfactor" "1" -> Lower values make the texture less visible. (0.0 - 1.0)
-/// "$detailblendmode" "0" -> How to combine the detail material with the albedo.There are 12 different detail blend methods that can be used.
+/// "$detailblendfactor" "1" -> Lower values make the texture less visible. (0.0 - 1.0); read by DetailBlend, the detail slot has no strength, so it is only logged
+/// "$detailblendmode" "0" -> How to combine the detail material with the albedo. 12 modes; only 0 (and 7 approximated) fit the detail slot, see DetailBlend
 /// "$detailtexturetransform" &lt;matrix&gt; -> center .5 .5 scale 1 1 rotate 0 translate 0 0 -> TODO: get more details
 /// --- Normal map ---
 /// "$normalmap" "some/path/texturename" -> Normal map texture
@@ -128,6 +128,7 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         await ApplyEmissionAsync(build);
         await ApplyAlbedoColorAsync(build);
         await ApplySpecularColorAsync(build);
+        LogDetailPlan(settings.Detail);
         await ApplyDetailScaleAsync(build);
         await ApplyHeightMapScaleAsync(build);
 
@@ -543,6 +544,19 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         if (build.Settings.AlbedoColor is { } rgb)
         {
             await WorldThread.RunAsync(() => build.Material.AlbedoColor.Value = ToColorX(rgb));
+        }
+    }
+
+    private static void LogDetailPlan(DetailPlan detail)
+    {
+        if (detail == null)
+        {
+            return;
+        }
+
+        foreach (string note in detail.Notes)
+        {
+            ModLog.Info(note);
         }
     }
 

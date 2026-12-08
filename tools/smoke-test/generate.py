@@ -270,6 +270,35 @@ def make_materials():
 	"$detailtexturetransform" "center 0 0 scale 2 2 rotate 0 translate 0 0"
 }}
 ''')
+    # stage 13: detail blend modes. Only mode 0 (and 7, approximated) use the detail slot.
+    write_text(m("f01_detail_mode0"), f'''"VertexLitGeneric"
+{{
+\t"$basetexture" "{t("s_base_plain")}"
+\t"$detail" "{t("s_detail")}"
+\t"$detailscale" "[4 4]"
+\t"$detailblendmode" 0
+\t"$detailblendfactor" 1
+}}
+''')
+    write_text(m("f02_detail_additive"), f'''"VertexLitGeneric"
+{{
+\t"$basetexture" "{t("s_base_plain")}"
+\t"$detail" "{t("s_detail")}"
+\t"$detailscale" "[4 4]"
+\t"$detailblendmode" 1
+\t"$nocull" 1
+}}
+''')
+    write_text(m("f03_detail_factor_tint"), f'''"VertexLitGeneric"
+{{
+\t"$basetexture" "{t("s_base_plain")}"
+\t"$detail" "{t("s_detail")}"
+\t"$detailscale" "[4 4]"
+\t"$detailblendmode" 0
+\t"$detailblendfactor" 0.5
+\t"$detailtint" "[1 0.5 0.5]"
+}}
+''')
     write_text(m("s13_specular_tint"), f'''"VertexLitGeneric"
 {{
 	"$basetexture" "{t("s_alphatest")}"
