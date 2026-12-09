@@ -299,6 +299,39 @@ def make_materials():
 \t"$detailtint" "[1 0.5 0.5]"
 }}
 ''')
+    # stage 14: proxies. Constant ones are folded, time driven ones are reported.
+    write_text(m("f04_proxy_fold"), f'''"VertexLitGeneric"
+{{
+\t"$basetexture" "{t("s_base_plain")}"
+\t"$basecolor" "[1 0.4 0.4]"
+\tProxies
+\t{{
+\t\tMultiply
+\t\t{{
+\t\t\tsrcVar1 "$basecolor"
+\t\t\tsrcVar2 0.5
+\t\t\tresultVar "$color"
+\t\t}}
+\t}}
+}}
+''')
+    write_text(m("f05_proxy_sine"), f'''"VertexLitGeneric"
+{{
+\t"$basetexture" "{t("s_base_plain")}"
+\t"$alpha" 0.6
+\t"$translucent" 1
+\tProxies
+\t{{
+\t\tSine
+\t\t{{
+\t\t\tsineperiod 2
+\t\t\tsinemin 0.2
+\t\t\tsinemax 1
+\t\t\tresultVar "$alpha"
+\t\t}}
+\t}}
+}}
+''')
     write_text(m("s13_specular_tint"), f'''"VertexLitGeneric"
 {{
 	"$basetexture" "{t("s_alphatest")}"

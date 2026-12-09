@@ -1,0 +1,16 @@
+"VertexLitGeneric"
+{
+	"$basetexture" "sledge-smoke/s_base_plain"
+	"$alpha" 0.6
+	"$translucent" 1
+	Proxies
+	{
+		Sine
+		{
+			sineperiod 2
+			sinemin 0.2
+			sinemax 1
+			resultVar "$alpha"
+		}
+	}
+}

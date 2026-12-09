@@ -21,6 +21,7 @@ AnimationModeTests.Register();
 BigPixelOpsTests.Register();
 DmxTests.Register();
 DetailBlendTests.Register();
+ProxyFolderTests.Register();
 HdrTests.Register();
 LogFileTests.Register();
 return TestRunner.Run();

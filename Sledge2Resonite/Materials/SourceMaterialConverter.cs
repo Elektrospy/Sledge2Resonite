@@ -15,6 +15,7 @@ internal abstract class SourceMaterialConverter : IMaterialConverter
 {
     public async Task ConvertAsync(Vmt material, string materialName, IImportProgress progress)
     {
+        ApplyProxies(material, materialName);
         await ConvertCoreAsync(material, materialName, progress ?? NoImportProgress.Instance);
 
         // Only after a finished conversion: when it fails halfway, everything after that point is unread.
@@ -25,6 +26,24 @@ internal abstract class SourceMaterialConverter : IMaterialConverter
     /// Creates the Resonite material for <paramref name="material"/>, see <see cref="IMaterialConverter.ConvertAsync"/>.
     /// </summary>
     protected abstract Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress);
+
+    /// <summary>
+    /// Folds the proxies that give a constant into the parameters before the conversion reads them, and logs the
+    /// ones that cannot be applied (see <see cref="ProxyFolder"/>).
+    /// </summary>
+    private static void ApplyProxies(Vmt material, string materialName)
+    {
+        ProxyReport report = ProxyFolder.Apply(material);
+        foreach (string line in report.Folded)
+        {
+            ModLog.Debug($"Material '{materialName}': {line}");
+        }
+
+        foreach (string line in report.Unsupported)
+        {
+            ModLog.Info($"Material '{materialName}': {line}");
+        }
+    }
 
     /// <summary>Logs the unread parameters. Overridable so tests can observe it.</summary>
     protected virtual void ReportUnreadParameters(Vmt material, string materialName)

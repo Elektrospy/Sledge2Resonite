@@ -17,7 +17,7 @@ the folder layout.
 Open rows: **A3, A13, B3, C3, D1** (reopened: round 2 fixes or an unresolved question, re-tick after a run) and **E4, E5, E6**.
 A2 is ticked, but write down below which way the red band moved (design document question 7): ______
 Not run in game on 7 December: unit tests (281 pass) and the engine compile check (passes) were run, nothing that needs Resonite.
-Section F has the stage 13 rows (F1 to F3, new, not run); F4 and G are still to be written.
+Section F has the rows of stages 13 and 14 (F1 to F5, new, not run); G is still to be written.
 
 ## A. Materials
 
@@ -84,15 +84,16 @@ band is at, and the setting `skyDownQuarterTurns` that puts it next to the red f
 Send the mod log of the run with the rows that failed. The lines that matter are the shader line, the "unread parameters" line,
 the per texture timing lines, and for skies the `Sky face ...` lines.
 
-## F. Release 0.7.0 rows (F1 to F3 written with stage 13, F4 with stage 14)
+## F. Release 0.7.0 rows (F1 to F3 written with stage 13, F4 and F5 with stage 14)
 
 | # | Drop | Expected result | Why it is in the set | OK |
 | --- | --- | --- | --- | --- |
 | F1 | `f01_detail_mode0.vmt` | The detail checker repeats over the face: white cells brighten the base, the grey cells darken it slightly (the slot modulates like mode 0). No line about the detail in the log. **If the slot does not modulate (for instance it only multiplies), note how and adjust `DetailBlend`.** | Stage 13 | [ ] |
 | F2 | `f02_detail_additive.vmt` | Plain base colour with **no** detail layer; the log says `$detail is not used: $detailblendmode 1 (additive)`; the material is double sided (`$nocull`) because it has no detail map any more; the `s_detail` texture is not saved. | Stage 13 | [ ] |
 | F3 | `f03_detail_factor_tint.vmt` | Same picture as F1 (full strength, untinted); the log has two lines, one for `$detailblendfactor 0.5` and one for `$detailtint`. | Stage 13 | [ ] |
-| F4 | A `.vmt` with constant proxies (`Equals`, `Add`, `Multiply`) and one with `Sine` (stage 14) | Constants applied; `Sine` reported as unsupported in the log, not silent. To be written with stage 14 | Stage 14 | [ ] |
-| F5 | Every limit accepted in design document section 4a, group B, still listed in the README | Docs match behaviour | Release | [ ] |
+| F4 | `f04_proxy_fold.vmt` | The material is tinted like `$color [0.5 0.2 0.2]` (a `Multiply` proxy of `$basecolor` and 0.5 is folded into `$color`), not like `$color 1 1 1`. | Stage 14 | [ ] |
+| F5 | `f05_proxy_sine.vmt` | Translucent at the fixed value 0.6, no animation, and the log says `Proxy sine ($alpha): changes over time and has no static value`. | Stage 14 | [ ] |
+| F6 | Every limit accepted in design document section 4a, group B, still listed in the README | Docs match behaviour | Release | [ ] |
 
 ## G. Release 0.8.0 rows (stage 17d)
 

@@ -135,7 +135,7 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
 * Eyes (cornea, refraction) and ropes (spline geometry) need mesh data and wait for model import
 * Particle systems (`.pcf`) are not imported yet, they are planned (release 0.8.0)
 * Detail maps use Resonite's native detail slot only (no baking, so textures stay shared). `$detailblendmode` 0 works, 7 is approximated, every other mode leaves the detail out; `$detailblendfactor` below 1 and `$detailtint` are not applied. Each case is logged
-* Proxies other than animated textures, scrolling and texture transforms are ignored without a log line (planned for 0.7.0)
+* Proxies: animated textures and scrolling work; `Equals`, `Add`, `Subtract`, `Multiply`, `Divide`, `Abs`, `Clamp`, `LessOrEqual` and `SelectFirstIfNonZero` are calculated once and used as fixed values. Proxies that change over time (`Sine`, `LinearRamp`, noise) or depend on the game cannot be imported: the material keeps its own value and the log names the proxy. Other proxies are logged as not supported
 * In-game checks still open: cubemap and volume `.vtf` files, the rotation of the bottom sky face, and a retest of cutout materials, the specular tint and the batch grid
 * Sky face orientation is confirmed for the sides and the top; the rotation of the bottom face is not (see the settings)
 * With separate frame textures, maps made from other textures (emission, specular from an alpha channel) show the first frame only. Use `animatedTextureMode` = `Atlas` for such a material

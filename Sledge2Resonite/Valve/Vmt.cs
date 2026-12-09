@@ -35,6 +35,9 @@ internal sealed class Vmt
 
     public bool IsLoaded => Shader != FailedToLoad;
 
+    /// <summary>Set by <see cref="ProxyFolder"/> so a material that is converted twice is folded only once.</summary>
+    public bool ProxiesApplied { get; set; }
+
     /// <summary>Problems found while parsing, for logging.</summary>
     public IReadOnlyList<string> Diagnostics => diagnostics;
 
