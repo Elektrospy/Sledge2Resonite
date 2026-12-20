@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Lists what Source particle files (.pcf) contain and how much of it the importer maps (design document, stage 17b).
+    Needs no Resonite install: it links the engine free sources of the mod.
+    Usage: run this project with the files or folders as arguments; the option list also prints every system.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <UseAppHost>false</UseAppHost>
+    <RootNamespace>Sledge2Resonite.Tools</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Sledge2Resonite/Dmx/**/*.cs" LinkBase="Dmx" />
+    <Compile Include="../../Sledge2Resonite/Pcf/**/*.cs" LinkBase="Pcf" />
+    <Compile Include="../../Sledge2Resonite/Particles/Plan/**/*.cs" LinkBase="Particles/Plan" />
+  </ItemGroup>
+</Project>

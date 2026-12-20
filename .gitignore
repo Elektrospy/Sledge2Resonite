@@ -13,6 +13,9 @@
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 
+# Don't want agent related files in project
+AGENTS.md
+
 # Mono auto generated files
 mono_crash.*
 
