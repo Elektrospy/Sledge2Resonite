@@ -39,7 +39,7 @@ for dir in rml_libs; do
 done
 
 missing=""
-for need in Elements.Core Elements.Assets Elements.Quantity Elements.Data FrooxEngine FrooxEngine.Store Renderite.Shared Renderite.Host ResoniteModLoader 0Harmony; do
+for need in Elements.Core Elements.Assets Elements.Quantity Elements.Data FrooxEngine FrooxEngine.Store Renderite.Shared Renderite.Host PhotonDust ResoniteModLoader 0Harmony; do
   [ -f "$WORK/src/$need.dll" ] || missing="$missing $need.dll"
 done
 if [ -n "$missing" ]; then

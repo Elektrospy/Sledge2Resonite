@@ -76,6 +76,10 @@
       <HintPath>$(AppPath)Renderite.Shared.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="PhotonDust">
+      <HintPath>$(AppPath)PhotonDust.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
 

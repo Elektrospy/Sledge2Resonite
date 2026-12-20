@@ -24,6 +24,7 @@
     <Reference Include="$(EngineDir)/FrooxEngine.dll" />
     <Reference Include="$(EngineDir)/FrooxEngine.Store.dll" />
     <Reference Include="$(EngineDir)/Renderite.Shared.dll" />
+    <Reference Include="$(EngineDir)/PhotonDust.dll" />
     <Reference Include="$(EngineDir)/Renderite.Host.dll" />
     <Reference Include="$(EngineDir)/ResoniteModLoader.dll" />
     <Reference Include="$(EngineDir)/0Harmony.dll" />
