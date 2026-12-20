@@ -64,7 +64,8 @@ internal readonly record struct ColorFade(Vector3 Target, float Start, float End
 /// <summary>Emits <see cref="PerSecond"/> particles a second from <see cref="Start"/> for <see cref="Duration"/> seconds (0 is for ever).</summary>
 internal readonly record struct EmissionRate(float PerSecond, float Start, float Duration);
 
-internal readonly record struct Burst(int Count, float Time);
+/// <summary>Emits <see cref="Count"/> particles at <see cref="Time"/> seconds, or a random number from <see cref="MinCount"/> up to it (-1: no range).</summary>
+internal readonly record struct Burst(int Count, float Time, int MinCount = -1);
 
 /// <summary>Where particles start, around the effect origin. Sizes in metres, Resonite axes.</summary>
 internal readonly record struct EmissionShape(EmissionShapeKind Kind, float RadiusMin, float RadiusMax, Vector3 BoxMin, Vector3 BoxMax);
@@ -118,6 +119,18 @@ internal sealed class ParticlePlan
     public Vector3? ColorRandomTo { get; set; }
 
     public List<ColorFade> ColorFades { get; } = new();
+
+    /// <summary>Random offset added to the start position, in metres and Resonite axes (null when none).</summary>
+    public (Vector3 Min, Vector3 Max)? PositionOffset { get; set; }
+
+    /// <summary>The control point (Source's attachment point of an effect) the emission shape and offset are relative to. 0 is the effect root.</summary>
+    public int EmissionControlPoint { get; set; }
+
+    /// <summary>Per particle trail length in seconds ("Trail Length Random"), null when not set. Not checked against real effects.</summary>
+    public FloatRange? TrailLength { get; set; }
+
+    /// <summary>Longest and shortest trail the renderer draws, in metres (null when the renderer is no trail).</summary>
+    public (float Min, float Max)? TrailLimits { get; set; }
 
     public FloatRange Alpha { get; set; } = FloatRange.Constant(1);
 

@@ -1,0 +1,1632 @@
+# FrooxEngine particle components (namespace FrooxEngine.PhotonDust), generated 20 December 2026 by tools/assembly-dump from the FrooxEngine.dll of the Resonite build supplied that day (target .NETCoreApp 11.0).
+# Names, base types, public/protected fields and public properties and methods only; no code. Regenerate with: dotnet run --project tools/assembly-dump -- FrooxEngine.dll FrooxEngine.PhotonDust --methods
+
+class FrooxEngine.PhotonDust.AlphaOverLifetimeLinearGradient : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.AlphaOverLifetimeGradient>
+  public FrooxEngine.SyncLinear<float> AlphaOverLifetime
+  public void BuildInspectorUI(FrooxEngine.UIX.UIBuilder ui)
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.AlphaOverLifetimeGradient> manager)
+  public void SetupAlphaFadeInFadeOut(float fadeIn, float fadeOut, float alpha)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.AlphaOverLifetimeLinearGradient __New()
+class FrooxEngine.PhotonDust.AngularVelocity3DConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.AngularVelocity3DConstantInitializer, Elements.Core.float3>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.AngularVelocity3DConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.AngularVelocity3DConstantInitializer __New()
+class FrooxEngine.PhotonDust.AngularVelocity3DRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.AngularVelocity3DRangeInitializer, Elements.Core.float3>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.AngularVelocity3DRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.AngularVelocity3DRangeInitializer __New()
+class FrooxEngine.PhotonDust.AngularVelocityConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.AngularVelocityConstantInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.AngularVelocityConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.AngularVelocityConstantInitializer __New()
+class FrooxEngine.PhotonDust.AngularVelocityDrag : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.AngularVelocityDrag>
+  [Range] public FrooxEngine.Sync<float> Drag
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.AngularVelocityDrag> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.AngularVelocityDrag __New()
+class FrooxEngine.PhotonDust.AngularVelocityRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.AngularVelocityRangeInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.AngularVelocityRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.AngularVelocityRangeInitializer __New()
+class FrooxEngine.PhotonDust.BillboardParticleRenderer : FrooxEngine.PhotonDust.ParticleRenderer<FrooxEngine.PhotonDust.BillboardParticleRenderer+BillboardRenderData>
+  [OldTypeName]
+  public FrooxEngine.AssetRef<FrooxEngine.Material> Material
+  public FrooxEngine.Sync<Renderite.Shared.BillboardAlignment> Alignment
+  [Range] public FrooxEngine.Sync<float> MinBillboardScreenSize
+  [Range] public FrooxEngine.Sync<float> MaxBillboardScreenSize
+  public FrooxEngine.Sync<Renderite.Shared.MotionVectorMode> MotionVectorMode
+  protected void OnAwake()
+  protected void SetupVisuals(FrooxEngine.PhotonDust.BillboardParticleRenderer+BillboardRenderData data)
+  protected void UpdateVisuals(FrooxEngine.PhotonDust.BillboardParticleRenderer+BillboardRenderData data)
+  protected void UpdateRenderer(FrooxEngine.PhotonDust.BillboardParticleRenderer+BillboardRenderData data)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.BillboardParticleRenderer __New()
+  class FrooxEngine.PhotonDust.BillboardParticleRenderer+BillboardRenderData : FrooxEngine.PhotonDust.ParticleRenderer<FrooxEngine.PhotonDust.BillboardParticleRenderer+BillboardRenderData>
+    public FrooxEngine.LocalPointRenderBufferProvider buffer
+    public FrooxEngine.BillboardRenderBufferRenderer renderer
+    public void OnSubmitted(FrooxEngine.PointRenderBuffer buffer)
+    public void .ctor()
+class FrooxEngine.PhotonDust.BoxEmitter : FrooxEngine.PhotonDust.TransformableEmitter<PhotonDust.BoxEmitter>
+  [OldTypeName]
+  [OldTypeName]
+  public FrooxEngine.Sync<Elements.Core.float3> Size
+  public FrooxEngine.Sync<bool> EmitFromShell
+  public FrooxEngine.Sync<PhotonDust.BoxEmitterDirection> DirectionMode
+  public FrooxEngine.Sync<Elements.Core.float3> Direction
+  public FrooxEngine.Sync<PhotonDust.DirectionTransformMode> DirectionTransformMode
+  [OldName] [Range] public FrooxEngine.Sync<float> RandomDirectionWeight
+  public FrooxEngine.Sync<Elements.Core.float3x3> DirectionPostTransform
+  public FrooxEngine.Sync<Elements.Core.colorX> Color0
+  public FrooxEngine.Sync<Elements.Core.colorX> Color1
+  public FrooxEngine.Sync<Elements.Core.colorX> Color2
+  public FrooxEngine.Sync<Elements.Core.colorX> Color3
+  public FrooxEngine.Sync<Elements.Core.colorX> Color4
+  public FrooxEngine.Sync<Elements.Core.colorX> Color5
+  public FrooxEngine.Sync<Elements.Core.colorX> Color6
+  public FrooxEngine.Sync<Elements.Core.colorX> Color7
+  property int Version { get; }
+  protected void OnAwake()
+  public void UpdateParameters(PhotonDust.BoxEmitter emitter, FrooxEngine.Slot targetSpace)
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.BoxEmitter __New()
+  class FrooxEngine.PhotonDust.BoxEmitter+LegacyDirectionConverter : FrooxEngine.FieldConverter<bool, PhotonDust.BoxEmitterDirection>
+    [Category]
+    public FrooxEngine.RelayRef<FrooxEngine.IField<bool>> EmitFromShell
+    protected PhotonDust.BoxEmitterDirection Convert(bool value)
+    public void .ctor()
+    protected void InitializeSyncMembers()
+    public FrooxEngine.ISyncMember GetSyncMember(int index)
+    public static FrooxEngine.PhotonDust.BoxEmitter+LegacyDirectionConverter __New()
+class FrooxEngine.PhotonDust.CircleEmitter : FrooxEngine.PhotonDust.TransformableEmitter<PhotonDust.CircleEmitter>
+  [OldTypeName]
+  [OldTypeName]
+  public FrooxEngine.Sync<float> Radius
+  public FrooxEngine.Sync<Elements.Core.float2> Scale
+  public FrooxEngine.Sync<bool> EmitFromShell
+  public FrooxEngine.Sync<PhotonDust.CircleEmitterAlignment> CircleAlignment
+  public FrooxEngine.Sync<PhotonDust.CircleEmitterDirection> DirectionMode
+  [OldName] public FrooxEngine.Sync<Elements.Core.float3> Direction
+  public FrooxEngine.Sync<PhotonDust.DirectionTransformMode> DirectionTransformMode
+  public FrooxEngine.Sync<Elements.Core.float3x3> DirectionPostTransform
+  [OldName] [Range] public FrooxEngine.Sync<float> RandomDirectionWeight
+  property int Version { get; }
+  protected void OnAwake()
+  public void UpdateParameters(PhotonDust.CircleEmitter emitter, FrooxEngine.Slot targetSpace)
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.CircleEmitter __New()
+  class FrooxEngine.PhotonDust.CircleEmitter+LegacyDirectionConverter : FrooxEngine.FieldConverter<bool, PhotonDust.CircleEmitterDirection>
+    [Category]
+    protected PhotonDust.CircleEmitterDirection Convert(bool value)
+    public void .ctor()
+    protected void InitializeSyncMembers()
+    public FrooxEngine.ISyncMember GetSyncMember(int index)
+    public static FrooxEngine.PhotonDust.CircleEmitter+LegacyDirectionConverter __New()
+class FrooxEngine.PhotonDust.ColorByOrientationDirection : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorByOrientationDirection>
+  public FrooxEngine.Sync<Elements.Core.float3> ReferenceDirection
+  public FrooxEngine.Sync<Elements.Core.colorX> AlignedColor
+  public FrooxEngine.Sync<Elements.Core.colorX> OrthogonalColor
+  public FrooxEngine.Sync<Elements.Core.colorX> OppositeColor
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorByOrientationDirection> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorByOrientationDirection __New()
+class FrooxEngine.PhotonDust.ColorByOrientationDirectionSH1 : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorByOrientationDirectionSH1>
+  public FrooxEngine.Sync<Elements.Core.SphericalHarmonicsL1<Elements.Core.colorX>> SH
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorByOrientationDirectionSH1> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorByOrientationDirectionSH1 __New()
+  class FrooxEngine.PhotonDust.ColorByOrientationDirectionSH1+<>c
+    public void .ctor()
+class FrooxEngine.PhotonDust.ColorByOrientationDirectionSH2 : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorByOrientationDirectionSH2>
+  public FrooxEngine.Sync<Elements.Core.SphericalHarmonicsL2<Elements.Core.colorX>> SH
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorByOrientationDirectionSH2> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorByOrientationDirectionSH2 __New()
+  class FrooxEngine.PhotonDust.ColorByOrientationDirectionSH2+<>c
+    public void .ctor()
+class FrooxEngine.PhotonDust.ColorByOrientationDirectionSH3 : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorByOrientationDirectionSH3>
+  public FrooxEngine.Sync<Elements.Core.SphericalHarmonicsL3<Elements.Core.colorX>> SH
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorByOrientationDirectionSH3> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorByOrientationDirectionSH3 __New()
+  class FrooxEngine.PhotonDust.ColorByOrientationDirectionSH3+<>c
+    public void .ctor()
+class FrooxEngine.PhotonDust.ColorByOrientationDirectionSH4 : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorByOrientationDirectionSH4>
+  public FrooxEngine.Sync<Elements.Core.SphericalHarmonicsL4<Elements.Core.colorX>> SH
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorByOrientationDirectionSH4> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorByOrientationDirectionSH4 __New()
+  class FrooxEngine.PhotonDust.ColorByOrientationDirectionSH4+<>c
+    public void .ctor()
+class FrooxEngine.PhotonDust.ColorBySpeedMinMax : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorBySpeedMinMax>
+  public FrooxEngine.Sync<float> MinSpeed
+  public FrooxEngine.Sync<float> MaxSpeed
+  public FrooxEngine.Sync<Elements.Core.colorX> MinColor
+  public FrooxEngine.Sync<Elements.Core.colorX> MaxColor
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorBySpeedMinMax> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorBySpeedMinMax __New()
+class FrooxEngine.PhotonDust.ColorBySpeedMinMaxHSV : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorBySpeedMinMaxHSV>
+  public FrooxEngine.Sync<float> MinSpeed
+  public FrooxEngine.Sync<float> MaxSpeed
+  [Range] public FrooxEngine.Sync<float> MinHue
+  [Range] public FrooxEngine.Sync<float> MaxHue
+  [Range] public FrooxEngine.Sync<float> MinSaturation
+  [Range] public FrooxEngine.Sync<float> MaxSaturation
+  [Range] public FrooxEngine.Sync<float> MinValue
+  [Range] public FrooxEngine.Sync<float> MaxValue
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorBySpeedMinMaxHSV> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorBySpeedMinMaxHSV __New()
+class FrooxEngine.PhotonDust.ColorBySpeedTexture : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorBySpeedTexture>
+  public FrooxEngine.Sync<float> MinSpeed
+  public FrooxEngine.Sync<float> MaxSpeed
+  public FrooxEngine.Sync<Elements.Assets.WrapMode> U_WrapMode
+  public FrooxEngine.AssetRef<FrooxEngine.Texture2D> Texture
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorBySpeedTexture> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorBySpeedTexture __New()
+class FrooxEngine.PhotonDust.ColorByThreadDiagnosticModule : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorByThreadDiagnosticModule>
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorByThreadDiagnosticModule> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorByThreadDiagnosticModule __New()
+class FrooxEngine.PhotonDust.ColorByVelocityDirection : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorByVelocityDirection>
+  [OldTypeName]
+  public FrooxEngine.Sync<Elements.Core.float3> ReferenceDirection
+  public FrooxEngine.Sync<Elements.Core.colorX> AlignedColor
+  public FrooxEngine.Sync<Elements.Core.colorX> OrthogonalColor
+  public FrooxEngine.Sync<Elements.Core.colorX> OppositeColor
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorByVelocityDirection> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorByVelocityDirection __New()
+class FrooxEngine.PhotonDust.ColorByVelocityDirectionSH1 : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorByVelocityDirectionSH1>
+  [OldTypeName]
+  public FrooxEngine.Sync<Elements.Core.SphericalHarmonicsL1<Elements.Core.colorX>> SH
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorByVelocityDirectionSH1> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorByVelocityDirectionSH1 __New()
+  class FrooxEngine.PhotonDust.ColorByVelocityDirectionSH1+<>c
+    public void .ctor()
+class FrooxEngine.PhotonDust.ColorByVelocityDirectionSH2 : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorByVelocityDirectionSH2>
+  [OldTypeName]
+  public FrooxEngine.Sync<Elements.Core.SphericalHarmonicsL2<Elements.Core.colorX>> SH
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorByVelocityDirectionSH2> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorByVelocityDirectionSH2 __New()
+  class FrooxEngine.PhotonDust.ColorByVelocityDirectionSH2+<>c
+    public void .ctor()
+class FrooxEngine.PhotonDust.ColorByVelocityDirectionSH3 : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorByVelocityDirectionSH3>
+  [OldTypeName]
+  public FrooxEngine.Sync<Elements.Core.SphericalHarmonicsL3<Elements.Core.colorX>> SH
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorByVelocityDirectionSH3> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorByVelocityDirectionSH3 __New()
+  class FrooxEngine.PhotonDust.ColorByVelocityDirectionSH3+<>c
+    public void .ctor()
+class FrooxEngine.PhotonDust.ColorByVelocityDirectionSH4 : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorByVelocityDirectionSH4>
+  [OldTypeName]
+  public FrooxEngine.Sync<Elements.Core.SphericalHarmonicsL4<Elements.Core.colorX>> SH
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorByVelocityDirectionSH4> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorByVelocityDirectionSH4 __New()
+  class FrooxEngine.PhotonDust.ColorByVelocityDirectionSH4+<>c
+    public void .ctor()
+class FrooxEngine.PhotonDust.ColorConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.ColorConstantInitializer, Elements.Core.colorX>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorConstantInitializer __New()
+class FrooxEngine.PhotonDust.ColorFromTexture3D : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorFromTexture3D>
+  public FrooxEngine.AssetRef<FrooxEngine.Texture3D> Texture3D
+  public FrooxEngine.Sync<Elements.Core.float3> Scale
+  public FrooxEngine.Sync<Elements.Core.float3> Offset
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorFromTexture3D> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorFromTexture3D __New()
+class FrooxEngine.PhotonDust.ColorHSV_OverLifetimeStartEnd : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorHSV_OverLifetimeStartEnd>
+  [Range] public FrooxEngine.Sync<float> StartHue
+  [Range] public FrooxEngine.Sync<float> StartSaturation
+  [Range] public FrooxEngine.Sync<float> StartValue
+  [Range] public FrooxEngine.Sync<float> EndHue
+  [Range] public FrooxEngine.Sync<float> EndSaturation
+  [Range] public FrooxEngine.Sync<float> EndValue
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorHSV_OverLifetimeStartEnd> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorHSV_OverLifetimeStartEnd __New()
+class FrooxEngine.PhotonDust.ColorHSV_RangeInitializer : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorHSV_RangeInitializer>
+  [Range] public FrooxEngine.Sync<float> HueMin
+  [Range] public FrooxEngine.Sync<float> HueMax
+  [Range] public FrooxEngine.Sync<float> SaturationMin
+  [Range] public FrooxEngine.Sync<float> SaturationMax
+  [Range] public FrooxEngine.Sync<float> ValueMin
+  [Range] public FrooxEngine.Sync<float> ValueMax
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorHSV_RangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorHSV_RangeInitializer __New()
+class FrooxEngine.PhotonDust.ColorListInitializer : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorListInitializer>
+  public FrooxEngine.SyncList<FrooxEngine.PhotonDust.ColorListInitializer+ColorEntry> Colors
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorListInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorListInitializer __New()
+  class FrooxEngine.PhotonDust.ColorListInitializer+ColorEntry : FrooxEngine.SyncObject
+    public FrooxEngine.Sync<Elements.Core.colorX> Color
+    [Range] public FrooxEngine.Sync<float> Weight
+    protected void OnAwake()
+    public void .ctor()
+    protected void InitializeSyncMembers()
+    public FrooxEngine.ISyncMember GetSyncMember(int index)
+    public static FrooxEngine.PhotonDust.ColorListInitializer+ColorEntry __New()
+class FrooxEngine.PhotonDust.ColorOverLifetimeLinearGradient : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorOverLifetimeGradient>
+  public FrooxEngine.SyncLinear<Elements.Core.colorX> ColorOverLifetime
+  public void BuildInspectorUI(FrooxEngine.UIX.UIBuilder ui)
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorOverLifetimeGradient> manager)
+  public void SetupIntensityFadeInFadeOut(float fadeIn, float fadeOut)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorOverLifetimeLinearGradient __New()
+class FrooxEngine.PhotonDust.ColorOverLifetimeStartEnd : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorOverLifetimeStartEnd>
+  public FrooxEngine.Sync<Elements.Core.colorX> StartColor
+  public FrooxEngine.Sync<Elements.Core.colorX> EndColor
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorOverLifetimeStartEnd> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorOverLifetimeStartEnd __New()
+class FrooxEngine.PhotonDust.ColorOverLifetimeTexture : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ColorOverLifetimeTexture>
+  public FrooxEngine.AssetRef<FrooxEngine.Texture2D> Texture
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorOverLifetimeTexture> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorOverLifetimeTexture __New()
+class FrooxEngine.PhotonDust.ColorRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.ColorRangeInitializer, Elements.Core.colorX>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ColorRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ColorRangeInitializer __New()
+class FrooxEngine.PhotonDust.ConeEmitter : FrooxEngine.PhotonDust.TransformableEmitter<PhotonDust.ConeEmitter>
+  [OldTypeName]
+  [OldTypeName]
+  public FrooxEngine.Sync<float> BaseRadius
+  public FrooxEngine.Sync<float> Height
+  public FrooxEngine.Sync<bool> EmitFromShell
+  public FrooxEngine.Sync<PhotonDust.ConeEmitterDirection> DirectionMode
+  [OldName] [Range] public FrooxEngine.Sync<float> RandomDirectionWeight
+  [OldName] public FrooxEngine.Sync<Elements.Core.float3> Direction
+  public FrooxEngine.Sync<PhotonDust.DirectionTransformMode> DirectionTransformMode
+  [OldName] public FrooxEngine.Sync<Elements.Core.float3> RelativeDirectionReferencePoint
+  public FrooxEngine.Sync<Elements.Core.float3x3> DirectionPostTransform
+  property int Version { get; }
+  protected void OnAwake()
+  public void UpdateParameters(PhotonDust.ConeEmitter emitter, FrooxEngine.Slot targetSpace)
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ConeEmitter __New()
+  class FrooxEngine.PhotonDust.ConeEmitter+LegacyDirectionConverter : FrooxEngine.FieldConverter<bool, PhotonDust.ConeEmitterDirection>
+    [Category]
+    protected PhotonDust.ConeEmitterDirection Convert(bool value)
+    public void .ctor()
+    protected void InitializeSyncMembers()
+    public FrooxEngine.ISyncMember GetSyncMember(int index)
+    public static FrooxEngine.PhotonDust.ConeEmitter+LegacyDirectionConverter __New()
+class FrooxEngine.PhotonDust.ConstantAngularVelocityForce : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ConstantAngularVelocityForce>
+  public FrooxEngine.Sync<Elements.Core.float3> Force
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ConstantAngularVelocityForce> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ConstantAngularVelocityForce __New()
+abstract class FrooxEngine.PhotonDust.ConstantValueInitializer`2<M,V> : FrooxEngine.PhotonDust.ParticleSystemModule<T0>
+  public FrooxEngine.Sync<T1> Value
+  protected void .ctor()
+  protected void InitializeSyncMembers()
+class FrooxEngine.PhotonDust.CylinderEmitter : FrooxEngine.PhotonDust.TransformableEmitter<PhotonDust.CylinderEmitter>
+  [OldTypeName]
+  [OldTypeName]
+  public FrooxEngine.Sync<float> Radius
+  public FrooxEngine.Sync<float> Height
+  public FrooxEngine.Sync<bool> EmitFromShell
+  public FrooxEngine.Sync<bool> ExcludeCaps
+  public FrooxEngine.Sync<PhotonDust.CylinderEmitterDirection> DirectionMode
+  public FrooxEngine.Sync<PhotonDust.CylinderEmitterCapsDirection> CapsDirectionMode
+  [OldName] [Range] public FrooxEngine.Sync<float> RandomDirectionWeight
+  [OldName] public FrooxEngine.Sync<Elements.Core.float3> Direction
+  public FrooxEngine.Sync<PhotonDust.DirectionTransformMode> DirectionTransformMode
+  public FrooxEngine.Sync<Elements.Core.float3x3> DirectionPostTransform
+  property int Version { get; }
+  protected void OnAwake()
+  public void UpdateParameters(PhotonDust.CylinderEmitter emitter, FrooxEngine.Slot targetSpace)
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.CylinderEmitter __New()
+  class FrooxEngine.PhotonDust.CylinderEmitter+LegacyDirectionAdapter : FrooxEngine.Component
+    [Category]
+    public FrooxEngine.Sync<bool> ForceDirection
+    public FrooxEngine.RelayRef<FrooxEngine.IValue<bool>> EmitFromShell
+    public FrooxEngine.FieldDrive<PhotonDust.CylinderEmitterDirection> Direction
+    public FrooxEngine.FieldDrive<PhotonDust.CylinderEmitterCapsDirection> CapsDirection
+    property int Version { get; }
+    protected void OnChanges()
+    protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+    public void .ctor()
+    protected void InitializeSyncMembers()
+    public FrooxEngine.ISyncMember GetSyncMember(int index)
+    public static FrooxEngine.PhotonDust.CylinderEmitter+LegacyDirectionAdapter __New()
+class FrooxEngine.PhotonDust.DebugQuadMeshRenderer : FrooxEngine.PhotonDust.ParticleRenderer<FrooxEngine.PhotonDust.DebugQuadMeshRenderer+QuadMeshRenderData>
+  public FrooxEngine.AssetRef<FrooxEngine.Material> Material
+  protected void SetupVisuals(FrooxEngine.PhotonDust.DebugQuadMeshRenderer+QuadMeshRenderData data)
+  protected void UpdateVisuals(FrooxEngine.PhotonDust.DebugQuadMeshRenderer+QuadMeshRenderData data)
+  protected void UpdateRenderer(FrooxEngine.PhotonDust.DebugQuadMeshRenderer+QuadMeshRenderData data)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.DebugQuadMeshRenderer __New()
+  class FrooxEngine.PhotonDust.DebugQuadMeshRenderer+QuadMeshRenderData : FrooxEngine.PhotonDust.ParticleRenderer<FrooxEngine.PhotonDust.DebugQuadMeshRenderer+QuadMeshRenderData>
+    public FrooxEngine.QuadArrayMesh mesh
+    public FrooxEngine.MeshRenderer renderer
+    public void .ctor()
+  class FrooxEngine.PhotonDust.DebugQuadMeshRenderer+<>c__DisplayClass3_0
+    public FrooxEngine.PhotonDust.DebugQuadMeshRenderer+QuadMeshRenderData data
+    public void .ctor()
+class FrooxEngine.PhotonDust.GravityForce : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.LinearForce>
+  public static float EARTH_GRAVITY
+  [Range] public FrooxEngine.Sync<float> Gravity
+  public FrooxEngine.RootSpace OverrideForceSpace
+  property bool RequiresContinuousUpdates { get; }
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.LinearForce> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.GravityForce __New()
+interface FrooxEngine.PhotonDust.IParticleRenderer
+  public FrooxEngine.Slot SetupVisuals(FrooxEngine.PhotonDust.ParticleSystemBindingManager manager)
+  public void Unregister(FrooxEngine.PhotonDust.ParticleSystemBindingManager manager)
+  public void UpdateVisuals(FrooxEngine.PhotonDust.ParticleSystemBindingManager manager, System.Action<FrooxEngine.PhotonDust.IParticleRenderer> onSubmitted)
+interface FrooxEngine.PhotonDust.IParticleSystemEmitter`1<E>
+  public void UpdateParameters(T0 emitter, FrooxEngine.Slot targetSpace)
+  public int ConsumeEmissionCount()
+interface FrooxEngine.PhotonDust.IParticleSystemModule`1<M>
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<T0> manager)
+interface FrooxEngine.PhotonDust.IParticleSystemSubsystem
+  property bool RequiresContinuousUpdates { get; }
+  public FrooxEngine.PhotonDust.ParticleSubsystemBindingManager AllocateModule(FrooxEngine.PhotonDust.ParticleSystemBindingManager systemManager)
+class FrooxEngine.PhotonDust.LegacyAlignmentSizingAdapter : FrooxEngine.Component
+  [Category]
+  public FrooxEngine.Sync<float> LengthScale
+  public FrooxEngine.Sync<float> VelocityScale
+  public FrooxEngine.Sync<FrooxEngine.PhotonDust.LegacyParticleAlignment> Alignment
+  public FrooxEngine.RelayRef<FrooxEngine.AssetRef<FrooxEngine.Mesh>> ParticleMesh
+  public FrooxEngine.RawOutput<bool> UsingStretch
+  public FrooxEngine.FieldDrive<bool> RotationSimulator
+  public FrooxEngine.FieldDrive<bool> OrientByVelocity
+  public FrooxEngine.FieldDrive<bool> PivotModule
+  public FrooxEngine.FieldDrive<bool> UseLocalRotation
+  public FrooxEngine.FieldDrive<bool> SizeModifierEnabled
+  public FrooxEngine.FieldDrive<bool> SizeOffsetByvelocityEnabled
+  public FrooxEngine.FieldDrive<Elements.Core.float3> OrientUp
+  public FrooxEngine.FieldDrive<Elements.Core.float3> LengthSizeMultiplier
+  public FrooxEngine.FieldDrive<Elements.Core.float3> VelocitySizeMultiplier
+  public FrooxEngine.FieldDrive<Elements.Core.float3> PivotMultiplier
+  public FrooxEngine.FieldDrive<Renderite.Shared.BillboardAlignment> BillboardAlignment
+  public FrooxEngine.FieldDrive<Renderite.Shared.MeshAlignment> MeshAlignment
+  protected void OnChanges()
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LegacyAlignmentSizingAdapter __New()
+class FrooxEngine.PhotonDust.LegacyAnimationTypeAdapter : FrooxEngine.Component
+  [Category]
+  public FrooxEngine.Sync<FrooxEngine.PhotonDust.LegacyParticleAnimationType> Source
+  public FrooxEngine.FieldDrive<PhotonDust.TextureSheetAnimationType> Target
+  public FrooxEngine.RelayRef<FrooxEngine.IValue<Elements.Core.int2>> AnimationTiles
+  public FrooxEngine.FieldDrive<bool> AnimationEnabled
+  property int Version { get; }
+  protected void OnChanges()
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LegacyAnimationTypeAdapter __New()
+class FrooxEngine.PhotonDust.LegacyDistributionAdapter : FrooxEngine.Component
+  [Category]
+  public FrooxEngine.Sync<bool> UseRandomDistribution
+  public FrooxEngine.FieldDrive<PhotonDust.ParticleFollowerDistribution> Distribution
+  protected void OnChanges()
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LegacyDistributionAdapter __New()
+class FrooxEngine.PhotonDust.LegacyGravityAdapter : FrooxEngine.FieldAdapter<float>
+  [Category]
+  protected float Convert(float value)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LegacyGravityAdapter __New()
+class FrooxEngine.PhotonDust.LegacyLightsModuleAdapter : FrooxEngine.Component
+  [Category]
+  public FrooxEngine.RelayRef<FrooxEngine.Light> LegacyLight
+  public FrooxEngine.SyncRef<FrooxEngine.Light> ReferenceLight
+  public FrooxEngine.FieldDrive<bool> LightsModuleEnabled
+  protected void OnChanges()
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LegacyLightsModuleAdapter __New()
+enum FrooxEngine.PhotonDust.LegacyParticleAlignment : System.Enum
+  [DataModelType]
+  [OldTypeName]
+  public static FrooxEngine.PhotonDust.LegacyParticleAlignment View
+  public static FrooxEngine.PhotonDust.LegacyParticleAlignment World
+  public static FrooxEngine.PhotonDust.LegacyParticleAlignment Local
+  public static FrooxEngine.PhotonDust.LegacyParticleAlignment Facing
+  public static FrooxEngine.PhotonDust.LegacyParticleAlignment Velocity
+enum FrooxEngine.PhotonDust.LegacyParticleAnimationType : System.Enum
+  [DataModelType]
+  [OldTypeName]
+  public static FrooxEngine.PhotonDust.LegacyParticleAnimationType WholeSheet
+  public static FrooxEngine.PhotonDust.LegacyParticleAnimationType SingleRow
+enum FrooxEngine.PhotonDust.LegacyParticleTrailMode : System.Enum
+  [DataModelType]
+  [OldTypeName]
+  public static FrooxEngine.PhotonDust.LegacyParticleTrailMode None
+  public static FrooxEngine.PhotonDust.LegacyParticleTrailMode PerParticle
+  public static FrooxEngine.PhotonDust.LegacyParticleTrailMode Ribbon
+class FrooxEngine.PhotonDust.LegacyRendererSwitcher : FrooxEngine.Component
+  [Category]
+  public FrooxEngine.RelayRef<FrooxEngine.AssetRef<FrooxEngine.Mesh>> ParticleMesh
+  public FrooxEngine.SyncRef<FrooxEngine.PhotonDust.BillboardParticleRenderer> BillboardRenderer
+  public FrooxEngine.SyncRef<FrooxEngine.PhotonDust.MeshParticleRenderer> MeshRenderer
+  public FrooxEngine.RefDrive<FrooxEngine.PhotonDust.IParticleRenderer> RendererDrive
+  protected void OnChanges()
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LegacyRendererSwitcher __New()
+class FrooxEngine.PhotonDust.LegacyRotation3DAdapter : FrooxEngine.FieldAdapter<Elements.Core.float3>
+  [Category]
+  public FrooxEngine.RelayRef<FrooxEngine.AssetRef<FrooxEngine.Mesh>> ParticleMesh
+  public FrooxEngine.RelayRef<FrooxEngine.IField<bool>> UsingStretch
+  protected Elements.Core.float3 Convert(Elements.Core.float3 value)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LegacyRotation3DAdapter __New()
+class FrooxEngine.PhotonDust.LegacyRotationAdapter : FrooxEngine.FieldAdapter<float>
+  [Category]
+  public FrooxEngine.RelayRef<FrooxEngine.AssetRef<FrooxEngine.Mesh>> ParticleMesh
+  public FrooxEngine.RelayRef<FrooxEngine.IField<bool>> UsingStretch
+  protected float Convert(float value)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LegacyRotationAdapter __New()
+class FrooxEngine.PhotonDust.LegacyTrailsRibbonAdapter : FrooxEngine.Component
+  [Category]
+  public FrooxEngine.Sync<FrooxEngine.PhotonDust.LegacyParticleTrailMode> TrailsMode
+  public FrooxEngine.Sync<bool> ParticleSizeAffectsTrailWidth
+  public FrooxEngine.Sync<bool> InheritTrailColorFromParticle
+  public FrooxEngine.Sync<bool> TrailWorldSpace
+  public FrooxEngine.FieldDrive<bool> TrailsModule
+  public FrooxEngine.FieldDrive<bool> RibbonModule
+  public FrooxEngine.FieldDrive<bool> RibbonUseParticleSize
+  public FrooxEngine.FieldDrive<bool> RibbonUseParticleColor
+  public FrooxEngine.FieldDrive<PhotonDust.TrailParticleInheritance> TrailSizeInheritance
+  public FrooxEngine.FieldDrive<PhotonDust.TrailParticleInheritance> TrailColorInheritance
+  public FrooxEngine.DriveRef<FrooxEngine.RootSpace> TrailsSpace
+  protected void OnChanges()
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LegacyTrailsRibbonAdapter __New()
+class FrooxEngine.PhotonDust.LifetimeConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.LifetimeConstantInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.LifetimeConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LifetimeConstantInitializer __New()
+class FrooxEngine.PhotonDust.LifetimeRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.LifetimeRangeInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.LifetimeRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LifetimeRangeInitializer __New()
+class FrooxEngine.PhotonDust.LineEmitter : FrooxEngine.PhotonDust.ParticleEmitter<PhotonDust.LineEmitter>
+  [OldTypeName]
+  [OldTypeName]
+  public FrooxEngine.Sync<Elements.Core.float3> Point0
+  public FrooxEngine.Sync<Elements.Core.float3> Point1
+  public FrooxEngine.Sync<Elements.Core.colorX> Color0
+  public FrooxEngine.Sync<Elements.Core.colorX> Color1
+  public FrooxEngine.Sync<PhotonDust.LineEmitterDirection> DirectionMode
+  public FrooxEngine.Sync<Elements.Core.float3> Direction0
+  public FrooxEngine.Sync<Elements.Core.float3> Direction1
+  public FrooxEngine.Sync<Elements.Core.float3> UpDirection
+  [OldName] [Range] public FrooxEngine.Sync<float> RandomDirectionWeight
+  public FrooxEngine.Sync<Elements.Core.float3x3> DirectionPostTransform
+  property int Version { get; }
+  protected void OnAwake()
+  public void UpdateParameters(PhotonDust.LineEmitter emitter, FrooxEngine.Slot targetSpace)
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LineEmitter __New()
+  class FrooxEngine.PhotonDust.LineEmitter+LegacyAdapter : FrooxEngine.Component
+    [Category]
+    public FrooxEngine.Sync<bool> ForceDirection
+    public FrooxEngine.Sync<Elements.Core.float3> ForcedDirection
+    public FrooxEngine.FieldDrive<PhotonDust.LineEmitterDirection> DirectionMode
+    public FrooxEngine.FieldDrive<Elements.Core.float3> Direction0
+    public FrooxEngine.FieldDrive<Elements.Core.float3> Direction1
+    protected void OnChanges()
+    public void .ctor()
+    protected void InitializeSyncMembers()
+    public FrooxEngine.ISyncMember GetSyncMember(int index)
+    public static FrooxEngine.PhotonDust.LineEmitter+LegacyAdapter __New()
+class FrooxEngine.PhotonDust.LinearForce : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.LinearForce>
+  public FrooxEngine.Sync<Elements.Core.float3> Force
+  public FrooxEngine.RootSpace OverrideForceSpace
+  property bool RequiresContinuousUpdates { get; }
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.LinearForce> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.LinearForce __New()
+class FrooxEngine.PhotonDust.MeshEmitter : FrooxEngine.PhotonDust.MeshEmitterBase<PhotonDust.MeshEmitter>
+  [OldTypeName]
+  [OldTypeName]
+  public FrooxEngine.AssetRef<FrooxEngine.Mesh> Mesh
+  public void UpdateParameters(PhotonDust.MeshEmitter emitter, FrooxEngine.Slot targetSpace)
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.MeshEmitter __New()
+  class FrooxEngine.PhotonDust.MeshEmitter+<>c__DisplayClass1_0
+    public FrooxEngine.Mesh asset
+    public PhotonDust.MeshEmitter emitter
+    public void .ctor()
+abstract class FrooxEngine.PhotonDust.MeshEmitterBase`1<E> : FrooxEngine.PhotonDust.TransformableEmitter<T0>
+  public FrooxEngine.Sync<PhotonDust.MeshEmissionSource> EmitFrom
+  public FrooxEngine.Sync<bool> UseVertexColors
+  public FrooxEngine.Sync<bool> UniformDistribution
+  public FrooxEngine.Sync<PhotonDust.MeshEmitterDirection> DirectionMode
+  [OldName] public FrooxEngine.Sync<Elements.Core.float3> Direction
+  [OldName] [Range] public FrooxEngine.Sync<float> RandomDirectionWeight
+  public FrooxEngine.AssetRef<FrooxEngine.Texture2D> ColorTexture
+  public FrooxEngine.Sync<Elements.Assets.WrapMode> WrapMode
+  public FrooxEngine.Sync<Elements.Core.float2> UVOffset
+  public FrooxEngine.Sync<Elements.Core.float2> UVScale
+  public FrooxEngine.Sync<System.Nullable<Elements.Core.Rect>> ClipRect
+  property int Version { get; }
+  protected void OnAwake()
+  public void UpdateParameters(T0 emitter, FrooxEngine.Slot targetSpace)
+  protected void UpdateUniformDistribution(T0 emitter, FrooxEngine.Mesh asset)
+  protected void InvertUV_Y()
+  protected void .ctor()
+  protected void InitializeSyncMembers()
+class FrooxEngine.PhotonDust.MeshParticleRenderer : FrooxEngine.PhotonDust.ParticleRenderer<FrooxEngine.PhotonDust.MeshParticleRenderer+MeshRenderData>
+  public FrooxEngine.AssetRef<FrooxEngine.Material> Material
+  public FrooxEngine.AssetRef<FrooxEngine.Mesh> Mesh
+  public FrooxEngine.Sync<Renderite.Shared.MeshAlignment> Alignment
+  protected void SetupVisuals(FrooxEngine.PhotonDust.MeshParticleRenderer+MeshRenderData data)
+  protected void UpdateRenderer(FrooxEngine.PhotonDust.MeshParticleRenderer+MeshRenderData data)
+  protected void UpdateVisuals(FrooxEngine.PhotonDust.MeshParticleRenderer+MeshRenderData data)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.MeshParticleRenderer __New()
+  class FrooxEngine.PhotonDust.MeshParticleRenderer+MeshRenderData : FrooxEngine.PhotonDust.ParticleRenderer<FrooxEngine.PhotonDust.MeshParticleRenderer+MeshRenderData>
+    public FrooxEngine.LocalPointRenderBufferProvider buffer
+    public FrooxEngine.MeshRenderBufferRenderer renderer
+    public void OnSubmitted(FrooxEngine.PointRenderBuffer buffer)
+    public void .ctor()
+class FrooxEngine.PhotonDust.NullParticleRenderer : FrooxEngine.PhotonDust.ParticleRenderer<FrooxEngine.PhotonDust.NullParticleRenderer+NullRenderData>
+  protected void SetupVisuals(FrooxEngine.PhotonDust.NullParticleRenderer+NullRenderData data)
+  protected void UpdateRenderer(FrooxEngine.PhotonDust.NullParticleRenderer+NullRenderData data)
+  protected void UpdateVisuals(FrooxEngine.PhotonDust.NullParticleRenderer+NullRenderData data)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.NullParticleRenderer __New()
+  class FrooxEngine.PhotonDust.NullParticleRenderer+NullRenderData : FrooxEngine.PhotonDust.ParticleRenderer<FrooxEngine.PhotonDust.NullParticleRenderer+NullRenderData>
+    public void .ctor()
+class FrooxEngine.PhotonDust.OrientAtPoint : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.OrientAtPoint>
+  public FrooxEngine.RootSpace PointSpace
+  public FrooxEngine.Sync<Elements.Core.float3> TargetPoint
+  public FrooxEngine.Sync<Elements.Core.float3> Up
+  property bool RequiresContinuousUpdates { get; }
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.OrientAtPoint> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.OrientAtPoint __New()
+class FrooxEngine.PhotonDust.OrientByVelocity : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.OrientByVelocity>
+  public FrooxEngine.Sync<Elements.Core.float3> Up
+  public FrooxEngine.Sync<float> MinimumVelocity
+  public FrooxEngine.Sync<float> VelocityTransitionRange
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.OrientByVelocity> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.OrientByVelocity __New()
+class FrooxEngine.PhotonDust.OriginRadialForce : FrooxEngine.PhotonDust.RadialForceBase<PhotonDust.OriginRadialForce>
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.OriginRadialForce __New()
+class FrooxEngine.PhotonDust.ParticleBirthSubEmitter : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ParticleBirthSubEmitter>
+  public FrooxEngine.Sync<int> EmitMin
+  public FrooxEngine.Sync<int> EmitMax
+  public FrooxEngine.PhotonDust.SubEmissionParametersWithDirection<PhotonDust.SubEmissionParametersWithDirection> Parameters
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ParticleBirthSubEmitter> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ParticleBirthSubEmitter __New()
+class FrooxEngine.PhotonDust.ParticleCollisionRaycaster
+  public FrooxEngine.PhysicsManager Physics
+  public FrooxEngine.World World
+  public FrooxEngine.PhotonDust.PositionSimulatorModule Owner
+  public void .ctor(FrooxEngine.PhotonDust.PositionSimulatorModule owner)
+  public void UpdateMatrices(FrooxEngine.Slot targetSpace)
+  public PhotonDust.RayHit RaycastParticle(Elements.Core.float3 origin, Elements.Core.float3 direction, float distance)
+class FrooxEngine.PhotonDust.ParticleDeathSubEmitter : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ParticleDeathSubEmitter>
+  [OldTypeName]
+  public FrooxEngine.Sync<int> EmitMin
+  public FrooxEngine.Sync<int> EmitMax
+  public FrooxEngine.PhotonDust.SubEmissionParametersWithDirection<PhotonDust.SubEmissionParametersWithDirection> Parameters
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ParticleDeathSubEmitter> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ParticleDeathSubEmitter __New()
+abstract class FrooxEngine.PhotonDust.ParticleEmitter : FrooxEngine.Component
+  [Category]
+  public FrooxEngine.SyncRef<FrooxEngine.PhotonDust.ParticleSystem> System
+  public FrooxEngine.Sync<float> Rate
+  public FrooxEngine.Sync<float> BurstOnActivatedMin
+  public FrooxEngine.Sync<float> BurstOnActivatedMax
+  public FrooxEngine.Sync<bool> BurstOnStart
+  property bool RequiresContinuousUpdates { get; }
+  property bool ShouldBeEmitting { get; }
+  public void ClearLastEmissionTime()
+  public int ConsumeEmissionCount()
+  protected void OnAwake()
+  protected void OnChanges()
+  protected void OnEnabled()
+  protected void OnDisabled()
+  protected void OnActivated()
+  protected void OnStart()
+  protected void OnDispose()
+  public FrooxEngine.PhotonDust.ParticleSubsystemBindingManager AllocateModule(FrooxEngine.PhotonDust.ParticleSystemBindingManager systemManager)
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  protected void .ctor()
+  protected void InitializeSyncMembers()
+abstract class FrooxEngine.PhotonDust.ParticleEmitterBindingManager : FrooxEngine.PhotonDust.ParticleSubsystemBindingManager
+  public void .ctor(FrooxEngine.PhotonDust.ParticleSystemBindingManager bindingManager, FrooxEngine.PhotonDust.IParticleSystemSubsystem subsystem)
+  protected void OnMarkMappingDirty()
+  public void UpdateEmissionCount()
+class FrooxEngine.PhotonDust.ParticleEmitterBindingManager`1<E> : FrooxEngine.PhotonDust.ParticleEmitterBindingManager
+  property T0 NativeEmitter { get; set; }
+  property FrooxEngine.PhotonDust.IParticleSystemEmitter<T0> BindingEmitter { get; set; }
+  property FrooxEngine.PhotonDust.IParticleSystemSubsystem Subsystem { get; }
+  property int Index { set; }
+  public void .ctor(FrooxEngine.PhotonDust.ParticleSystemBindingManager bindingManager, T0 nativeEmitter, FrooxEngine.PhotonDust.IParticleSystemEmitter<T0> bindingEmitter)
+  protected void OnUpdateParameters()
+  protected void OnRemove()
+  public void UpdateEmissionCount()
+abstract class FrooxEngine.PhotonDust.ParticleEmitter`1<E> : FrooxEngine.PhotonDust.ParticleEmitter
+  public FrooxEngine.PhotonDust.ParticleSubsystemBindingManager AllocateModule(FrooxEngine.PhotonDust.ParticleSystemBindingManager systemManager)
+  public void UpdateParameters(T0 emitter, FrooxEngine.Slot targetSpace)
+  protected void .ctor()
+  protected void InitializeSyncMembers()
+class FrooxEngine.PhotonDust.ParticleLifetimeSubEmitter : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.ParticleLifetimeSubEmitter>
+  public FrooxEngine.Sync<float> Rate
+  public FrooxEngine.PhotonDust.SubEmissionParametersWithDirection<PhotonDust.SubEmissionParametersWithDirection> Parameters
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ParticleLifetimeSubEmitter> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ParticleLifetimeSubEmitter __New()
+class FrooxEngine.PhotonDust.ParticleLightsModule : FrooxEngine.PhotonDust.ParticleSystemRendererModule<PhotonDust.ParticleLightsModule, FrooxEngine.PhotonDust.ParticleLightsModule+LightsRenderData>
+  public FrooxEngine.RelayRef<FrooxEngine.Light> TemplateLight
+  [Range] public FrooxEngine.Sync<float> LightsRatio
+  public FrooxEngine.Sync<PhotonDust.ParticleFollowerDistribution> Distribution
+  public FrooxEngine.Sync<int> MaxLights
+  public FrooxEngine.Sync<bool> MultiplyColorByParticle
+  public FrooxEngine.Sync<bool> MultiplyIntensityByAlpha
+  public FrooxEngine.Sync<bool> MultiplyRangeBySize
+  public FrooxEngine.Sync<PhotonDust.ParticleLightsModule+AngleMultiplier> AngleMultiplier
+  public FrooxEngine.Sync<float> RangeMultiplier
+  public FrooxEngine.Sync<float> IntensityMultiplier
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ParticleLightsModule> manager)
+  protected void UpdateRenderer(FrooxEngine.PhotonDust.ParticleLightsModule+LightsRenderData data)
+  protected void SetupVisuals(FrooxEngine.PhotonDust.ParticleLightsModule+LightsRenderData data)
+  protected void UpdateVisuals(FrooxEngine.PhotonDust.ParticleLightsModule+LightsRenderData data)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ParticleLightsModule __New()
+  class FrooxEngine.PhotonDust.ParticleLightsModule+LightsRenderData : FrooxEngine.PhotonDust.ParticleSystemRendererModule<PhotonDust.ParticleLightsModule, FrooxEngine.PhotonDust.ParticleLightsModule+LightsRenderData>
+    public FrooxEngine.LocalLightsBufferRenderer renderer
+    property int LightsCount { get; }
+    property FrooxEngine.SharedMemoryBlockLease<byte> RawData { get; }
+    public void .ctor()
+class FrooxEngine.PhotonDust.ParticleModuleBindingManager`1<M> : FrooxEngine.PhotonDust.ParticleSubsystemBindingManager
+  property T0 NativeModule { get; set; }
+  property FrooxEngine.PhotonDust.IParticleSystemModule<T0> BindingModule { get; set; }
+  property FrooxEngine.PhotonDust.IParticleSystemSubsystem Subsystem { get; }
+  property int Index { set; }
+  public void .ctor(FrooxEngine.PhotonDust.ParticleSystemBindingManager bindingManager, T0 nativeModule, FrooxEngine.PhotonDust.IParticleSystemModule<T0> bindingModule)
+  protected void OnMarkMappingDirty()
+  protected void OnUpdateParameters()
+  protected void OnRemove()
+abstract class FrooxEngine.PhotonDust.ParticleRenderer`1<D> : FrooxEngine.Component
+  [Category]
+  public FrooxEngine.Slot SetupVisuals(FrooxEngine.PhotonDust.ParticleSystemBindingManager manager)
+  public void Unregister(FrooxEngine.PhotonDust.ParticleSystemBindingManager manager)
+  public void UpdateVisuals(FrooxEngine.PhotonDust.ParticleSystemBindingManager manager, System.Action<FrooxEngine.PhotonDust.IParticleRenderer> onSubmitted)
+  protected FrooxEngine.Slot GetTargetSpace(FrooxEngine.PhotonDust.ParticleSystemBindingManager manager)
+  protected void SetupVisuals(T0 data)
+  protected void UpdateVisuals(T0 data)
+  protected void UpdateRenderer(T0 data)
+  protected void RendererSpaceChanged(T0 data, FrooxEngine.Slot oldSpace, FrooxEngine.Slot newSpace)
+  protected void OnChanges()
+  protected void OnDestroy()
+  protected void .ctor()
+  protected void InitializeSyncMembers()
+  class FrooxEngine.PhotonDust.ParticleRenderer`1+RenderData<D>
+    public FrooxEngine.Slot root
+    public System.Action<FrooxEngine.PhotonDust.IParticleRenderer> onSubmitted
+    property FrooxEngine.PhotonDust.IParticleRenderer Owner { get; set; }
+    property FrooxEngine.PhotonDust.ParticleSystemBindingManager Manager { get; set; }
+    public void AssignOwner(FrooxEngine.PhotonDust.IParticleRenderer owner, FrooxEngine.PhotonDust.ParticleSystemBindingManager manager)
+    public void OnSubmitted()
+    public void .ctor()
+class FrooxEngine.PhotonDust.ParticleRibbonsModule : FrooxEngine.PhotonDust.TrailRendererModule<PhotonDust.ParticleRibbonsModule>
+  [Range] public FrooxEngine.Sync<float> RibbonPointRatio
+  public FrooxEngine.Sync<PhotonDust.ParticleFollowerDistribution> Distribution
+  public FrooxEngine.Sync<int> MaxRibbonPoints
+  public FrooxEngine.Sync<int> InterweavedRibbonCount
+  public FrooxEngine.Sync<bool> UseParticleColor
+  public FrooxEngine.Sync<bool> UseParticleSize
+  public FrooxEngine.Sync<bool> ShuffleInterweavedRibbons
+  public FrooxEngine.Sync<PhotonDust.UniformSizeMode> SizeInheritanceMode
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ParticleRibbonsModule> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ParticleRibbonsModule __New()
+class FrooxEngine.PhotonDust.ParticleStyle : FrooxEngine.Component
+  [Category]
+  [OldTypeName]
+  [OldTypeName]
+  public FrooxEngine.SyncRef<FrooxEngine.PhotonDust.IParticleRenderer> Renderer
+  public FrooxEngine.SyncRefList<FrooxEngine.PhotonDust.IParticleSystemSubsystem> Modules
+  public FrooxEngine.Sync<bool> UseSystemLocalScale
+  public FrooxEngine.Sync<PhotonDust.ScaleMultiplierMode> ParticleScaleMode
+  public FrooxEngine.Sync<bool> UseSystemLocalRotation
+  protected void OnChanges()
+  protected void OnDispose()
+  public !!0 AddModule(FrooxEngine.Slot root)
+  public !!0 GetModule(System.Predicate<!!0> filter)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ParticleStyle __New()
+abstract class FrooxEngine.PhotonDust.ParticleSubsystemBindingManager
+  property FrooxEngine.PhotonDust.ParticleSystemBindingManager BindingManager { get; set; }
+  property bool ParametersDirty { get; set; }
+  property bool IsRemoved { get; set; }
+  property FrooxEngine.PhotonDust.IParticleSystemSubsystem Subsystem { get; }
+  property int Index { set; }
+  public void .ctor(FrooxEngine.PhotonDust.ParticleSystemBindingManager bindingManager, FrooxEngine.PhotonDust.IParticleSystemSubsystem subsystem)
+  public void MarkParametersDirty()
+  protected void OnMarkMappingDirty()
+  protected void OnUpdateParameters()
+  protected void OnRemove()
+class FrooxEngine.PhotonDust.ParticleSystem : FrooxEngine.Component
+  [Category]
+  [OldTypeName]
+  [OldTypeName]
+  public static string PHOTONDUST_FLAG
+  public static Renderite.Shared.ColorProfile COLOR_PROFILE
+  [OldName] public FrooxEngine.Sync<int> MaxParticleCount
+  public FrooxEngine.SyncRef<FrooxEngine.PhotonDust.ParticleStyle> Style
+  public FrooxEngine.RootSpace SimulationSpace
+  property int Version { get; }
+  property bool ShouldBeActive { get; }
+  property FrooxEngine.Slot TargetSpace { get; }
+  property bool IsComputingUpdate { get; set; }
+  property float LastVisualSubsmissionTime { get; set; }
+  property float ParticleSystemFPS { get; }
+  property System.Collections.Generic.IEnumerable<FrooxEngine.PhotonDust.ParticleEmitter> ActiveEmitters { get; }
+  property bool RenderingLocallyUnblocked { get; set; }
+  protected void OnAwake()
+  protected void OnEnabled()
+  protected void OnActivated()
+  protected void OnDisabled()
+  protected void OnDeactivated()
+  protected void OnDestroy()
+  protected void OnDispose()
+  protected void OnChanges()
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  public void BuildInspectorUI(FrooxEngine.UIX.UIBuilder ui)
+  public !!0 AddEmitter(FrooxEngine.Slot slot)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ParticleSystem __New()
+  class FrooxEngine.PhotonDust.ParticleSystem+<>c
+    public void .ctor()
+class FrooxEngine.PhotonDust.ParticleSystemBindingManager
+  property PhotonDust.ParticleSystem NativeSystem { get; set; }
+  property FrooxEngine.PhotonDust.ParticleSystem BindingSystem { get; set; }
+  property bool ModuleMappingDirty { get; set; }
+  property bool EmitterMappingDirty { get; set; }
+  property int RendererModuleCount { get; }
+  property int Count { get; }
+  property Elements.Core.int2 FrameGridSize { get; }
+  property System.Span<Elements.Core.float3> Positions { get; }
+  property System.Span<Elements.Core.floatQ> Rotations { get; }
+  property System.Span<Elements.Core.float3> Scales { get; }
+  property System.Span<Elements.Core.color> Colors { get; }
+  property System.Span<ushort> FrameIndexes { get; }
+  property Renderite.Shared.IBackingMemoryBuffer RawData { get; }
+  property int PositionsOffset { get; }
+  property int RotationsOffset { get; }
+  property int SizesOffset { get; }
+  property int ColorsOffset { get; }
+  property int FrameIndexesOffset { get; }
+  public Renderite.Shared.PointRenderBufferUpload GenerateUploadMessage()
+  public void .ctor(FrooxEngine.PhotonDust.ParticleSystem system)
+  public void InvalidateAllEmitters()
+  public void Sync()
+  public void ValidateRenderModules()
+  public void UpdateRendererModuleSpace()
+  public void SetRenderersActive(bool active)
+  public void UpdateVisuals(System.Action<FrooxEngine.PhotonDust.IParticleRenderer> onSubmitted)
+  public FrooxEngine.PhotonDust.ParticleSubsystemBindingManager GetModuleManager(FrooxEngine.PhotonDust.IParticleSystemSubsystem bindingModule)
+  public FrooxEngine.PhotonDust.ParticleModuleBindingManager<!!0> TryGetModule()
+  public void Dispose()
+abstract class FrooxEngine.PhotonDust.ParticleSystemHelper
+  [Extension]
+  public static FrooxEngine.PhotonDust.ParticleSystemHelper+BaseParticleSystemComponents<!!0> SetupBaseParticleSystem(FrooxEngine.Slot slot, bool singleSlot)
+  public static !!1 SetupBaseParticleSystem(FrooxEngine.Slot slot, bool singleSlot)
+  public static FrooxEngine.PhotonDust.ParticleSystemHelper+ParticleSystemComponents<!!0> SetupParticleSystem(FrooxEngine.Slot slot, bool singleSlot, bool setupEmitter, bool setupRotation, bool setupGravity)
+  class FrooxEngine.PhotonDust.ParticleSystemHelper+BaseParticleSystemComponents`1<M>
+    public FrooxEngine.PhotonDust.ParticleSystem System
+    public FrooxEngine.PhotonDust.ParticleStyle Style
+    public FrooxEngine.PhotonDust.BillboardParticleRenderer Renderer
+    public T0 Material
+    public void .ctor()
+  class FrooxEngine.PhotonDust.ParticleSystemHelper+ParticleSystemComponents`1<M> : FrooxEngine.PhotonDust.ParticleSystemHelper+BaseParticleSystemComponents<T0>
+    public FrooxEngine.PhotonDust.LifetimeRangeInitializer Lifetime
+    public FrooxEngine.PhotonDust.ColorRangeInitializer Colors
+    public FrooxEngine.PhotonDust.UniformSizeRangeInitializer Size
+    public FrooxEngine.PhotonDust.SpeedRangeInitializer Speed
+    public FrooxEngine.PhotonDust.AngularVelocityRangeInitializer AngularSpeed
+    public FrooxEngine.PhotonDust.PositionSimulatorModule Position
+    public FrooxEngine.PhotonDust.RotationSimulatorModule Rotation
+    public FrooxEngine.PhotonDust.GravityForce Gravity
+    public FrooxEngine.PhotonDust.ParticleEmitter Emitter
+    public void .ctor()
+class FrooxEngine.PhotonDust.ParticleSystemManager
+  property FrooxEngine.Engine Engine { get; }
+  property FrooxEngine.World World { get; set; }
+  public void .ctor(FrooxEngine.World world)
+  public void Update()
+  public void Schedule(System.Action<int> job, int jobCount)
+  public void Dispose()
+  class FrooxEngine.PhotonDust.ParticleSystemManager+ParticleJob : System.ValueType
+    public System.Action<int> job
+    public int jobIndex
+    public void .ctor(System.Action<int> job, int jobIndex)
+  class FrooxEngine.PhotonDust.ParticleSystemManager+<>c
+    public void .ctor()
+class FrooxEngine.PhotonDust.ParticleSystemMetadata : FrooxEngine.Component
+  [Category]
+  public FrooxEngine.SyncRef<FrooxEngine.PhotonDust.ParticleSystem> System
+  public FrooxEngine.RawOutput<int> ParticleCount
+  public FrooxEngine.RawOutput<float> ParticlesFPS
+  public FrooxEngine.RawOutput<float> LastSimulationTime
+  public FrooxEngine.RawOutput<float> LastSubmissionTime
+  public FrooxEngine.RawOutput<int> RenderDataReallocationCount
+  public FrooxEngine.RawOutput<int> TrailCount
+  public FrooxEngine.RawOutput<int> TrailCapacity
+  public FrooxEngine.RawOutput<int> TrailPointCapacity
+  public FrooxEngine.RawOutput<int> TrailsDataReallocationCount
+  protected void OnCommonUpdate()
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ParticleSystemMetadata __New()
+abstract class FrooxEngine.PhotonDust.ParticleSystemModule`1<M> : FrooxEngine.Component
+  [Category]
+  property bool RequiresContinuousUpdates { get; }
+  public FrooxEngine.PhotonDust.ParticleSubsystemBindingManager AllocateModule(FrooxEngine.PhotonDust.ParticleSystemBindingManager systemManager)
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<T0> manager)
+  protected void OnChanges()
+  protected void OnEnabled()
+  protected void OnDisabled()
+  protected void OnDispose()
+  protected void .ctor()
+  protected void InitializeSyncMembers()
+abstract class FrooxEngine.PhotonDust.ParticleSystemRendererModule`2<M,D> : FrooxEngine.PhotonDust.ParticleRenderer<T1>
+  [Category]
+  property bool RequiresContinuousUpdates { get; }
+  protected void SetupVisuals(T1 data)
+  public FrooxEngine.PhotonDust.ParticleSubsystemBindingManager AllocateModule(FrooxEngine.PhotonDust.ParticleSystemBindingManager systemManager)
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<T0> manager)
+  protected void OnChanges()
+  protected void OnDispose()
+  protected void OnDisabled()
+  protected void OnEnabled()
+  protected void .ctor()
+  protected void InitializeSyncMembers()
+  class FrooxEngine.PhotonDust.ParticleSystemRendererModule`2+ModuleRenderData<M,D> : FrooxEngine.PhotonDust.ParticleRenderer<T1>
+    property FrooxEngine.PhotonDust.ParticleModuleBindingManager<T0> ModuleManager { get; set; }
+    public void .ctor()
+class FrooxEngine.PhotonDust.ParticleTrailsModule : FrooxEngine.PhotonDust.TrailRendererModule<PhotonDust.ParticleTrailsModule>
+  [OldTypeName]
+  [Range] public FrooxEngine.Sync<float> TrailsRatio
+  public FrooxEngine.Sync<PhotonDust.ParticleFollowerDistribution> Distribution
+  public FrooxEngine.Sync<int> MaxTrails
+  public FrooxEngine.RootSpace SimulationSpace
+  public FrooxEngine.Sync<float> MinVertexDistance
+  public FrooxEngine.Sync<bool> TrailDiesWithParticle
+  public FrooxEngine.Sync<PhotonDust.TrailParticleInheritance> ParticleColorInheritance
+  public FrooxEngine.Sync<PhotonDust.TrailParticleInheritance> ParticleSizeInheritance
+  public FrooxEngine.Sync<PhotonDust.UniformSizeMode> SizeInheritanceMode
+  property bool RequiresContinuousUpdates { get; }
+  protected FrooxEngine.Slot GetTargetSpace(FrooxEngine.PhotonDust.ParticleSystemBindingManager manager)
+  protected void OnAwake()
+  public FrooxEngine.PhotonDust.ParticleSubsystemBindingManager AllocateModule(FrooxEngine.PhotonDust.ParticleSystemBindingManager systemManager)
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ParticleTrailsModule> manager)
+  protected void RendererSpaceChanged(FrooxEngine.PhotonDust.TrailRendererModule<PhotonDust.ParticleTrailsModule> data, FrooxEngine.Slot oldSpace, FrooxEngine.Slot newSpace)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.ParticleTrailsModule __New()
+class FrooxEngine.PhotonDust.ParticleTrailsModuleBindingManager : FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.ParticleTrailsModule>
+  public FrooxEngine.Slot LastSpace
+  public void .ctor(FrooxEngine.PhotonDust.ParticleSystemBindingManager bindingManager, PhotonDust.ParticleTrailsModule nativeModule, FrooxEngine.PhotonDust.IParticleSystemModule<PhotonDust.ParticleTrailsModule> bindingModule)
+class FrooxEngine.PhotonDust.PivotFromVelocityMagnitude : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.PivotFromVelocityMagnitude>
+  [OldName] public FrooxEngine.Sync<Elements.Core.float3> PivotBaseOffset
+  public FrooxEngine.Sync<Elements.Core.float3> PivotClampMin
+  public FrooxEngine.Sync<Elements.Core.float3> PivotClampMax
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.PivotFromVelocityMagnitude> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.PivotFromVelocityMagnitude __New()
+class FrooxEngine.PhotonDust.PivotModule : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.PivotModule>
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.PivotModule> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.PivotModule __New()
+class FrooxEngine.PhotonDust.PointCloudParticleRenderer : FrooxEngine.PhotonDust.ParticleRenderer<FrooxEngine.PhotonDust.PointCloudParticleRenderer+PointCloudRenderData>
+  [OldTypeName]
+  public FrooxEngine.AssetRef<FrooxEngine.Material> Material
+  protected void SetupVisuals(FrooxEngine.PhotonDust.PointCloudParticleRenderer+PointCloudRenderData data)
+  protected void UpdateVisuals(FrooxEngine.PhotonDust.PointCloudParticleRenderer+PointCloudRenderData data)
+  protected void UpdateRenderer(FrooxEngine.PhotonDust.PointCloudParticleRenderer+PointCloudRenderData data)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.PointCloudParticleRenderer __New()
+  class FrooxEngine.PhotonDust.PointCloudParticleRenderer+PointCloudRenderData : FrooxEngine.PhotonDust.ParticleRenderer<FrooxEngine.PhotonDust.PointCloudParticleRenderer+PointCloudRenderData>
+    public FrooxEngine.LocalMeshProvider mesh
+    public FrooxEngine.MeshRenderer renderer
+    public void .ctor()
+class FrooxEngine.PhotonDust.PointEmitter : FrooxEngine.PhotonDust.ParticleEmitter<PhotonDust.PointEmitter>
+  [OldTypeName]
+  [OldTypeName]
+  public FrooxEngine.Sync<Elements.Core.float3> Direction
+  [Range] public FrooxEngine.Sync<float> RandomDirectionWeight
+  public FrooxEngine.Sync<Elements.Core.colorX> Color
+  property int Version { get; }
+  protected void OnAwake()
+  public void UpdateParameters(PhotonDust.PointEmitter emitter, FrooxEngine.Slot targetSpace)
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.PointEmitter __New()
+  class FrooxEngine.PhotonDust.PointEmitter+LegacyDirectionConverter : FrooxEngine.FieldConverter<bool, float>
+    [Category]
+    protected float Convert(bool value)
+    public void .ctor()
+    protected void InitializeSyncMembers()
+    public FrooxEngine.ISyncMember GetSyncMember(int index)
+    public static FrooxEngine.PhotonDust.PointEmitter+LegacyDirectionConverter __New()
+class FrooxEngine.PhotonDust.PositionSimulatorModule : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.PositionSimulatorModule>
+  public FrooxEngine.Sync<bool> Collisions
+  public FrooxEngine.Sync<float> CollisionLifetimeLossRatio
+  public FrooxEngine.Sync<float> CollisionBounceRatio
+  [OldName] public FrooxEngine.PhotonDust.PositionSimulatorSubEmissionParameters CollisionSubEmission
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.PositionSimulatorModule> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.PositionSimulatorModule __New()
+class FrooxEngine.PhotonDust.PositionSimulatorSubEmissionParameters : FrooxEngine.PhotonDust.SubEmissionParameters<PhotonDust.PositionSimulatorSubEmissionParameters>
+  public FrooxEngine.Sync<bool> InheritLifetime
+  public FrooxEngine.Sync<PhotonDust.PositionSimulatorSubEmissionParameters+VelocityInheritanceMode> VelocityInheritanceMode
+  [Range] public FrooxEngine.Sync<float> RandomDirectionWeight
+  public FrooxEngine.Sync<int> CollisionEmissionMin
+  public FrooxEngine.Sync<int> CollisionEmissionMax
+  protected void OnAwake()
+  public void Assign(PhotonDust.PositionSimulatorSubEmissionParameters target)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.PositionSimulatorSubEmissionParameters __New()
+class FrooxEngine.PhotonDust.RadialForce : FrooxEngine.PhotonDust.RadialForceBase<PhotonDust.RadialForce>
+  public FrooxEngine.Sync<Elements.Core.float3> Center
+  property int Version { get; }
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.RadialForce> manager)
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.RadialForce __New()
+abstract class FrooxEngine.PhotonDust.RadialForceBase`1<T> : FrooxEngine.PhotonDust.ParticleSystemModule<T0>
+  [Range] public FrooxEngine.Sync<float> Force
+  public FrooxEngine.Sync<PhotonDust.RadialForceMode> Mode
+  public FrooxEngine.Sync<float> MinDistance
+  public FrooxEngine.Sync<float> MaxDistance
+  public FrooxEngine.Sync<float> MinForce
+  public FrooxEngine.Sync<float> MaxForce
+  public FrooxEngine.RootSpace OverrideForceSpace
+  property bool RequiresContinuousUpdates { get; }
+  protected void OnAwake()
+  protected void OnAttach()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<T0> manager)
+  protected void .ctor()
+  protected void InitializeSyncMembers()
+abstract class FrooxEngine.PhotonDust.RangeValueInitializer`2<M,V> : FrooxEngine.PhotonDust.ParticleSystemModule<T0>
+  public FrooxEngine.Sync<T1> MinValue
+  public FrooxEngine.Sync<T1> MaxValue
+  protected void .ctor()
+  protected void InitializeSyncMembers()
+class FrooxEngine.PhotonDust.RibbonColorConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.RibbonColorConstantInitializer, Elements.Core.colorX>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.RibbonColorConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.RibbonColorConstantInitializer __New()
+class FrooxEngine.PhotonDust.RibbonColorRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.RibbonColorRangeInitializer, Elements.Core.colorX>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.RibbonColorRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.RibbonColorRangeInitializer __New()
+class FrooxEngine.PhotonDust.RibbonFollowerColorConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.RibbonFollowerColorConstantInitializer, Elements.Core.colorX>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.RibbonFollowerColorConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.RibbonFollowerColorConstantInitializer __New()
+class FrooxEngine.PhotonDust.RibbonFollowerColorRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.RibbonFollowerColorRangeInitializer, Elements.Core.colorX>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.RibbonFollowerColorRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.RibbonFollowerColorRangeInitializer __New()
+class FrooxEngine.PhotonDust.RibbonFollowerWidthConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.RibbonFollowerWidthConstantInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.RibbonFollowerWidthConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.RibbonFollowerWidthConstantInitializer __New()
+class FrooxEngine.PhotonDust.RibbonFollowerWidthRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.RibbonFollowerWidthRangeInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.RibbonFollowerWidthRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.RibbonFollowerWidthRangeInitializer __New()
+class FrooxEngine.PhotonDust.RibbonWidthConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.RibbonWidthConstantInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.RibbonWidthConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.RibbonWidthConstantInitializer __New()
+class FrooxEngine.PhotonDust.RibbonWidthRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.RibbonWidthRangeInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.RibbonWidthRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.RibbonWidthRangeInitializer __New()
+class FrooxEngine.PhotonDust.Rotation3DConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.Rotation3DConstantInitializer, Elements.Core.floatQ>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.Rotation3DConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.Rotation3DConstantInitializer __New()
+class FrooxEngine.PhotonDust.Rotation3DEulerRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.Rotation3DEulerRangeInitializer, Elements.Core.float3>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.Rotation3DEulerRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.Rotation3DEulerRangeInitializer __New()
+class FrooxEngine.PhotonDust.RotationConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.RotationConstantInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.RotationConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.RotationConstantInitializer __New()
+class FrooxEngine.PhotonDust.RotationRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.RotationRangeInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.RotationRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.RotationRangeInitializer __New()
+class FrooxEngine.PhotonDust.RotationSimulatorModule : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.RotationSimulatorModule>
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.RotationSimulatorModule> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.RotationSimulatorModule __New()
+class FrooxEngine.PhotonDust.SequenceRibbonSplitter : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.SequenceRibbonSplitter>
+  public FrooxEngine.Sync<int> MinSequenceCount
+  public FrooxEngine.Sync<int> MaxSequenceCount
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.SequenceRibbonSplitter> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SequenceRibbonSplitter __New()
+class FrooxEngine.PhotonDust.SimplexTurbulentForce : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.SimplexTurbulentForce>
+  public FrooxEngine.Sync<PhotonDust.ForceMode> Mode
+  [Range] public FrooxEngine.Sync<float> Strength
+  [Range] public FrooxEngine.Sync<float> GlobalNoiseOffset
+  public FrooxEngine.Sync<Elements.Core.float3> Scale
+  public FrooxEngine.Sync<Elements.Core.float3> Offset
+  [Range] public FrooxEngine.Sync<float> X_NoiseOffset
+  [Range] public FrooxEngine.Sync<float> Y_NoiseOffset
+  [Range] public FrooxEngine.Sync<float> Z_NoiseOffset
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.SimplexTurbulentForce> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SimplexTurbulentForce __New()
+class FrooxEngine.PhotonDust.SizeConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.SizeConstantInitializer, Elements.Core.float3>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.SizeConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SizeConstantInitializer __New()
+class FrooxEngine.PhotonDust.SizeModifier : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.SizeModifier>
+  public FrooxEngine.Sync<Elements.Core.float3> Multiplier
+  public FrooxEngine.Sync<Elements.Core.float3> Offset
+  public FrooxEngine.Sync<Elements.Core.float3> SizeClampMin
+  public FrooxEngine.Sync<Elements.Core.float3> SizeClampMax
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.SizeModifier> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SizeModifier __New()
+class FrooxEngine.PhotonDust.SizeMultiplierByVelocity : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.SizeMultiplierByVelocity>
+  public FrooxEngine.Sync<Elements.Core.float3> VelocityMultiplier
+  public FrooxEngine.Sync<Elements.Core.bool3> VelocityMask
+  public FrooxEngine.Sync<Elements.Core.float3> MultiplierClampMin
+  public FrooxEngine.Sync<Elements.Core.float3> MultiplierClampMax
+  public FrooxEngine.Sync<Elements.Core.float3> ResultClampMin
+  public FrooxEngine.Sync<Elements.Core.float3> ResultClampMax
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.SizeMultiplierByVelocity> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SizeMultiplierByVelocity __New()
+class FrooxEngine.PhotonDust.SizeOffsetByVelocity : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.SizeOffsetByVelocity>
+  public FrooxEngine.Sync<Elements.Core.float3> VelocityMultiplier
+  public FrooxEngine.Sync<Elements.Core.float3> OffsetClampMin
+  public FrooxEngine.Sync<Elements.Core.float3> OffsetClampMax
+  public FrooxEngine.Sync<Elements.Core.float3> ResultClampMin
+  public FrooxEngine.Sync<Elements.Core.float3> ResultClampMax
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.SizeOffsetByVelocity> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SizeOffsetByVelocity __New()
+class FrooxEngine.PhotonDust.SizeOverLifetimeStartEnd : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.SizeOverLifetimeStartEnd>
+  public FrooxEngine.Sync<Elements.Core.float3> StartSize
+  public FrooxEngine.Sync<Elements.Core.float3> EndSize
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.SizeOverLifetimeStartEnd> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SizeOverLifetimeStartEnd __New()
+class FrooxEngine.PhotonDust.SizeOverLifetimeTexture : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.SizeOverLifetimeTexture>
+  public FrooxEngine.AssetRef<FrooxEngine.Texture2D> Texture
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.SizeOverLifetimeTexture> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SizeOverLifetimeTexture __New()
+class FrooxEngine.PhotonDust.SizeRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.SizeRangeInitializer, Elements.Core.float3>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.SizeRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SizeRangeInitializer __New()
+class FrooxEngine.PhotonDust.SizeSineMultiplier : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.SizeSineMultiplier>
+  public FrooxEngine.Sync<Elements.Core.float3> Speed
+  public FrooxEngine.Sync<Elements.Core.float3> Offset
+  public FrooxEngine.Sync<Elements.Core.float3> MinMultiplier
+  public FrooxEngine.Sync<Elements.Core.float3> MaxMultiplier
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.SizeSineMultiplier> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SizeSineMultiplier __New()
+class FrooxEngine.PhotonDust.SkinnedMeshEmitter : FrooxEngine.PhotonDust.MeshEmitterBase<PhotonDust.SkinnedMeshEmitter>
+  [OldTypeName]
+  [OldTypeName]
+  public FrooxEngine.SyncRef<FrooxEngine.SkinnedMeshRenderer> Skin
+  property bool RequiresContinuousUpdates { get; }
+  public void UpdateParameters(PhotonDust.SkinnedMeshEmitter emitter, FrooxEngine.Slot targetSpace)
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SkinnedMeshEmitter __New()
+  class FrooxEngine.PhotonDust.SkinnedMeshEmitter+<>c__DisplayClass3_0
+    public FrooxEngine.Mesh asset
+    public PhotonDust.SkinnedMeshEmitter emitter
+    public void .ctor()
+class FrooxEngine.PhotonDust.SpeedConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.SpeedConstantInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.SpeedConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SpeedConstantInitializer __New()
+class FrooxEngine.PhotonDust.SpeedRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.SpeedRangeInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.SpeedRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SpeedRangeInitializer __New()
+class FrooxEngine.PhotonDust.SphereEmitter : FrooxEngine.PhotonDust.TransformableEmitter<PhotonDust.SphereEmitter>
+  [OldTypeName]
+  [OldTypeName]
+  public FrooxEngine.Sync<float> Radius
+  public FrooxEngine.Sync<bool> EmitFromShell
+  public FrooxEngine.Sync<PhotonDust.SphereEmitterDirection> DirectionMode
+  [OldName] [Range] public FrooxEngine.Sync<float> RandomDirectionWeight
+  public FrooxEngine.Sync<Elements.Core.float3> ForcedDirection
+  public FrooxEngine.Sync<PhotonDust.DirectionTransformMode> DirectionTransformMode
+  public FrooxEngine.Sync<Elements.Core.float3> DirectionReferencePoint
+  public FrooxEngine.Sync<Elements.Core.float3x3> DirectionPostTransform
+  property int Version { get; }
+  protected void OnAwake()
+  public void UpdateParameters(PhotonDust.SphereEmitter emitter, FrooxEngine.Slot targetSpace)
+  protected void OnLoading(Elements.Core.DataTreeNode node, FrooxEngine.LoadControl control)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SphereEmitter __New()
+  class FrooxEngine.PhotonDust.SphereEmitter+LegacyDirectionConverter : FrooxEngine.FieldConverter<bool, PhotonDust.SphereEmitterDirection>
+    [Category]
+    protected PhotonDust.SphereEmitterDirection Convert(bool value)
+    public void .ctor()
+    protected void InitializeSyncMembers()
+    public FrooxEngine.ISyncMember GetSyncMember(int index)
+    public static FrooxEngine.PhotonDust.SphereEmitter+LegacyDirectionConverter __New()
+  class FrooxEngine.PhotonDust.SphereEmitter+LegacyTransformConverter : FrooxEngine.Component
+    [Category]
+    public FrooxEngine.FieldDrive<Elements.Core.float3x3> Transform
+    public FrooxEngine.SyncRef<FrooxEngine.PhotonDust.SphereEmitter> Emitter
+    protected void OnCommonUpdate()
+    public void .ctor()
+    protected void InitializeSyncMembers()
+    public FrooxEngine.ISyncMember GetSyncMember(int index)
+    public static FrooxEngine.PhotonDust.SphereEmitter+LegacyTransformConverter __New()
+class FrooxEngine.PhotonDust.SubEmissionParametersWithDirection`1<P> : FrooxEngine.SyncObject
+  public FrooxEngine.SyncRef<FrooxEngine.PhotonDust.ParticleSystem> TargetSystem
+  public FrooxEngine.Sync<bool> InheritOrientation
+  public FrooxEngine.Sync<bool> InheritScale
+  public FrooxEngine.Sync<bool> InheritColor
+  public FrooxEngine.Sync<PhotonDust.SubEmissionParametersWithDirection+DirectionInheritanceMode> DirectionInheritance
+  public FrooxEngine.Sync<Elements.Core.float3> Direction
+  [Range] public FrooxEngine.Sync<float> RandomDirectionWeight
+  public void Assign(T0 target)
+  protected void OnAwake()
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SubEmissionParametersWithDirection<T0> __New()
+class FrooxEngine.PhotonDust.SubEmissionParameters`1<P> : FrooxEngine.SyncObject
+  public FrooxEngine.SyncRef<FrooxEngine.PhotonDust.ParticleSystem> TargetSystem
+  public FrooxEngine.Sync<bool> InheritOrientation
+  public FrooxEngine.Sync<bool> InheritScale
+  public FrooxEngine.Sync<bool> InheritColor
+  public void Assign(T0 target)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.SubEmissionParameters<T0> __New()
+class FrooxEngine.PhotonDust.Texture3D_Force : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.Texture3D_Force>
+  public FrooxEngine.AssetRef<FrooxEngine.Texture3D> Texture3D
+  public FrooxEngine.Sync<PhotonDust.ForceMode> Mode
+  [Range] public FrooxEngine.Sync<float> Strength
+  public FrooxEngine.Sync<Elements.Core.float3> Scale
+  public FrooxEngine.Sync<Elements.Core.float3> Offset
+  public FrooxEngine.Sync<float> ColorBias
+  public FrooxEngine.Sync<float> ColorScale
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.Texture3D_Force> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.Texture3D_Force __New()
+class FrooxEngine.PhotonDust.TextureSheetAnimator : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.TextureSheetAnimator>
+  public FrooxEngine.Sync<Elements.Core.int2> TileGridSize
+  public FrooxEngine.Sync<float> AnimationCycleCount
+  public FrooxEngine.Sync<PhotonDust.TextureSheetAnimationType> AnimationType
+  public FrooxEngine.Sync<int> RowIndex
+  public FrooxEngine.Sync<bool> UseRandomRow
+  public FrooxEngine.Sync<bool> StartWithRandomOffset
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.TextureSheetAnimator> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.TextureSheetAnimator __New()
+class FrooxEngine.PhotonDust.TimeProximityRibbonSplitter : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.TimeProximityRibbonSplitter>
+  public FrooxEngine.Sync<float> Interval
+  public FrooxEngine.Sync<PhotonDust.TimeSplitMode> Mode
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.TimeProximityRibbonSplitter> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.TimeProximityRibbonSplitter __New()
+class FrooxEngine.PhotonDust.TrailColorConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.TrailColorConstantInitializer, Elements.Core.colorX>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.TrailColorConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.TrailColorConstantInitializer __New()
+class FrooxEngine.PhotonDust.TrailColorRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.TrailColorRangeInitializer, Elements.Core.colorX>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.TrailColorRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.TrailColorRangeInitializer __New()
+class FrooxEngine.PhotonDust.TrailLifetimeConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.TrailLifetimeConstantInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.TrailLifetimeConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.TrailLifetimeConstantInitializer __New()
+class FrooxEngine.PhotonDust.TrailLifetimeFromSizeInitializer : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.TrailLifetimeFromSizeInitializer>
+  public FrooxEngine.Sync<float> ReferenceSize
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.TrailLifetimeFromSizeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.TrailLifetimeFromSizeInitializer __New()
+class FrooxEngine.PhotonDust.TrailLifetimeRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.TrailLifetimeRangeInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.TrailLifetimeRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.TrailLifetimeRangeInitializer __New()
+abstract class FrooxEngine.PhotonDust.TrailRendererModule`1<M> : FrooxEngine.PhotonDust.ParticleSystemRendererModule<T0, FrooxEngine.PhotonDust.TrailRendererModule<T0>>
+  public FrooxEngine.AssetRef<FrooxEngine.Material> Material
+  public FrooxEngine.Sync<Renderite.Shared.TrailTextureMode> TextureMode
+  public FrooxEngine.Sync<Renderite.Shared.MotionVectorMode> MotionVectorMode
+  public FrooxEngine.Sync<bool> GenerateLightingData
+  protected void OnAwake()
+  protected void UpdateRenderer(FrooxEngine.PhotonDust.TrailRendererModule<T0> data)
+  protected void SetupVisuals(FrooxEngine.PhotonDust.TrailRendererModule<T0> data)
+  protected void UpdateVisuals(FrooxEngine.PhotonDust.TrailRendererModule<T0> data)
+  protected void .ctor()
+  protected void InitializeSyncMembers()
+  class FrooxEngine.PhotonDust.TrailRendererModule`1+TrailsRenderData<M> : FrooxEngine.PhotonDust.ParticleSystemRendererModule<T0, FrooxEngine.PhotonDust.TrailRendererModule<T0>>
+    public FrooxEngine.LocalTrailRenderBufferProvider buffer
+    public FrooxEngine.TrailsRenderBufferRenderer renderer
+    property System.Span<Renderite.Shared.TrailOffset> Trails { get; }
+    property System.Span<Elements.Core.float3> TrailPositions { get; }
+    property System.Span<Elements.Core.color> TrailColors { get; }
+    property System.Span<float> TrailSizes { get; }
+    public Renderite.Shared.TrailRenderBufferUpload GenerateUploadMessage()
+    public void OnSubmitted(FrooxEngine.TrailsRenderBuffer buffer)
+    public void .ctor()
+class FrooxEngine.PhotonDust.TrailWidthConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.TrailWidthConstantInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.TrailWidthConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.TrailWidthConstantInitializer __New()
+class FrooxEngine.PhotonDust.TrailWidthRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.TrailWidthRangeInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.TrailWidthRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.TrailWidthRangeInitializer __New()
+abstract class FrooxEngine.PhotonDust.TransformableEmitter`1<E> : FrooxEngine.PhotonDust.ParticleEmitter<T0>
+  public void UpdateParameters(T0 emitter, FrooxEngine.Slot targetSpace)
+  protected void .ctor()
+  protected void InitializeSyncMembers()
+class FrooxEngine.PhotonDust.UV_Vertical_Adapter : FrooxEngine.Component
+  [Category]
+  public FrooxEngine.Sync<Elements.Core.float2> OriginalUVOffset
+  public FrooxEngine.Sync<Elements.Core.float2> OriginalUVScale
+  public FrooxEngine.FieldDrive<Elements.Core.float2> UVOffset
+  public FrooxEngine.FieldDrive<Elements.Core.float2> UVScale
+  protected void OnChanges()
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.UV_Vertical_Adapter __New()
+class FrooxEngine.PhotonDust.UniformSizeConstantInitializer : FrooxEngine.PhotonDust.ConstantValueInitializer<PhotonDust.UniformSizeConstantInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.UniformSizeConstantInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.UniformSizeConstantInitializer __New()
+class FrooxEngine.PhotonDust.UniformSizeOverLifetimeStartEnd : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.UniformSizeOverLifetimeStartEnd>
+  public FrooxEngine.Sync<float> StartSize
+  public FrooxEngine.Sync<float> EndSize
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.UniformSizeOverLifetimeStartEnd> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.UniformSizeOverLifetimeStartEnd __New()
+class FrooxEngine.PhotonDust.UniformSizeRangeInitializer : FrooxEngine.PhotonDust.RangeValueInitializer<PhotonDust.UniformSizeRangeInitializer, float>
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.UniformSizeRangeInitializer> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.UniformSizeRangeInitializer __New()
+class FrooxEngine.PhotonDust.UniformSizeSineMultiplier : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.UniformSizeSineMultiplier>
+  public FrooxEngine.Sync<float> Speed
+  public FrooxEngine.Sync<float> Offset
+  public FrooxEngine.Sync<float> MinMultiplier
+  public FrooxEngine.Sync<float> MaxMultiplier
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.UniformSizeSineMultiplier> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.UniformSizeSineMultiplier __New()
+class FrooxEngine.PhotonDust.VelocityDrag : FrooxEngine.PhotonDust.ParticleSystemModule<PhotonDust.VelocityDrag>
+  [Range] public FrooxEngine.Sync<float> Drag
+  protected void OnAwake()
+  public void UpdateParameters(FrooxEngine.PhotonDust.ParticleModuleBindingManager<PhotonDust.VelocityDrag> manager)
+  public void .ctor()
+  protected void InitializeSyncMembers()
+  public FrooxEngine.ISyncMember GetSyncMember(int index)
+  public static FrooxEngine.PhotonDust.VelocityDrag __New()

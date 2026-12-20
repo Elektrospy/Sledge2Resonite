@@ -1,0 +1,989 @@
+# PhotonDust.dll structure, generated 20 December 2026 by tools/assembly-dump from the PhotonDust.dll of the Resonite build supplied that day (file dated 17 December, target .NETCoreApp 11.0).
+# Names, base types, public/protected fields and public properties only; no code. Regenerate with: dotnet run --project tools/assembly-dump -- PhotonDust.dll
+
+class <Module>
+class PhotonDust.AlphaOverLifetimeGradient : PhotonDust.ParticleModule
+  public Elements.Assets.CurveFloatAnimationTrack Gradient
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.AngularVelocity3DConstantInitializer : PhotonDust.ConstantValueInitializer<Elements.Core.float3, Elements.Core.float3>
+  property PhotonDust.RotationSimulatorModule RotationModule { get; set; }
+  property System.Type InitDependencyModule { get; }
+  property System.Span<Elements.Core.float3> Buffer { get; }
+class PhotonDust.AngularVelocity3DRangeInitializer : PhotonDust.RangeValueInitializer<Elements.Core.float3, Elements.Core.float3>
+  property PhotonDust.RotationSimulatorModule RotationModule { get; set; }
+  property System.Type InitDependencyModule { get; }
+  property System.Span<Elements.Core.float3> Buffer { get; }
+class PhotonDust.AngularVelocityConstantInitializer : PhotonDust.ConstantValueInitializer<Elements.Core.float3, float>
+  property PhotonDust.RotationSimulatorModule RotationModule { get; set; }
+  property System.Type InitDependencyModule { get; }
+  property System.Span<Elements.Core.float3> Buffer { get; }
+class PhotonDust.AngularVelocityDrag : PhotonDust.RotationModuleBase
+  public float Drag
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.AngularVelocityRangeInitializer : PhotonDust.RangeValueInitializer<Elements.Core.float3, float>
+  property PhotonDust.RotationSimulatorModule RotationModule { get; set; }
+  property System.Type InitDependencyModule { get; }
+  property System.Span<Elements.Core.float3> Buffer { get; }
+class PhotonDust.BoxEmitter : PhotonDust.TransformableEmitter
+  public Elements.Core.float3 Size
+  public bool EmitFromShell
+  public PhotonDust.BoxEmitterDirection DirectionMode
+  public Elements.Core.float3 Direction
+  public PhotonDust.DirectionTransformMode DirectionTransformMode
+  public float RandomDirectionWeight
+  public Elements.Core.float3x3 DirectionPostTransform
+  public Elements.Core.color Color0
+  public Elements.Core.color Color1
+  public Elements.Core.color Color2
+  public Elements.Core.color Color3
+  public Elements.Core.color Color4
+  public Elements.Core.color Color5
+  public Elements.Core.color Color6
+  public Elements.Core.color Color7
+  property bool InitializesRotations { get; }
+  property bool InitializesLifetimes { get; }
+  property bool InitializesDirections { get; }
+  property bool InitializesColors { get; }
+  property bool InitializesSizes { get; }
+enum PhotonDust.BoxEmitterDirection : System.Enum
+  [DataModelType]
+  public static PhotonDust.BoxEmitterDirection Fixed
+  public static PhotonDust.BoxEmitterDirection ClosestFaceNormal
+class PhotonDust.CircleEmitter : PhotonDust.TransformableEmitter
+  public float Radius
+  public Elements.Core.float2 Scale
+  public bool EmitFromShell
+  public PhotonDust.CircleEmitterAlignment CircleAlignment
+  public PhotonDust.CircleEmitterDirection DirectionMode
+  public Elements.Core.float3 Direction
+  public PhotonDust.DirectionTransformMode DirectionTransformMode
+  public Elements.Core.float3x3 DirectionPostTransform
+  public float RandomDirectionWeight
+  property bool InitializesRotations { get; }
+  property bool InitializesLifetimes { get; }
+  property bool InitializesDirections { get; }
+  property bool InitializesColors { get; }
+  property bool InitializesSizes { get; }
+enum PhotonDust.CircleEmitterAlignment : System.Enum
+  [DataModelType]
+  public static PhotonDust.CircleEmitterAlignment XY
+  public static PhotonDust.CircleEmitterAlignment XZ
+  public static PhotonDust.CircleEmitterAlignment YZ
+enum PhotonDust.CircleEmitterDirection : System.Enum
+  [DataModelType]
+  public static PhotonDust.CircleEmitterDirection RadialUniform
+  public static PhotonDust.CircleEmitterDirection RadialProportional
+  public static PhotonDust.CircleEmitterDirection Fixed
+  public static PhotonDust.CircleEmitterDirection FixedProportional
+  public static PhotonDust.CircleEmitterDirection FixedReversedProportional
+class PhotonDust.ColorByOrientationDirection : PhotonDust.ParticleModule
+  public Elements.Core.float3 ReferenceDirection
+  public Elements.Core.color AlignedColor
+  public Elements.Core.color OrthogonalColor
+  public Elements.Core.color OppositeColor
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorByOrientationDirectionSH1 : PhotonDust.ParticleModule
+  public Elements.Core.SphericalHarmonicsL1<Elements.Core.color> SH
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorByOrientationDirectionSH2 : PhotonDust.ParticleModule
+  public Elements.Core.SphericalHarmonicsL2<Elements.Core.color> SH
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorByOrientationDirectionSH3 : PhotonDust.ParticleModule
+  public Elements.Core.SphericalHarmonicsL3<Elements.Core.color> SH
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorByOrientationDirectionSH4 : PhotonDust.ParticleModule
+  public Elements.Core.SphericalHarmonicsL4<Elements.Core.color> SH
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorBySpeedMinMax : PhotonDust.PositionModuleBase
+  public float MinSpeed
+  public float MaxSpeed
+  public Elements.Core.colorX MinColor
+  public Elements.Core.colorX MaxColor
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorBySpeedMinMaxHSV : PhotonDust.PositionModuleBase
+  public float MinSpeed
+  public float MaxSpeed
+  public float MinHue
+  public float MaxHue
+  public float MinSaturation
+  public float MaxSaturation
+  public float MinValue
+  public float MaxValue
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorBySpeedTexture : PhotonDust.PositionModuleBase
+  public float MinSpeed
+  public float MaxSpeed
+  public Elements.Assets.WrapMode U_WrapMode
+  public Elements.Assets.Bitmap2D Texture
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorByThreadDiagnosticModule : PhotonDust.ParticleModule
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorByVelocityDirection : PhotonDust.PositionModuleBase
+  public Elements.Core.float3 ReferenceDirection
+  public Elements.Core.color AlignedColor
+  public Elements.Core.color OrthogonalColor
+  public Elements.Core.color OppositeColor
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorByVelocityDirectionSH1 : PhotonDust.PositionModuleBase
+  public Elements.Core.SphericalHarmonicsL1<Elements.Core.color> SH
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorByVelocityDirectionSH2 : PhotonDust.PositionModuleBase
+  public Elements.Core.SphericalHarmonicsL2<Elements.Core.color> SH
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorByVelocityDirectionSH3 : PhotonDust.PositionModuleBase
+  public Elements.Core.SphericalHarmonicsL3<Elements.Core.color> SH
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorByVelocityDirectionSH4 : PhotonDust.PositionModuleBase
+  public Elements.Core.SphericalHarmonicsL4<Elements.Core.color> SH
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorConstantInitializer : PhotonDust.ConstantValueInitializer<Elements.Core.color>
+  property System.Span<Elements.Core.color> Buffer { get; }
+class PhotonDust.ColorFromTexture3D : PhotonDust.PositionModuleBase
+  public Elements.Assets.Bitmap3D Texture3D
+  public float Strength
+  public Elements.Core.float3 Scale
+  public Elements.Core.float3 Offset
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorHSV_OverLifetimeStartEnd : PhotonDust.ParticleModule
+  public float StartHue
+  public float StartSaturation
+  public float StartValue
+  public float EndHue
+  public float EndSaturation
+  public float EndValue
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorHSV_RangeInitializer : PhotonDust.ParticleValueInitializer<Elements.Core.color>
+  public float HueMin
+  public float HueMax
+  public float SaturationMin
+  public float SaturationMax
+  public float ValueMin
+  public float ValueMax
+  property System.Span<Elements.Core.color> Buffer { get; }
+class PhotonDust.ColorListInitializer : PhotonDust.ParticleValueInitializer<Elements.Core.color>
+  public Elements.Core.WeightedList<Elements.Core.color> Colors
+  property System.Span<Elements.Core.color> Buffer { get; }
+class PhotonDust.ColorOverLifetimeGradient : PhotonDust.ParticleModule
+  public Elements.Assets.CurveColorAnimationTrack Gradient
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorOverLifetimeStartEnd : PhotonDust.ParticleModule
+  public Elements.Core.color StartColor
+  public Elements.Core.color EndColor
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorOverLifetimeTexture : PhotonDust.ParticleModule
+  public Elements.Assets.Bitmap2D Texture
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.ColorRangeInitializer : PhotonDust.RangeValueInitializer<Elements.Core.color, Elements.Core.colorX>
+  property System.Span<Elements.Core.color> Buffer { get; }
+class PhotonDust.ConeEmitter : PhotonDust.TransformableEmitter
+  public float BaseRadius
+  public float Height
+  public bool EmitFromShell
+  public PhotonDust.ConeEmitterDirection DirectionMode
+  public float RandomDirectionWeight
+  public Elements.Core.float3 Direction
+  public PhotonDust.DirectionTransformMode DirectionTransformMode
+  public Elements.Core.float3 RelativeDirectionReferencePoint
+  public Elements.Core.float3x3 DirectionPostTransform
+  property bool InitializesRotations { get; }
+  property bool InitializesLifetimes { get; }
+  property bool InitializesDirections { get; }
+  property bool InitializesColors { get; }
+  property bool InitializesSizes { get; }
+enum PhotonDust.ConeEmitterDirection : System.Enum
+  [DataModelType]
+  public static PhotonDust.ConeEmitterDirection Fixed
+  public static PhotonDust.ConeEmitterDirection RadialUniform
+class PhotonDust.ConstantAngularVelocityForce : PhotonDust.RotationModuleBase
+  public Elements.Core.float3 Force
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+abstract class PhotonDust.ConstantValueInitializer`1<T> : PhotonDust.ConstantValueInitializer<T0, T0>
+abstract class PhotonDust.ConstantValueInitializer`2<T,V> : PhotonDust.ParticleValueInitializer<T0>
+  property T1 Value { get; set; }
+class PhotonDust.CylinderEmitter : PhotonDust.TransformableEmitter
+  public float Radius
+  public float Height
+  public bool EmitFromShell
+  public bool ExcludeCaps
+  public PhotonDust.CylinderEmitterDirection DirectionMode
+  public PhotonDust.CylinderEmitterCapsDirection CapsDirectionMode
+  public Elements.Core.float3 Direction
+  public PhotonDust.DirectionTransformMode DirectionTransformMode
+  public float RandomDirectionWeight
+  public Elements.Core.float3x3 DirectionPostTransform
+  property bool InitializesRotations { get; }
+  property bool InitializesLifetimes { get; }
+  property bool InitializesDirections { get; }
+  property bool InitializesColors { get; }
+  property bool InitializesSizes { get; }
+enum PhotonDust.CylinderEmitterCapsDirection : System.Enum
+  [DataModelType]
+  public static PhotonDust.CylinderEmitterCapsDirection Fixed
+  public static PhotonDust.CylinderEmitterCapsDirection RadialUniform
+  public static PhotonDust.CylinderEmitterCapsDirection Facing
+enum PhotonDust.CylinderEmitterDirection : System.Enum
+  [DataModelType]
+  public static PhotonDust.CylinderEmitterDirection Fixed
+  public static PhotonDust.CylinderEmitterDirection CircleUniform
+  public static PhotonDust.CylinderEmitterDirection RadialUniform
+abstract class PhotonDust.DirectionTransformHelper
+enum PhotonDust.DirectionTransformMode : System.Enum
+  [DataModelType]
+  public static PhotonDust.DirectionTransformMode AsVector
+  public static PhotonDust.DirectionTransformMode AsDirectionWithOriginalMagnitude
+  public static PhotonDust.DirectionTransformMode AsUnitDirection
+  public static PhotonDust.DirectionTransformMode AsTargetSpaceVector
+abstract class PhotonDust.ForceHelper
+enum PhotonDust.ForceMode : System.Enum
+  [DataModelType]
+  public static PhotonDust.ForceMode Additive
+  public static PhotonDust.ForceMode MaintainSpeed
+  public static PhotonDust.ForceMode AlterDirection
+  public static PhotonDust.ForceMode OverrideVelocity
+  public static PhotonDust.ForceMode OverrideDirection
+interface PhotonDust.IJobScheduler
+interface PhotonDust.IParticleCollisionRaycaster
+interface PhotonDust.IRibbonFollowerInitializer
+interface PhotonDust.IRibbonInitializer
+interface PhotonDust.IRibbonSplitter
+interface PhotonDust.ITrailInitializer
+interface PhotonDust.ITrailsModule
+  property int TrailCount { get; }
+  property int TrailPointCount { get; }
+  property System.Span<Renderite.Shared.TrailOffset> Trails { get; }
+  property System.Span<Elements.Core.float3> TrailPositions { get; }
+  property System.Span<Elements.Core.color> TrailColors { get; }
+  property System.Span<float> TrailSizes { get; }
+  property Renderite.Shared.IBackingMemoryBuffer RawData { get; }
+  property int TrailsOffset { get; }
+  property int PositionsOffset { get; }
+  property int ColorsOffset { get; }
+  property int SizesOffset { get; }
+class PhotonDust.LifetimeConstantInitializer : PhotonDust.ConstantValueInitializer<float>
+  property System.Span<float> Buffer { get; }
+class PhotonDust.LifetimeRangeInitializer : PhotonDust.RangeValueInitializer<float>
+  property System.Span<float> Buffer { get; }
+class PhotonDust.LineEmitter : PhotonDust.ParticleEmitter
+  public Elements.Core.float3 Point0
+  public Elements.Core.float3 Point1
+  public Elements.Core.color Color0
+  public Elements.Core.color Color1
+  public PhotonDust.LineEmitterDirection DirectionMode
+  public Elements.Core.float3 Direction0
+  public Elements.Core.float3 Direction1
+  public Elements.Core.float3 UpDirection
+  public float RandomDirectionWeight
+  public Elements.Core.float3x3 DirectionPostTransform
+  property bool InitializesSizes { get; }
+  property bool InitializesRotations { get; }
+  property bool InitializesLifetimes { get; }
+  property bool InitializesDirections { get; }
+  property bool InitializesColors { get; }
+enum PhotonDust.LineEmitterDirection : System.Enum
+  [DataModelType]
+  public static PhotonDust.LineEmitterDirection LineAligned
+  public static PhotonDust.LineEmitterDirection Fixed
+class PhotonDust.LinearForce : PhotonDust.PositionModuleBase
+  public Elements.Core.float3 Force
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+enum PhotonDust.MeshEmissionSource : System.Enum
+  [DataModelType]
+  [OldTypeName]
+  public static PhotonDust.MeshEmissionSource Vertices
+  public static PhotonDust.MeshEmissionSource Edges
+  public static PhotonDust.MeshEmissionSource Faces
+class PhotonDust.MeshEmitter : PhotonDust.MeshEmitterBase
+abstract class PhotonDust.MeshEmitterBase : PhotonDust.TransformableEmitter
+  public Elements.Assets.MeshX Mesh
+  public Elements.Core.WeightedList<int> WeightedTriangleList
+  public System.Action MeshReadLockObtain
+  public System.Action MeshReadLockRelease
+  public PhotonDust.MeshEmissionSource EmitFrom
+  public bool UseVertexColors
+  public PhotonDust.MeshEmitterDirection DirectionMode
+  public Elements.Core.float3 Direction
+  public float RandomDirectionWeight
+  public Elements.Assets.Bitmap2D ColorTexture
+  public bool PointFiltering
+  public Elements.Assets.WrapMode WrapMode
+  public Elements.Core.float2 UVOffset
+  public Elements.Core.float2 UVScale
+  public System.Nullable<Elements.Core.Rect> ClipRect
+  property bool InitializesSizes { get; }
+  property bool InitializesRotations { get; }
+  property bool InitializesLifetimes { get; }
+  property bool InitializesDirections { get; }
+  property bool InitializesColors { get; }
+enum PhotonDust.MeshEmitterDirection : System.Enum
+  [DataModelType]
+  [OldTypeName]
+  public static PhotonDust.MeshEmitterDirection LocalSpace
+  public static PhotonDust.MeshEmitterDirection TangentSpace
+class PhotonDust.OrientAtPoint : PhotonDust.ParticleModule
+  public Elements.Core.float3 TargetPoint
+  public Elements.Core.float3 Up
+  property bool AllowMultipleInstances { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+class PhotonDust.OrientByVelocity : PhotonDust.PositionModuleBase
+  public Elements.Core.float3 Up
+  public float MinimumVelocity
+  public float VelocityTransitionRange
+  property bool AllowMultipleInstances { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+class PhotonDust.OriginRadialForce : PhotonDust.RadialForceBase
+class PhotonDust.ParticleBirthSubEmitter : PhotonDust.PositionModuleBase
+  public int EmitMin
+  public int EmitMax
+  public PhotonDust.SubEmissionParametersWithDirection Parameters
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  class PhotonDust.ParticleBirthSubEmitter+<>c__DisplayClass10_0 : System.ValueType
+    public PhotonDust.SubEmissionBufferManager bufferManager
+    public PhotonDust.SubEmissionBuffer buffer
+class PhotonDust.ParticleBuffer`1<T>
+  property int Count { get; set; }
+  property int Capacity { get; set; }
+  property Renderite.Shared.IBackingMemoryBuffer RawData { get; }
+class PhotonDust.ParticleDeathSubEmitter : PhotonDust.PositionModuleBase
+  public int EmitMin
+  public int EmitMax
+  public PhotonDust.SubEmissionParametersWithDirection Parameters
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  class PhotonDust.ParticleDeathSubEmitter+<>c__DisplayClass10_0 : System.ValueType
+    public PhotonDust.SubEmissionBufferManager bufferManager
+    public PhotonDust.SubEmissionBuffer buffer
+abstract class PhotonDust.ParticleEmitter
+  property PhotonDust.ParticleSystem System { get; set; }
+  property bool IsDisposed { get; set; }
+  property int WantsToEmitCount { get; set; }
+  property bool InitializesRotations { get; }
+  property bool InitializesLifetimes { get; }
+  property bool InitializesDirections { get; }
+  property bool InitializesColors { get; }
+  property bool InitializesSizes { get; }
+abstract class PhotonDust.ParticleFollowerBase : PhotonDust.ParticleModule
+  public int MaxFollowers
+  public float Ratio
+  public PhotonDust.ParticleFollowerDistribution Distribution
+  protected System.Collections.Generic.List<int> followerIndexToParticleIndex
+  property int FollowerCount { get; }
+  property int FreeCapacity { get; }
+  property bool HasFreeCapacity { get; }
+enum PhotonDust.ParticleFollowerDistribution : System.Enum
+  [DataModelType]
+  public static PhotonDust.ParticleFollowerDistribution Regular
+  public static PhotonDust.ParticleFollowerDistribution Random
+class PhotonDust.ParticleLifetimeSubEmitter : PhotonDust.PositionModuleBase
+  public PhotonDust.SubEmissionParametersWithDirection Parameters
+  public float Rate
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  class PhotonDust.ParticleLifetimeSubEmitter+<>c__DisplayClass11_0 : System.ValueType
+    public PhotonDust.SubEmissionBufferManager bufferManager
+    public PhotonDust.SubEmissionBuffer buffer
+class PhotonDust.ParticleLightsModule : PhotonDust.ParticleFollowerBase
+  public Elements.Core.color BaseColor
+  public float BaseIntensity
+  public float BaseRange
+  public float BaseAngle
+  public bool MultiplyColorByParticle
+  public bool MultiplyIntensityByAlpha
+  public bool MultiplyRangeBySize
+  public PhotonDust.ParticleLightsModule+AngleMultiplier MultiplyAngle
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  property int LightsCount { get; }
+  property Renderite.Shared.IBackingMemoryBuffer RawLightsData { get; }
+  property System.Span<Elements.Assets.LightData> Lights { get; }
+  enum PhotonDust.ParticleLightsModule+AngleMultiplier : System.Enum
+    [DataModelType]
+    public static PhotonDust.ParticleLightsModule+AngleMultiplier None
+    public static PhotonDust.ParticleLightsModule+AngleMultiplier SizeX
+    public static PhotonDust.ParticleLightsModule+AngleMultiplier SizeY
+    public static PhotonDust.ParticleLightsModule+AngleMultiplier SizeZ
+    public static PhotonDust.ParticleLightsModule+AngleMultiplier SizeAverage
+    public static PhotonDust.ParticleLightsModule+AngleMultiplier SizeXY_Average
+abstract class PhotonDust.ParticleModule
+  property bool IsActive { get; set; }
+  property PhotonDust.ParticleSystem System { get; set; }
+  property bool InitialParticleBuffersInitialized { get; set; }
+  property bool IsDisposed { get; set; }
+  property bool AllowMultipleInstances { get; }
+  property int OrderOffset { get; set; }
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  property System.Type InitDependencyModule { get; }
+  property PhotonDust.RenderDataType FirstRenderDataConsumer { get; set; }
+class PhotonDust.ParticleProcessEvent
+  public PhotonDust.ParticleModule Owner
+  property PhotonDust.ParticleSystem System { get; }
+  class PhotonDust.ParticleProcessEvent+Listener : System.ValueType
+    [IsReadOnly]
+    public PhotonDust.ParticleModule module
+    public PhotonDust.ParticleProcessHandler handler
+class PhotonDust.ParticleProcessHandler : System.MulticastDelegate
+class PhotonDust.ParticleRenderData
+  property PhotonDust.ParticleSystem System { get; set; }
+  property int AllocationCount { get; set; }
+  property int Count { get; set; }
+  property int Capacity { get; set; }
+  property bool HasFrameIndexBuffer { get; }
+  property Renderite.Shared.IBackingMemoryBuffer RawData { get; }
+  property int PositionsOffset { get; }
+  property int RotationsOffset { get; }
+  property int ColorsOffset { get; }
+  property int SizesOffset { get; }
+  property int FrameIndexOffset { get; }
+class PhotonDust.ParticleRibbonsModule : PhotonDust.ParticleFollowerBase
+  public int InterweavedRibbonCount
+  public bool UseParticleColor
+  public bool UseParticleSize
+  public bool ShuffleInterweavedRibbons
+  public PhotonDust.UniformSizeMode SizeInheritanceMode
+  property int TrailCount { get; }
+  property int TrailPointCount { get; }
+  property int TrailCapacity { get; }
+  property int TrailPointCapacity { get; }
+  property System.Span<Renderite.Shared.TrailOffset> Trails { get; }
+  property System.Span<Elements.Core.float3> TrailPositions { get; }
+  property System.Span<Elements.Core.color> TrailColors { get; }
+  property System.Span<float> TrailSizes { get; }
+  property Renderite.Shared.IBackingMemoryBuffer RawData { get; }
+  property int TrailsOffset { get; }
+  property int PositionsOffset { get; }
+  property int ColorsOffset { get; }
+  property int SizesOffset { get; }
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  class PhotonDust.ParticleRibbonsModule+RibbonParticleReference : System.ValueType
+    public int followerId
+    public int particleIndex
+    public int ribbonId
+    public int followerIndex
+class PhotonDust.ParticleStartingData
+  public PhotonDust.ParticleBuffer<Elements.Core.float3> Positions
+  public PhotonDust.ParticleBuffer<Elements.Core.floatQ> Rotations
+  public PhotonDust.ParticleBuffer<Elements.Core.float3> Directions
+  public PhotonDust.ParticleBuffer<Elements.Core.color> Colors
+  public PhotonDust.ParticleBuffer<float> Lifetimes
+  public PhotonDust.ParticleBuffer<float> InvertedLifetimes
+  public PhotonDust.ParticleBuffer<Elements.Core.float3> Sizes
+class PhotonDust.ParticleStateData
+  public PhotonDust.ParticleBuffer<float> Lifetimes
+  public PhotonDust.ParticleBuffer<float> NormalizedProgression
+class PhotonDust.ParticleSystem
+  public static Renderite.Shared.ColorProfile COLOR_PROFILE
+  public static int PARTICLES_PER_JOB
+  public static int DEFAULT_CAPACITY
+  public Elements.Core.float4x4 GlobalTransform
+  property int ParticleCount { get; set; }
+  property int MaxParticleCount { get; set; }
+  property float ParticleSizeScale { get; set; }
+  property Elements.Core.floatQ ParticleOrientationOffset { get; set; }
+  property PhotonDust.ScaleMultiplierMode ParticleSizeScaleMode { get; set; }
+  property int FreeCapacity { get; }
+  property float Time { get; set; }
+  property bool IsDisposed { get; }
+  property Elements.Core.RandomXGenerator InitializationRandomGenerator { get; set; }
+  property Elements.Core.RandomXGenerator ThreadRandomGenerator { get; }
+  property Elements.Assets.IBackingBufferAllocator Allocator { get; set; }
+  property PhotonDust.SubEmissionManager SubEmissionManager { get; set; }
+  property double LastSimulationTime { get; set; }
+  property int RenderDataAllocationCount { get; }
+  property bool HasFrameIndexes { get; set; }
+  property Elements.Core.int2 FrameGridSize { get; set; }
+  property System.Span<Elements.Core.float3> StartingPositions { get; }
+  property System.Span<Elements.Core.floatQ> StartingRotations { get; }
+  property System.Span<Elements.Core.float3> StartingDirections { get; }
+  property System.Span<Elements.Core.color> StartingColors { get; }
+  property System.Span<float> StartingLifetimes { get; }
+  property System.Span<float> StartingInvertedLifetimes { get; }
+  property System.Span<Elements.Core.float3> StartingSizes { get; }
+  property System.Span<float> CurrentLifetimes { get; }
+  property System.Span<float> NormalizedProgressions { get; }
+  property System.Span<Elements.Core.float3> RenderPositions { get; }
+  property System.Span<Elements.Core.floatQ> RenderRotations { get; }
+  property System.Span<Elements.Core.color> RenderColors { get; }
+  property System.Span<Elements.Core.float3> RenderSizes { get; }
+  property System.Span<ushort> RenderFrameIndexes { get; }
+  property Renderite.Shared.IBackingMemoryBuffer RawData { get; }
+  property int PositionsOffset { get; }
+  property int RotationsOffset { get; }
+  property int SizesOffset { get; }
+  property int ColorsOffset { get; }
+  property int FrameIndexesOffset { get; }
+  property int ModuleCount { get; }
+  property int EmitterCount { get; }
+  class PhotonDust.ParticleSystem+<>c
+  class PhotonDust.ParticleSystem+<>c__131`1<T>
+  class PhotonDust.ParticleSystem+<>c__DisplayClass136_0 : System.ValueType
+    public System.Collections.Generic.HashSet<System.Type> initializedModules
+    public Elements.Core.DictionaryList<System.Type, PhotonDust.ParticleModule> initDependencies
+  class PhotonDust.ParticleSystem+<>c__DisplayClass138_0
+    public PhotonDust.RenderDataType dataType
+  class PhotonDust.ParticleSystem+<>c__DisplayClass139_0
+    public PhotonDust.RenderDataType dataType
+abstract class PhotonDust.ParticleSystemHelper
+  [Extension]
+class PhotonDust.ParticleTrailsModule : PhotonDust.ParticleFollowerBase
+  public float MinVertexDistance
+  public PhotonDust.TrailParticleInheritance ParticleColorInheritance
+  public PhotonDust.TrailParticleInheritance ParticleSizeInheritance
+  public PhotonDust.UniformSizeMode SizeInheritanceMode
+  public bool TrailDiesWithParticle
+  public Elements.Core.float4x4 Transform
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  property int TrailCount { get; }
+  property int TrailPointCount { get; }
+  property int TrailCapacity { get; }
+  property int TrailPointCapacity { get; }
+  property int TrailAllocationCount { get; }
+  property System.Span<Renderite.Shared.TrailOffset> Trails { get; }
+  property System.Span<Elements.Core.float3> TrailPositions { get; }
+  property System.Span<Elements.Core.color> TrailColors { get; }
+  property System.Span<float> TrailSizes { get; }
+  property Renderite.Shared.IBackingMemoryBuffer RawData { get; }
+  property int TrailsOffset { get; }
+  property int PositionsOffset { get; }
+  property int ColorsOffset { get; }
+  property int SizesOffset { get; }
+abstract class PhotonDust.ParticleValueInitializer`1<T> : PhotonDust.ParticleModule
+  property System.Span<T0> Buffer { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+class PhotonDust.PivotFromVelocityMagnitude : PhotonDust.PivotModuleBase
+  public Elements.Core.float3 PivotBaseOffset
+  public Elements.Core.float3 PivotClampMin
+  public Elements.Core.float3 PivotClampMax
+  property PhotonDust.PositionSimulatorModule PositionModule { get; set; }
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.PivotModule : PhotonDust.ParticleModule
+  property bool AllowMultipleInstances { get; }
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  property System.Span<Elements.Core.float3> Pivots { get; }
+abstract class PhotonDust.PivotModuleBase : PhotonDust.ParticleModule
+  property PhotonDust.PivotModule PivotModule { get; set; }
+class PhotonDust.PointEmitter : PhotonDust.ParticleEmitter
+  public Elements.Core.float3 Position
+  public Elements.Core.float3 Direction
+  public float RandomDirectionWeight
+  public Elements.Core.color Color
+  property bool InitializesRotations { get; }
+  property bool InitializesLifetimes { get; }
+  property bool InitializesDirections { get; }
+  property bool InitializesColors { get; }
+  property bool InitializesSizes { get; }
+abstract class PhotonDust.PositionModuleBase : PhotonDust.ParticleModule
+  property PhotonDust.PositionSimulatorModule PositionModule { get; set; }
+class PhotonDust.PositionSimulatorModule : PhotonDust.ParticleModule
+  public static float RAYCAST_TOLERANCE
+  public PhotonDust.IParticleCollisionRaycaster CollisionRaycaster
+  public float CollisionBounceRatio
+  public float CollisionLifetimeLossRatio
+  public PhotonDust.PositionSimulatorSubEmissionParameters CollisionSubEmission
+  property bool AllowMultipleInstances { get; }
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  property bool UseOwnPositionBuffer { get; set; }
+  property System.Span<Elements.Core.float3> OperatingPositionBuffer { get; }
+  property System.Span<Elements.Core.float3> Velocities { get; }
+  class PhotonDust.PositionSimulatorModule+<>c__DisplayClass27_0 : System.ValueType
+    public PhotonDust.SubEmissionBufferManager bufferManager
+    public PhotonDust.SubEmissionBuffer buffer
+class PhotonDust.PositionSimulatorSubEmissionParameters : PhotonDust.SubEmissionParameters
+  public bool InheritLifetime
+  public PhotonDust.PositionSimulatorSubEmissionParameters+VelocityInheritanceMode VelocityInheritance
+  public float RandomDirectionWeight
+  public int CollisionEmissionMin
+  public int CollisionEmissionMax
+  enum PhotonDust.PositionSimulatorSubEmissionParameters+VelocityInheritanceMode : System.Enum
+    [DataModelType]
+    public static PhotonDust.PositionSimulatorSubEmissionParameters+VelocityInheritanceMode None
+    public static PhotonDust.PositionSimulatorSubEmissionParameters+VelocityInheritanceMode BeforeCollision
+    public static PhotonDust.PositionSimulatorSubEmissionParameters+VelocityInheritanceMode AfterCollision
+    public static PhotonDust.PositionSimulatorSubEmissionParameters+VelocityInheritanceMode CollisionNormal
+class PhotonDust.RadialForce : PhotonDust.RadialForceBase
+  public Elements.Core.float3 Center
+abstract class PhotonDust.RadialForceBase : PhotonDust.PositionModuleBase
+  public float Force
+  public PhotonDust.RadialForceMode Mode
+  public float MinDistance
+  public float MaxDistance
+  public float MinForce
+  public float MaxForce
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+enum PhotonDust.RadialForceMode : System.Enum
+  [DataModelType]
+  public static PhotonDust.RadialForceMode InverseSquared
+  public static PhotonDust.RadialForceMode InverseLinear
+  public static PhotonDust.RadialForceMode Squared
+  public static PhotonDust.RadialForceMode Linear
+  public static PhotonDust.RadialForceMode Constant
+abstract class PhotonDust.RangeValueInitializer`1<T> : PhotonDust.RangeValueInitializer<T0, T0>
+abstract class PhotonDust.RangeValueInitializer`2<T,V> : PhotonDust.ParticleValueInitializer<T0>
+  property T1 MinValue { get; set; }
+  property T1 MaxValue { get; set; }
+class PhotonDust.RayHit : System.ValueType
+  [IsReadOnly]
+  public Elements.Core.float3 point
+  public Elements.Core.float3 normal
+  public float distance
+  public static PhotonDust.RayHit NoHit
+  property bool IsHit { get; }
+enum PhotonDust.RenderDataType : System.Enum
+  [Flags]
+  public static PhotonDust.RenderDataType NONE
+  public static PhotonDust.RenderDataType Position
+  public static PhotonDust.RenderDataType Rotation
+  public static PhotonDust.RenderDataType Size
+  public static PhotonDust.RenderDataType Color
+  public static PhotonDust.RenderDataType FrameIndex
+class PhotonDust.RibbonColorConstantInitializer : PhotonDust.RibbonInitializer
+  public Elements.Core.color Color
+class PhotonDust.RibbonColorRangeInitializer : PhotonDust.RibbonInitializer
+  public Elements.Core.colorX MinColor
+  public Elements.Core.colorX MaxColor
+class PhotonDust.RibbonFollowerColorConstantInitializer : PhotonDust.RibbonFollowerInitializer
+  public Elements.Core.color Color
+class PhotonDust.RibbonFollowerColorRangeInitializer : PhotonDust.RibbonFollowerInitializer
+  public Elements.Core.colorX MinColor
+  public Elements.Core.colorX MaxColor
+class PhotonDust.RibbonFollowerData : System.ValueType
+  public int followerId
+  public int ribbonId
+  public Elements.Core.color baseColor
+  public float baseWidth
+abstract class PhotonDust.RibbonFollowerInitializer : PhotonDust.ParticleModule
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.RibbonFollowerWidthConstantInitializer : PhotonDust.RibbonFollowerInitializer
+  public float Width
+class PhotonDust.RibbonFollowerWidthRangeInitializer : PhotonDust.RibbonFollowerInitializer
+  public float MinWidth
+  public float MaxWidth
+abstract class PhotonDust.RibbonInitializer : PhotonDust.ParticleModule
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.RibbonSimulationData : System.ValueType
+  public int count
+  public int followerIdOffset
+  public Elements.Core.color baseColor
+  public float baseWidth
+abstract class PhotonDust.RibbonSplitterModule : PhotonDust.ParticleModule
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.RibbonWidthConstantInitializer : PhotonDust.RibbonInitializer
+  public float Width
+class PhotonDust.RibbonWidthRangeInitializer : PhotonDust.RibbonInitializer
+  public float MinWidth
+  public float MaxWidth
+class PhotonDust.Rotation3DConstantInitializer : PhotonDust.ConstantValueInitializer<Elements.Core.floatQ>
+  property System.Span<Elements.Core.floatQ> Buffer { get; }
+class PhotonDust.Rotation3DEulerRangeInitializer : PhotonDust.RangeValueInitializer<Elements.Core.floatQ, Elements.Core.float3>
+  property System.Span<Elements.Core.floatQ> Buffer { get; }
+class PhotonDust.RotationConstantInitializer : PhotonDust.ConstantValueInitializer<Elements.Core.floatQ, float>
+  property System.Span<Elements.Core.floatQ> Buffer { get; }
+abstract class PhotonDust.RotationModuleBase : PhotonDust.ParticleModule
+  property PhotonDust.RotationSimulatorModule RotationModule { get; set; }
+class PhotonDust.RotationRangeInitializer : PhotonDust.RangeValueInitializer<Elements.Core.floatQ, float>
+  property System.Span<Elements.Core.floatQ> Buffer { get; }
+class PhotonDust.RotationSimulatorModule : PhotonDust.ParticleModule
+  property bool AllowMultipleInstances { get; }
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  property System.Span<Elements.Core.float3> AngularVelocities { get; }
+enum PhotonDust.ScaleMultiplierMode : System.Enum
+  [DataModelType]
+  public static PhotonDust.ScaleMultiplierMode AtEmission
+  public static PhotonDust.ScaleMultiplierMode Continuous
+class PhotonDust.SequenceRibbonSplitter : PhotonDust.RibbonSplitterModule
+  public int MinSequenceCount
+  public int MaxSequenceCount
+class PhotonDust.SimplexTurbulentForce : PhotonDust.PositionModuleBase
+  public PhotonDust.ForceMode Mode
+  public float Strength
+  public Elements.Core.float3 Scale
+  public Elements.Core.float3 Offset
+  public float GlobalNoiseOffset
+  public float X_NoiseOffset
+  public float Y_NoiseOffset
+  public float Z_NoiseOffset
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.SizeConstantInitializer : PhotonDust.ConstantValueInitializer<Elements.Core.float3>
+  property System.Span<Elements.Core.float3> Buffer { get; }
+abstract class PhotonDust.SizeModeHelper
+class PhotonDust.SizeModifier : PhotonDust.PositionModuleBase
+  public Elements.Core.float3 Multiplier
+  public Elements.Core.float3 Offset
+  public Elements.Core.float3 SizeClampMin
+  public Elements.Core.float3 SizeClampMax
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.SizeMultiplierByVelocity : PhotonDust.PositionModuleBase
+  public Elements.Core.float3 VelocityMultiplier
+  public Elements.Core.bool3 VelocityMask
+  public Elements.Core.float3 MultiplierClampMin
+  public Elements.Core.float3 MultiplierClampMax
+  public Elements.Core.float3 ResultClampMin
+  public Elements.Core.float3 ResultClampMax
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.SizeOffsetByVelocity : PhotonDust.PositionModuleBase
+  public Elements.Core.float3 VelocityMultiplier
+  public Elements.Core.float3 OffsetClampMin
+  public Elements.Core.float3 OffsetClampMax
+  public Elements.Core.float3 ResultClampMin
+  public Elements.Core.float3 ResultClampMax
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.SizeOverLifetimeStartEnd : PhotonDust.ParticleModule
+  public Elements.Core.float3 StartSize
+  public Elements.Core.float3 EndSize
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.SizeOverLifetimeTexture : PhotonDust.ParticleModule
+  public Elements.Assets.Bitmap2D Texture
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.SizeRangeInitializer : PhotonDust.RangeValueInitializer<Elements.Core.float3>
+  property bool Uniform { get; set; }
+  property System.Span<Elements.Core.float3> Buffer { get; }
+class PhotonDust.SizeSineMultiplier : PhotonDust.ParticleModule
+  public Elements.Core.float3 Speed
+  public Elements.Core.float3 Offset
+  public Elements.Core.float3 MinMultiplier
+  public Elements.Core.float3 MaxMultiplier
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.SkinnedMeshEmitter : PhotonDust.MeshEmitterBase
+  public float[] BlendshapeWeights
+  public Elements.Core.float4x4[] BoneTransforms
+class PhotonDust.SpeedConstantInitializer : PhotonDust.ConstantValueInitializer<Elements.Core.float3, float>
+  property PhotonDust.PositionSimulatorModule PositionModule { get; set; }
+  property System.Type InitDependencyModule { get; }
+  property System.Span<Elements.Core.float3> Buffer { get; }
+class PhotonDust.SpeedRangeInitializer : PhotonDust.RangeValueInitializer<Elements.Core.float3, float>
+  property PhotonDust.PositionSimulatorModule PositionModule { get; set; }
+  property System.Type InitDependencyModule { get; }
+  property System.Span<Elements.Core.float3> Buffer { get; }
+class PhotonDust.SphereEmitter : PhotonDust.TransformableEmitter
+  public float Radius
+  public bool EmitFromShell
+  public PhotonDust.SphereEmitterDirection DirectionMode
+  public float RandomDirectionWeight
+  public Elements.Core.float3 ForcedDirection
+  public PhotonDust.DirectionTransformMode DirectionTransformMode
+  public Elements.Core.float3 DirectionReferencePoint
+  public Elements.Core.float3x3 DirectionPostTransform
+  property bool InitializesRotations { get; }
+  property bool InitializesLifetimes { get; }
+  property bool InitializesDirections { get; }
+  property bool InitializesColors { get; }
+  property bool InitializesSizes { get; }
+enum PhotonDust.SphereEmitterDirection : System.Enum
+  [DataModelType]
+  public static PhotonDust.SphereEmitterDirection RadialUniform
+  public static PhotonDust.SphereEmitterDirection RadialProportional
+  public static PhotonDust.SphereEmitterDirection Forced
+class PhotonDust.SubEmissionBuffer
+  public static int BUFFER_SIZE
+  public Elements.Core.float4x4 SourceGlobalTransform
+  property bool IsFull { get; }
+  property int Count { get; }
+class PhotonDust.SubEmissionBufferManager
+  property PhotonDust.ParticleSystem Owner { get; set; }
+class PhotonDust.SubEmissionManager
+  property PhotonDust.ParticleSystem Owner { get; set; }
+class PhotonDust.SubEmissionParameters
+  public bool InheritOrientation
+  public bool InheritScale
+  public bool InheritColor
+  property PhotonDust.ParticleModule Owner { get; set; }
+  property bool IsActive { get; }
+  property PhotonDust.ParticleSystem TargetSystem { get; set; }
+class PhotonDust.SubEmissionParametersWithDirection : PhotonDust.SubEmissionParameters
+  public PhotonDust.SubEmissionParametersWithDirection+DirectionInheritanceMode DirectionInheritance
+  public Elements.Core.float3 Direction
+  public float RandomDirectionWeight
+  enum PhotonDust.SubEmissionParametersWithDirection+DirectionInheritanceMode : System.Enum
+    [DataModelType]
+    public static PhotonDust.SubEmissionParametersWithDirection+DirectionInheritanceMode Forced
+    public static PhotonDust.SubEmissionParametersWithDirection+DirectionInheritanceMode InitialDirection
+    public static PhotonDust.SubEmissionParametersWithDirection+DirectionInheritanceMode Orientation
+    public static PhotonDust.SubEmissionParametersWithDirection+DirectionInheritanceMode PositionSimulatorDirection
+    public static PhotonDust.SubEmissionParametersWithDirection+DirectionInheritanceMode PositionSimulatorVelocity
+class PhotonDust.Texture3D_Force : PhotonDust.PositionModuleBase
+  public Elements.Assets.Bitmap3D Texture3D
+  public PhotonDust.ForceMode Mode
+  public float Strength
+  public Elements.Core.float3 Scale
+  public Elements.Core.float3 Offset
+  public float ColorBias
+  public float ColorScale
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+enum PhotonDust.TextureSheetAnimationType : System.Enum
+  [DataModelType]
+  public static PhotonDust.TextureSheetAnimationType WholeSheet
+  public static PhotonDust.TextureSheetAnimationType SingleRow
+  public static PhotonDust.TextureSheetAnimationType RandomTile
+class PhotonDust.TextureSheetAnimator : PhotonDust.ParticleModule
+  public Elements.Core.int2 TileGridSize
+  public float AnimationCycleCount
+  public PhotonDust.TextureSheetAnimationType AnimationType
+  public int RowIndex
+  public bool UseRandomRow
+  public bool StartWithRandomOffset
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+  property System.Span<ushort> FrameOffsets { get; }
+class PhotonDust.TimeProximityRibbonSplitter : PhotonDust.RibbonSplitterModule
+  public float Interval
+  public PhotonDust.TimeSplitMode Mode
+enum PhotonDust.TimeSplitMode : System.Enum
+  [DataModelType]
+  public static PhotonDust.TimeSplitMode TimeSinceFirstParticle
+  public static PhotonDust.TimeSplitMode TimeSinceLastParticle
+class PhotonDust.TrailBuffers : System.ValueType
+  [IsByRefLike]
+  [Obsolete]
+  [CompilerFeatureRequired]
+  public System.Span<Elements.Core.float3> positions
+  public System.Span<Elements.Core.color> colors
+  public System.Span<float> sizes
+  public System.Span<float> lifetimes
+class PhotonDust.TrailColorConstantInitializer : PhotonDust.TrailInitializer
+  public Elements.Core.color Color
+class PhotonDust.TrailColorRangeInitializer : PhotonDust.TrailInitializer
+  public Elements.Core.colorX MinColor
+  public Elements.Core.colorX MaxColor
+class PhotonDust.TrailDataManager
+  property PhotonDust.ParticleSystem System { get; set; }
+  property int TrailAllocationCount { get; }
+  property int TrailCount { get; }
+  property int TrailPointCount { get; }
+  property int TrailCapacity { get; }
+  property int TrailPointCapacity { get; }
+  property int InitialPerTrailCapacity { get; set; }
+  property System.Span<Renderite.Shared.TrailOffset> Trails { get; }
+  property System.Span<Elements.Core.float3> TrailPositions { get; }
+  property System.Span<Elements.Core.color> TrailColors { get; }
+  property System.Span<float> TrailSizes { get; }
+  property System.Span<float> TrailLifetimes { get; }
+  property Renderite.Shared.IBackingMemoryBuffer RawData { get; }
+  property int TrailsOffset { get; }
+  property int PositionsOffset { get; }
+  property int ColorsOffset { get; }
+  property int SizesOffset { get; }
+abstract class PhotonDust.TrailInitializer : PhotonDust.ParticleModule
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.TrailLifetimeConstantInitializer : PhotonDust.TrailInitializer
+  public float Lifetime
+class PhotonDust.TrailLifetimeFromSizeInitializer : PhotonDust.TrailInitializer
+  public float ReferenceSize
+class PhotonDust.TrailLifetimeRangeInitializer : PhotonDust.TrailInitializer
+  public float MinLifetime
+  public float MaxLifetime
+enum PhotonDust.TrailParticleInheritance : System.Enum
+  [DataModelType]
+  public static PhotonDust.TrailParticleInheritance None
+  public static PhotonDust.TrailParticleInheritance StartingValue
+  public static PhotonDust.TrailParticleInheritance Continuous
+  public static PhotonDust.TrailParticleInheritance ContinuousWholeTrail
+class PhotonDust.TrailPointData
+  property int AllocationCount { get; set; }
+  property PhotonDust.ParticleSystem System { get; set; }
+  property bool HasFreeTrailCapacity { get; }
+  property int TrailCount { get; set; }
+  property int TrailCapacity { get; set; }
+  property int TrailPointCapacity { get; set; }
+  property int TrailsOffset { get; }
+  property int PositionsOffset { get; }
+  property int ColorsOffset { get; }
+  property int SizesOffset { get; }
+  property Renderite.Shared.IBackingMemoryBuffer RawData { get; }
+class PhotonDust.TrailSimulationData : System.ValueType
+  public Elements.Core.color startColor
+  public float startWidth
+  public float lifetime
+  public float particleInvLifetime
+class PhotonDust.TrailWidthConstantInitializer : PhotonDust.TrailInitializer
+  public float Width
+class PhotonDust.TrailWidthRangeInitializer : PhotonDust.TrailInitializer
+  public float MinWidth
+  public float MaxWidth
+abstract class PhotonDust.TransformableEmitter : PhotonDust.ParticleEmitter
+  public Elements.Core.float4x4 TRS
+class PhotonDust.UniformSizeConstantInitializer : PhotonDust.ConstantValueInitializer<Elements.Core.float3, float>
+  property System.Span<Elements.Core.float3> Buffer { get; }
+enum PhotonDust.UniformSizeMode : System.Enum
+  [DataModelType]
+  public static PhotonDust.UniformSizeMode X
+  public static PhotonDust.UniformSizeMode Y
+  public static PhotonDust.UniformSizeMode Z
+  public static PhotonDust.UniformSizeMode XY_Avg
+  public static PhotonDust.UniformSizeMode XY_Max
+  public static PhotonDust.UniformSizeMode XY_Min
+  public static PhotonDust.UniformSizeMode XY_Sum
+  public static PhotonDust.UniformSizeMode XZ_Avg
+  public static PhotonDust.UniformSizeMode XZ_Max
+  public static PhotonDust.UniformSizeMode XZ_Min
+  public static PhotonDust.UniformSizeMode XZ_Sum
+  public static PhotonDust.UniformSizeMode YZ_Avg
+  public static PhotonDust.UniformSizeMode YZ_Max
+  public static PhotonDust.UniformSizeMode YZ_Min
+  public static PhotonDust.UniformSizeMode YZ_Sum
+  public static PhotonDust.UniformSizeMode XYZ_Avg
+  public static PhotonDust.UniformSizeMode XYZ_Max
+  public static PhotonDust.UniformSizeMode XYZ_Min
+  public static PhotonDust.UniformSizeMode XYZ_Sum
+class PhotonDust.UniformSizeOverLifetimeStartEnd : PhotonDust.ParticleModule
+  public float StartSize
+  public float EndSize
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.UniformSizeRangeInitializer : PhotonDust.RangeValueInitializer<Elements.Core.float3, float>
+  property System.Span<Elements.Core.float3> Buffer { get; }
+class PhotonDust.UniformSizeSineMultiplier : PhotonDust.ParticleModule
+  public float Speed
+  public float Offset
+  public float MinMultiplier
+  public float MaxMultiplier
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }
+class PhotonDust.VelocityDrag : PhotonDust.PositionModuleBase
+  public float Drag
+  property PhotonDust.RenderDataType ConsumesRenderData { get; }
+  property PhotonDust.RenderDataType ComputesRenderData { get; }

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Lists the types, fields and base types of a .NET assembly from its metadata, without loading it (so assemblies whose
+    references are missing can be read). Used for the reflection dumps of the design document, stage 17a.
+    Usage: run this project with the assembly, then optionally a namespace or type name filter.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+</Project>

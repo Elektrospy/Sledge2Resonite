@@ -552,6 +552,18 @@ internal static class ParticlePlanTests
             Assert.True(product.Select(p => p.T).SequenceEqual(new[] { 0f, 0.5f, 1f }), "sampled at the union of the points");
         });
 
+        TestRunner.Add("Particles: equal fade times leave no duplicate points in the curve (as in real Black Mesa effects)", () =>
+        {
+            // start_fade_in_time 0.5 with the defaults end_fade_in 0.5 and start_fade_out 0.5: one second half fade out
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "operators", "Alpha Fade and Decay", e => DmxTestWriter.Float(e, "start_fade_in_time", 0.5f)));
+            Assert.Equal(2, plan.AlphaOverLife.Count);
+            Near(1f, CurveMath.Evaluate(plan.AlphaOverLife, 0.25f), "full until half way");
+            Near(0.5f, CurveMath.Evaluate(plan.AlphaOverLife, 0.75f), "fading");
+            Near(0f, CurveMath.Evaluate(plan.AlphaOverLife, 1f), "end");
+            Assert.Equal(2, CurveMath.Normalize(new[] { new CurvePoint(0.5f, 1f), new CurvePoint(0.5f, 1f), new CurvePoint(1f, 0f) }).Count);
+            Assert.Equal(3, CurveMath.Normalize(new[] { new CurvePoint(0.5f, 1f), new CurvePoint(0.5f, 0f), new CurvePoint(1f, 0f) }).Count, "a jump is kept");
+        });
+
         TestRunner.Add("Particles: statistics count functions and parameters over files and measure the coverage", () =>
         {
             var one = new FileBuilder();
@@ -633,6 +645,172 @@ internal static class ParticlePlanTests
                     System.IO.Directory.Delete(folder, true);
                 }
             }
+        });
+
+        TestRunner.Add("Particles: a material as Black Mesa stores it (backslashes, .vmt) becomes a content path", () =>
+        {
+            string[] stored = { "particle\\water\\watersplash_001a.vmt", "particle/water/watersplash_001a.VMT", "particle/water/watersplash_001a" };
+            foreach (string value in stored)
+            {
+                ParticlePlan plan = PlanOf((_, _) => { }, s => DmxTestWriter.Str(s, "material", value));
+                Assert.Equal("particle/water/watersplash_001a", plan.Material, value);
+            }
+
+            Assert.Null(PlanOf((_, _) => { }, s => DmxTestWriter.Str(s, "material", "")).Material);
+            Assert.Null(PlanOf((_, _) => { }).Material);
+        });
+
+        TestRunner.Add("Particles: a burst with num_to_emit_minimum is a count range, -1 means no range", () =>
+        {
+            ParticlePlan plan = PlanOf((b, s) =>
+            {
+                b.Fn(s, "emitters", "emit_instantaneously", e => { DmxTestWriter.Int(e, "num_to_emit", 20); DmxTestWriter.Int(e, "num_to_emit_minimum", 10); });
+                b.Fn(s, "emitters", "emit_instantaneously", e => { DmxTestWriter.Int(e, "num_to_emit", 20); DmxTestWriter.Int(e, "num_to_emit_minimum", -1); });
+                b.Fn(s, "emitters", "emit_instantaneously", e => { DmxTestWriter.Int(e, "num_to_emit", 5); DmxTestWriter.Int(e, "num_to_emit_minimum", 9); });
+            });
+            Assert.Equal(new Burst(20, 0f, 10), plan.Bursts[0]);
+            Assert.Equal(new Burst(20, 0f, -1), plan.Bursts[1]);
+            Assert.Equal(new Burst(5, 0f, -1), plan.Bursts[2]);
+        });
+
+        TestRunner.Add("Particles: generic fade modifiers at 0 and visibility settings are not reported, non-zero modifiers are", () =>
+        {
+            ParticlePlan quiet = PlanOf((b, s) =>
+            {
+                b.Fn(s, "initializers", "Lifetime Random", e =>
+                {
+                    DmxTestWriter.Float(e, "operator start fadein", 0f);
+                    DmxTestWriter.Float(e, "operator fade oscillate", 0f);
+                });
+                b.Fn(s, "renderers", "render_animated_sprites", e =>
+                {
+                    DmxTestWriter.Float(e, "Visibility Alpha Scale maximum", 1f);
+                    DmxTestWriter.Int(e, "Visibility Proxy Input Control Point Number", -1);
+                });
+                b.Fn(s, "operators", "Movement Basic", e => DmxTestWriter.Int(e, "max constraint passes", 3));
+            });
+            Assert.Equal(0, quiet.Unread.Count);
+
+            ParticlePlan loud = PlanOf((b, s) => b.Fn(s, "initializers", "Lifetime Random", e => DmxTestWriter.Float(e, "operator start fadein", 0.5f)));
+            Assert.Equal(1, loud.Unread.Count);
+        });
+
+        TestRunner.Add("Particles: radius scale notes a bias other than 0.5, and a shape on another control point is placed at the root with a note", () =>
+        {
+            ParticlePlan plan = PlanOf((b, s) =>
+            {
+                b.Fn(s, "operators", "Radius Scale", e => DmxTestWriter.Float(e, "scale_bias", 0.5f));
+                b.Fn(s, "initializers", "Position Within Sphere Random", e => DmxTestWriter.Int(e, "control_point_number", 0));
+            });
+            Assert.Equal(0, plan.Notes.Count(n => n.Contains("scale bias") || n.Contains("control point")));
+
+            ParticlePlan biased = PlanOf((b, s) =>
+            {
+                b.Fn(s, "operators", "Radius Scale", e => DmxTestWriter.Float(e, "scale_bias", 0.8f));
+                b.Fn(s, "initializers", "Position Within Sphere Random", e => DmxTestWriter.Int(e, "control_point_number", 1));
+            });
+            Assert.True(biased.Notes.Any(n => n.Contains("scale bias")));
+            Assert.True(biased.Notes.Any(n => n.Contains("control point 1")));
+            Assert.Equal(1, biased.EmissionControlPoint);
+        });
+
+        TestRunner.Add("Particles: position modify offset random gives an offset range in Resonite axes", () =>
+        {
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "initializers", "Position Modify Offset Random", e =>
+            {
+                DmxTestWriter.Vector3(e, "offset min", 0, -30, 0);
+                DmxTestWriter.Vector3(e, "offset max", 0, 30, 25);
+                DmxTestWriter.Bool(e, "offset in local space 0/1", true);
+            }));
+            Near(new Vector3(-30f * U, 0f, 0f), plan.PositionOffset.Value.Min, "min");
+            Near(new Vector3(30f * U, 25f * U, 0f), plan.PositionOffset.Value.Max, "max");
+            Assert.Equal(0, plan.Unread.Count);
+
+            ParticlePlan proportional = PlanOf((b, s) => b.Fn(s, "initializers", "Position Modify Offset Random", e => DmxTestWriter.Bool(e, "offset proportional to radius 0/1", true)));
+            Assert.True(proportional.Notes.Any(n => n.Contains("proportional to the radius")));
+        });
+
+        TestRunner.Add("Particles: alpha fade in and out random use the middle of their time range, as a share of life or of the lifetime", () =>
+        {
+            ParticlePlan share = PlanOf((b, s) =>
+            {
+                b.Fn(s, "operators", "Alpha Fade In Random", e =>
+                {
+                    DmxTestWriter.Float(e, "fade in time min", 0.2f);
+                    DmxTestWriter.Float(e, "fade in time max", 0.4f);
+                    DmxTestWriter.Bool(e, "proportional 0/1", true);
+                });
+                b.Fn(s, "operators", "Alpha Fade Out Random", e =>
+                {
+                    DmxTestWriter.Float(e, "fade out time min", 0.5f);
+                    DmxTestWriter.Float(e, "fade out time max", 0.5f);
+                });
+            });
+            Near(0.5f, CurveMath.Evaluate(share.AlphaOverLife, 0.15f), "half way into the fade in (0.3)");
+            Near(1f, CurveMath.Evaluate(share.AlphaOverLife, 0.5f), "held");
+            Near(0.5f, CurveMath.Evaluate(share.AlphaOverLife, 0.75f), "half way out (fade out over the last 0.5)");
+            Near(0f, CurveMath.Evaluate(share.AlphaOverLife, 1f), "end");
+
+            ParticlePlan seconds = PlanOf((b, s) =>
+            {
+                b.Fn(s, "initializers", "Lifetime Random", e => { DmxTestWriter.Float(e, "lifetime_min", 1f); DmxTestWriter.Float(e, "lifetime_max", 3f); });
+                b.Fn(s, "operators", "Alpha Fade In Random", e =>
+                {
+                    DmxTestWriter.Float(e, "fade in time min", 0.5f);
+                    DmxTestWriter.Float(e, "fade in time max", 0.5f);
+                    DmxTestWriter.Bool(e, "proportional 0/1", false);
+                });
+            });
+            // 0.5 s of a 2 s average life is a quarter
+            Near(1f, CurveMath.Evaluate(seconds.AlphaOverLife, 0.25f), "faded in at a quarter");
+            Near(0.5f, CurveMath.Evaluate(seconds.AlphaOverLife, 0.125f), "half way");
+
+            ParticlePlan noLife = PlanOf((b, s) => b.Fn(s, "operators", "Alpha Fade In Random", e => DmxTestWriter.Bool(e, "proportional 0/1", false)));
+            Assert.True(noLife.Notes.Any(n => n.Contains("no lifetime")));
+        });
+
+        TestRunner.Add("Particles: rotation spin roll adds to the spin and notes what it cannot apply", () =>
+        {
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "operators", "Rotation Spin Roll", e => DmxTestWriter.Int(e, "spin_rate_degrees", 4)));
+            Assert.Equal(new FloatRange(4f, 4f), plan.Spin);
+            Assert.Equal(0, plan.Notes.Count(n => n.Contains("Spin Roll")));
+
+            ParticlePlan stops = PlanOf((b, s) =>
+            {
+                b.Fn(s, "initializers", "Rotation Speed Random", e => DmxTestWriter.Float(e, "rotation_speed_random_max", 10f));
+                b.Fn(s, "operators", "Rotation Spin Roll", e => { DmxTestWriter.Int(e, "spin_rate_degrees", 5); DmxTestWriter.Float(e, "spin_stop_time", 1f); });
+            });
+            Assert.Equal(new FloatRange(5f, 15f), stops.Spin);
+            Assert.True(stops.Notes.Any(n => n.Contains("stop time")));
+        });
+
+        TestRunner.Add("Particles: trail length and the limits of the trail renderer", () =>
+        {
+            ParticlePlan plan = PlanOf((b, s) =>
+            {
+                b.Fn(s, "initializers", "Trail Length Random", e => { DmxTestWriter.Float(e, "length_min", 0.1f); DmxTestWriter.Float(e, "length_max", 0.3f); });
+                b.Fn(s, "renderers", "render_sprite_trail", e => { DmxTestWriter.Float(e, "max length", 100f); DmxTestWriter.Float(e, "min length", 0f); });
+            });
+            Assert.Equal(new FloatRange(0.1f, 0.3f), plan.TrailLength.Value);
+            Near(100f * U, plan.TrailLimits.Value.Max, "max length");
+            Assert.Equal(ParticleRendererKind.Trail, plan.Renderer);
+            Assert.True(PlanOf((b, s) => b.Fn(s, "renderers", "render_animated_sprites")).TrailLimits == null);
+        });
+
+        TestRunner.Add("Particles: functions driven by control points say so instead of 'no rule yet'", () =>
+        {
+            ParticlePlan plan = PlanOf((b, s) =>
+            {
+                b.Fn(s, "initializers", "Remap Control Point to Vector");
+                b.Fn(s, "operators", "Movement Lock to Control Point");
+                b.Fn(s, "forces", "Pull towards control point");
+                b.Fn(s, "operators", "Noise Scalar");
+            });
+            string ReasonOf(string name) => plan.Unsupported.First(u => u.Name == name).Reason;
+            Assert.True(ReasonOf("Remap Control Point to Vector").Contains("control points"));
+            Assert.True(ReasonOf("Movement Lock to Control Point").Contains("control points"));
+            Assert.True(ReasonOf("Pull towards control point").Contains("control points"));
+            Assert.Equal("no mapping rule yet", ReasonOf("Noise Scalar"));
         });
 
         TestRunner.Add("Particles: the dump lists systems, functions with their parameters and children", () =>

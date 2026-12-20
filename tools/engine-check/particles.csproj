@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compiles only the particle sources (Particles/, with the Dmx and Pcf sources they use) against the real Resonite assemblies
+    (patched copies, see run-particles.sh). For when the full check cannot run because Elements.Assets.dll or Renderite.Host.dll
+    are missing. It is a check only: nothing from this build is shipped. Properties: RepoRoot, EngineDir.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(RepoRoot)/Sledge2Resonite/Particles/**/*.cs" />
+    <Compile Include="$(RepoRoot)/Sledge2Resonite/Dmx/**/*.cs" />
+    <Compile Include="$(RepoRoot)/Sledge2Resonite/Pcf/**/*.cs" />
+    <Reference Include="$(EngineDir)/Elements.Core.dll" />
+    <Reference Include="$(EngineDir)/Elements.Data.dll" />
+    <Reference Include="$(EngineDir)/Elements.Quantity.dll" />
+    <Reference Include="$(EngineDir)/FrooxEngine.dll" />
+    <Reference Include="$(EngineDir)/FrooxEngine.Store.dll" />
+    <Reference Include="$(EngineDir)/Renderite.Shared.dll" />
+    <Reference Include="$(EngineDir)/PhotonDust.dll" />
+  </ItemGroup>
+</Project>

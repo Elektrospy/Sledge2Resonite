@@ -52,8 +52,19 @@ internal sealed class FunctionReader
         return (new Vector3(c.R, c.G, c.B) / 255f, c.A / 255f);
     }
 
-    /// <summary>The parameters of the function nothing asked for, in file order.</summary>
-    public IReadOnlyList<string> Unread => Function.ParameterNames.Where(n => !read.Contains(n)).ToList();
+    /// <summary>The parameters of the function nothing asked for and that do something, in file order.</summary>
+    public IReadOnlyList<string> Unread => Function.ParameterNames.Where(n => !read.Contains(n) && !IsInert(n)).ToList();
+
+    /// <summary>
+    /// Source writes every attribute of a function whether it is used or not. The generic fade modifiers every function has
+    /// ("operator start fadein" and so on) are all 0 in real files, which switches them off, so only a non-zero value is worth
+    /// a report. The "Visibility ..." settings of renderers fade sprites by camera distance and are not mapped at all.
+    /// "max constraint passes" only matters to constraints, which are not supported either.
+    /// </summary>
+    private bool IsInert(string name) =>
+        name.StartsWith("Visibility ", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(name, "max constraint passes", StringComparison.OrdinalIgnoreCase)
+        || (name.StartsWith("operator ", StringComparison.OrdinalIgnoreCase) && Function.Element.GetFloat(name, 1f) == 0f);
 }
 
 /// <summary>
@@ -165,7 +176,8 @@ internal static class ParticlePlanner
             {
                 string reason = list switch
                 {
-                    Constraints => "Source traces constraints against the world, Resonite has no such data",
+                    Constraints => "collision against the world needs the engine's raycaster in PositionSimulatorModule, not mapped yet",
+                    _ when ControlPointDriven(function.Name) => "driven by control points, which the game sets at run time",
                     Forces => "forces are not mapped yet (stage 17e)",
                     _ => "no mapping rule yet",
                 };
@@ -183,6 +195,21 @@ internal static class ParticlePlanner
         }
     }
 
+    /// <summary>
+    /// Functions whose input is a control point or something the game computes from one (remaps from a control point or a
+    /// distance to it, paths between two points, locking to a point). In real files they carry colours, sizes and paths that
+    /// the game sets per shot, so there is nothing to convert statically.
+    /// </summary>
+    private static bool ControlPointDriven(string name) =>
+        name.StartsWith("Remap Control Point", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("Remap Distance to Control Point", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("Movement Maintain Position Along Path", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("Position Along Path", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("Movement Lock to Control Point", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("Set Control Point", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("remap dot product", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("towards control point", StringComparison.OrdinalIgnoreCase);
+
     private static Dictionary<(string, string), Rule> BuildRules()
     {
         var rules = new Dictionary<(string, string), Rule>(new ListNameComparer());
@@ -191,7 +218,11 @@ internal static class ParticlePlanner
         rules[(Emitters, "emit_continuously")] = (p, f) =>
             p.Rates.Add(new EmissionRate(f.Float("emission_rate", 100f), f.Float("emission_start_time"), f.Float("emission_duration")));
         rules[(Emitters, "emit_instantaneously")] = (p, f) =>
-            p.Bursts.Add(new Burst(f.Int("num_to_emit", 100), f.Float("emission_start_time")));
+        {
+            // num_to_emit_minimum is -1 when there is no range; otherwise the count is random between the two.
+            int count = f.Int("num_to_emit", 100), min = f.Int("num_to_emit_minimum", -1);
+            p.Bursts.Add(new Burst(count, f.Float("emission_start_time"), min >= 0 && min < count ? min : -1));
+        };
 
         // Initializers
         rules[(Initializers, "Lifetime Random")] = (p, f) =>
@@ -249,6 +280,7 @@ internal static class ParticlePlanner
                 p.Notes.Add("The sphere has a distance bias, which is not applied (the sphere stays round).");
             }
 
+            NoteControlPoint(p, f);
             p.Shape = new EmissionShape(EmissionShapeKind.Sphere, MathF.Min(min, max) * SourceSpace.MetersPerUnit,
                 MathF.Max(min, max) * SourceSpace.MetersPerUnit, Vector3.Zero, Vector3.Zero);
             p.Speed = new FloatRange(f.Float("speed_min") * SourceSpace.MetersPerUnit, f.Float("speed_max") * SourceSpace.MetersPerUnit);
@@ -267,6 +299,7 @@ internal static class ParticlePlanner
                 p.Notes.Add("A second emission shape was found; the last one is used.");
             }
 
+            NoteControlPoint(p, f);
             Vector3 a = SourceSpace.ToResonite(f.Vector("min", Vector3.Zero)), b = SourceSpace.ToResonite(f.Vector("max", Vector3.Zero));
             p.Shape = new EmissionShape(EmissionShapeKind.Box, 0, 0, Vector3.Min(a, b), Vector3.Max(a, b));
         };
@@ -284,6 +317,12 @@ internal static class ParticlePlanner
             if (f.Bool("ease_in_and_out"))
             {
                 p.Notes.Add("Radius Scale eases in and out, which is approximated by a straight line.");
+            }
+
+            // 0.5 is the neutral bias in real files; anything else bends the ramp, which a straight line does not show.
+            if (f.Float("scale_bias", 0.5f) != 0.5f)
+            {
+                p.Notes.Add("Radius Scale has a scale bias other than 0.5, which is not applied (the ramp stays straight).");
             }
 
             p.SizeOverLife = CurveMath.Multiply(p.SizeOverLife, RampCurve(start, from, end, to));
@@ -312,6 +351,48 @@ internal static class ParticlePlanner
             p.ColorFades.Add(new ColorFade(target, start, end));
         };
 
+        rules[(Operators, "Alpha Fade In Random")] = (p, f) =>
+        {
+            float t = FadeTime(p, f, "fade in time min", "fade in time max", "fade in time exponent");
+            p.AlphaOverLife = CurveMath.Multiply(p.AlphaOverLife, CurveMath.Normalize(new[] { new CurvePoint(0f, 0f), new CurvePoint(t, 1f) }));
+        };
+        rules[(Operators, "Alpha Fade Out Random")] = (p, f) =>
+        {
+            float t = FadeTime(p, f, "fade out time min", "fade out time max", "fade out time exponent");
+            f.Bool("ease in and out", true);
+            f.Float("fade bias", 0.5f);
+            p.AlphaOverLife = CurveMath.Multiply(p.AlphaOverLife, CurveMath.Normalize(new[] { new CurvePoint(1f - t, 1f), new CurvePoint(1f, 0f) }));
+            p.Notes.Add("Alpha Fade Out Random fades along a straight line; its easing and bias are not applied.");
+        };
+        rules[(Operators, "Rotation Spin Roll")] = (p, f) =>
+        {
+            float rate = f.Float("spin_rate_degrees");
+            p.Spin = new FloatRange(p.Spin.Min + rate, p.Spin.Max + rate);
+            if (f.Float("spin_rate_min") != 0f || f.Float("spin_stop_time") != 0f)
+            {
+                p.Notes.Add("Rotation Spin Roll has a minimum rate or a stop time, which are not applied (the spin keeps its full rate).");
+            }
+        };
+        rules[(Initializers, "Position Modify Offset Random")] = (p, f) =>
+        {
+            NoteControlPoint(p, f);
+            Vector3 a = SourceSpace.ToResonite(f.Vector("offset min", Vector3.Zero)), b = SourceSpace.ToResonite(f.Vector("offset max", Vector3.Zero));
+            if (f.Bool("offset proportional to radius 0/1"))
+            {
+                p.Notes.Add("Position Modify Offset Random is proportional to the radius, which is not applied (the offset is in fixed units).");
+            }
+
+            // "offset in local space" turns the offset with the control point; here the effect root is the only one, so both agree.
+            f.Bool("offset in local space 0/1");
+            p.PositionOffset = (Vector3.Min(a, b), Vector3.Max(a, b));
+        };
+        rules[(Initializers, "Trail Length Random")] = (p, f) =>
+        {
+            float min = f.Float("length_min"), max = f.Float("length_max");
+            NoteExponent(p, f, "length_random_exponent", f.Function.Name);
+            p.TrailLength = new FloatRange(MathF.Min(min, max), MathF.Max(min, max));
+        };
+
         // Functions that need no rule of their own: the plan already covers what they do.
         rules[(Operators, "Lifespan Decay")] = (_, _) => { };
         rules[(Operators, "Rotation Basic")] = (_, _) => { };
@@ -328,11 +409,52 @@ internal static class ParticlePlanner
                 p.Notes.Add("The sprites are not screen aligned in Source (orientation_type); the alignment is not mapped yet.");
             }
         };
-        rules[(Renderers, "render_sprite_trail")] = (p, _) => p.Renderer = ParticleRendererKind.Trail;
+        rules[(Renderers, "render_sprite_trail")] = (p, f) =>
+        {
+            p.Renderer = ParticleRendererKind.Trail;
+            p.TrailLimits = (f.Float("min length") * SourceSpace.MetersPerUnit, f.Float("max length") * SourceSpace.MetersPerUnit);
+            f.Float("animation rate", 0.1f);
+            f.Float("length fade in time");
+        };
         rules[(Renderers, "render_rope")] = (p, _) => p.Renderer = ParticleRendererKind.Rope;
         rules[(Renderers, "render_models")] = (p, _) => p.Renderer = ParticleRendererKind.ModelPlaceholder;
 
         return rules;
+    }
+
+    /// <summary>
+    /// The fade time of "Alpha Fade In/Out Random" as a share of the life. Source picks it at random between min and max for every
+    /// particle; the plan takes the middle. A time in seconds ("proportional 0/1" is false) is turned into a share with the middle of
+    /// the lifetime, or 0.25 with a note when there is no lifetime yet.
+    /// </summary>
+    private static float FadeTime(ParticlePlan p, FunctionReader f, string min, string max, string exponent)
+    {
+        float lo = f.Float(min, 0.25f), hi = f.Float(max, 0.25f);
+        NoteExponent(p, f, exponent, f.Function.Name);
+        float middle = (lo + hi) / 2f;
+        if (f.Bool("proportional 0/1", true))
+        {
+            return Math.Clamp(middle, 0f, 1f);
+        }
+
+        if (p.Lifetime is { } life && life.Max > 0f)
+        {
+            return Math.Clamp(middle / ((life.Min + life.Max) / 2f), 0f, 1f);
+        }
+
+        p.Notes.Add($"{f.Function.Name} gives seconds but the system has no lifetime to compare them with; a quarter of the life is used.");
+        return 0.25f;
+    }
+
+    /// <summary>An emission shape or offset that is relative to a control point other than 0 is not placed there (the effect root is the only point).</summary>
+    private static void NoteControlPoint(ParticlePlan p, FunctionReader f)
+    {
+        int point = f.Int("control_point_number");
+        if (point != 0)
+        {
+            p.EmissionControlPoint = point;
+            p.Notes.Add($"{f.Function.Name} is relative to control point {point}, which the game moves at run time; it is placed at the effect root.");
+        }
     }
 
     private static List<CurvePoint> RampCurve(float start, float from, float end, float to)

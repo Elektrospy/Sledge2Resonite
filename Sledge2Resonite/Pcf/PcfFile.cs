@@ -56,8 +56,27 @@ internal sealed class PcfSystem
 
     public string Name => Element.Name;
 
-    /// <summary>The material path without extension, relative to the materials folder ("particle/smoke1/smoke1"). Null when none.</summary>
-    public string Material => Element.GetString("material");
+    /// <summary>
+    /// The material path without extension, with forward slashes, relative to the materials folder ("particle/smoke1/smoke1").
+    /// Real files (Black Mesa) store it as "particle\\smoke1\\smoke1.vmt", so both are normalised here. Null when none.
+    /// </summary>
+    public string Material => NormalizeMaterial(Element.GetString("material"));
+
+    public static string NormalizeMaterial(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return null;
+        }
+
+        string normalized = path.Trim().Replace('\\', '/');
+        if (normalized.EndsWith(".vmt", StringComparison.OrdinalIgnoreCase))
+        {
+            normalized = normalized[..^4];
+        }
+
+        return normalized.Length == 0 ? null : normalized;
+    }
 
     public int MaxParticles => Element.GetInt("max_particles", 1000);
 

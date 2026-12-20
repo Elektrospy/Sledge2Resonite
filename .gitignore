@@ -13,7 +13,7 @@
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 
-# Don't want agent related files in project
+# Don't want agent related files in source control
 AGENTS.md
 
 # Mono auto generated files

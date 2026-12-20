@@ -57,7 +57,22 @@ internal static class CurveMath
         return times.Select(t => new CurvePoint(t, Evaluate(a, t) * Evaluate(b, t))).ToList();
     }
 
-    /// <summary>Sorts by time and clamps the times into 0 to 1, so a malformed file cannot produce an unordered curve.</summary>
-    public static List<CurvePoint> Normalize(IEnumerable<CurvePoint> points) =>
-        points.Select(p => new CurvePoint(Math.Clamp(p.T, 0f, 1f), p.Value)).OrderBy(p => p.T).ToList();
+    /// <summary>
+    /// Sorts by time, clamps the times into 0 to 1 and drops a point that repeats the one before it exactly, so a malformed file
+    /// cannot produce an unordered curve and equal fade times (common in real files) do not leave duplicates.
+    /// </summary>
+    public static List<CurvePoint> Normalize(IEnumerable<CurvePoint> points)
+    {
+        var sorted = points.Select(p => new CurvePoint(Math.Clamp(p.T, 0f, 1f), p.Value)).OrderBy(p => p.T).ToList();
+        var result = new List<CurvePoint>(sorted.Count);
+        foreach (CurvePoint point in sorted)
+        {
+            if (result.Count == 0 || result[^1] != point)
+            {
+                result.Add(point);
+            }
+        }
+
+        return result;
+    }
 }
