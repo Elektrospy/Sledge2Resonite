@@ -813,6 +813,33 @@ internal static class ParticlePlanTests
             Assert.Equal("no mapping rule yet", ReasonOf("Noise Scalar"));
         });
 
+        TestRunner.Add("Particles: without a filter the effects are the roots, with a filter every system that matches, limited", () =>
+        {
+            var b = new FileBuilder();
+            var smoke = b.System("impact_smoke");
+            var spark = b.System("impact_spark");
+            var drip = b.System("drip");
+            var steam = b.System("steam");
+            b.Child(smoke, spark, 0f);
+            PcfFile file = b.Build();
+
+            PcfSelectionResult all = PcfSelection.Select(file, null, 0);
+            Assert.Equal("impact_smoke,drip,steam", string.Join(",", all.Roots.Select(r => r.Name)));
+            Assert.Equal(0, all.LeftOut);
+
+            PcfSelectionResult limited = PcfSelection.Select(file, "", 2);
+            Assert.Equal("impact_smoke,drip", string.Join(",", limited.Roots.Select(r => r.Name)));
+            Assert.Equal(3, limited.Matching);
+            Assert.Equal(1, limited.LeftOut);
+
+            // a child can be asked for by name; case, spaces and both separators do not matter
+            PcfSelectionResult named = PcfSelection.Select(file, " IMPACT_SPARK ; Steam,nothing", 0);
+            Assert.Equal("impact_spark,steam", string.Join(",", named.Roots.Select(r => r.Name)));
+
+            Assert.Equal(0, PcfSelection.Select(file, "zzz", 5).Roots.Count);
+            Assert.Equal(3, PcfSelection.Select(file, "  ,  ; ", 0).Roots.Count);
+        });
+
         TestRunner.Add("Particles: the dump lists systems, functions with their parameters and children", () =>
         {
             var b = new FileBuilder();

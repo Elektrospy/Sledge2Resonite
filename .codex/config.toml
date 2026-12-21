@@ -1,0 +1,3 @@
+[mcp_servers.csharp-dev-tools]
+command = "/home/elektrospy/.csharp-dev-tools/bin/csdt-mcp"
+args = []

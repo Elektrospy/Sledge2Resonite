@@ -20,7 +20,7 @@ namespace Sledge2Resonite.Patches;
 /// </summary>
 internal static class UniversalImporterPatch
 {
-    private static readonly string[] SledgeExtensions = { ".vtf", ".vmt", ".raw" };
+    private static readonly string[] SledgeExtensions = { ".vtf", ".vmt", ".raw", ".pcf" };
 
     public static void Apply(Harmony harmony)
     {
@@ -63,7 +63,7 @@ internal static class UniversalImporterPatch
 
         if (patched == 0)
         {
-            ModLog.Error("No UniversalImporter method could be patched. Dropped vtf/vmt files will not be converted. " +
+            ModLog.Error("No UniversalImporter method could be patched. Dropped vtf, vmt, raw and pcf files will not be converted. " +
                          "Candidates were:\n" + string.Join("\n", typeof(UniversalImporter).GetMethods(flags).Select(m => m.ToString())));
         }
     }
@@ -89,7 +89,7 @@ internal static class UniversalImporterPatch
     }
 
     /// <summary>
-    /// Starts the Sledge import for any vtf/vmt/raw files and removes them from the argument list so the
+    /// Starts the Sledge import for any vtf, vmt, raw or pcf files and removes them from the argument list so the
     /// original importer does not also spawn them as raw files.
     /// </summary>
     private static Task HandleArgs(object[] args, out bool runOriginal)

@@ -20,6 +20,12 @@ internal static class ModSettings
         }
     }
 
+    /// <summary>The most particle effects imported from one .pcf file (0 or less: all of them).</summary>
+    public static int PcfSystemLimit => Get(Sledge2Resonite.PcfSystemLimitKey);
+
+    /// <summary>Names or parts of names (comma separated) of the particle systems to import; empty imports every effect.</summary>
+    public static string PcfNameFilter => Get(Sledge2Resonite.PcfNameFilterKey) ?? string.Empty;
+
     /// <summary>Extra folders and archives to search for textures, see <see cref="Content.GameInfo.SplitLocations"/>.</summary>
     public static string ContentSearchPaths => Get(Sledge2Resonite.ContentSearchPathsKey) ?? string.Empty;
 

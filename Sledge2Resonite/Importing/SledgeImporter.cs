@@ -18,7 +18,7 @@ using Stream = System.IO.Stream;
 namespace Sledge2Resonite.Importing;
 
 /// <summary>
-/// Imports dropped Source engine files (.vtf textures, .vmt materials, .raw LUTs) into the focused world.
+/// Imports dropped Source engine files (.vtf textures, .vmt materials, .raw LUTs, .pcf particle systems) into the focused world.
 /// </summary>
 internal sealed class SledgeImporter
 {
@@ -101,6 +101,9 @@ internal sealed class SledgeImporter
                         break;
                     case ".raw":
                         await ImportLutAsync(path, progress);
+                        break;
+                    case ".pcf":
+                        await ParticleImporter.ImportAsync(path, progress, grid);
                         break;
                     default:
                         ModLog.Error($"Unknown file ending: {Path.GetExtension(path)}");
@@ -210,7 +213,7 @@ internal sealed class SledgeImporter
         progress.Done("Imported " + name);
     }
 
-    private static void LoadReferencedTextures(Vmt material, ContentManager content)
+    internal static void LoadReferencedTextures(Vmt material, ContentManager content)
     {
         foreach (KeyValuePair<string, string> property in material.Parameters)
         {
@@ -305,7 +308,7 @@ internal sealed class SledgeImporter
     /// <summary>
     /// Adds an undoable slot to the focused world. Must be called on the world thread.
     /// </summary>
-    private static Slot TryCreateImportSlot(string name)
+    internal static Slot TryCreateImportSlot(string name)
     {
         try
         {

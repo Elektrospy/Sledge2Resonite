@@ -30,6 +30,14 @@ public class Sledge2Resonite : ResoniteMod
         new("importGridSpacing", "Smallest distance in meters between the centres of the items of a batch import grid (bigger items get the room they need)", () => 0.25f);
 
     [AutoRegisterConfigKey]
+    internal static readonly ModConfigurationKey<int> PcfSystemLimitKey =
+        new("pcfSystemLimit", "Most particle effects imported from one .pcf file (0 imports all of them)", () => 30);
+
+    [AutoRegisterConfigKey]
+    internal static readonly ModConfigurationKey<string> PcfNameFilterKey =
+        new("pcfNameFilter", "Import only particle systems whose name contains one of these words (separated by commas), empty imports every effect", () => string.Empty);
+
+    [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<bool> TintSpecularKey =
         new("tintSpecular", "Tint Specular Textures on Import", () => false);
 

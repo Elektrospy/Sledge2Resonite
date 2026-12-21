@@ -89,6 +89,10 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
   * How many previous daily log files are kept in `Sledge2Resonite_logs` (0 keeps only today, negative never deletes)
 * importGridSpacing
   * Distance in meters between the items of that grid. Raise it if big items overlap
+* pcfSystemLimit (default 30)
+  * The most particle effects imported from one `.pcf` file, 0 imports all of them. A game's file can hold hundreds
+* pcfNameFilter (default empty)
+  * Import only the particle systems whose name contains one of these words, separated by commas (for example `impact_concrete, flashlight`). A system that is a child of another is imported on its own when its name matches. Empty imports every effect (the systems that no other system has as a child)
 * Generate frame atlas
   * Checks if a *.vtf file contains multiple frames and tries to generate a single sprite sheet
   * If disabled, only the first frame will be imported
@@ -133,7 +137,7 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
 * Animated textures are sprite sheets, which only look right where the UVs stay inside 0 to 1 (a single quad, a sprite). On a large surface that tiles the texture (water on a big plane) the neighbouring frames and the empty cells of the sheet show next to each other. Offset-only scrolling is not affected
 * Water is a tinted, transparent surface with its normal map: no refraction, reflection tint or depth fade
 * Eyes (cornea, refraction) and ropes (spline geometry) need mesh data and wait for model import
-* Particle systems (`.pcf`) are not imported yet, they are planned (release 0.8.0)
+* Particle systems (`.pcf`): dropping or pasting a file builds its effects from the engine's particle system components, side by side in one slot, with the materials the effects use. **This has never run in the game yet**, so treat it as a first try and send the log (`Sledge2Resonite_logs`) when something is off. Effects use what a file says on its own: colours, sizes and paths that the game feeds in at run time (control points) are not imported, nor are collisions, forces, noise, models, sprite sheet frames or the start delay of child effects. Every approximation is written to the log, one line per effect
 * Detail maps use Resonite's native detail slot only (no baking, so textures stay shared). `$detailblendmode` 0 works, 7 is approximated, every other mode leaves the detail out; `$detailblendfactor` below 1 and `$detailtint` are not applied. Each case is logged
 * Proxies: animated textures and scrolling work; `Equals`, `Add`, `Subtract`, `Multiply`, `Divide`, `Abs`, `Clamp`, `LessOrEqual` and `SelectFirstIfNonZero` are calculated once and used as fixed values. Proxies that change over time (`Sine`, `LinearRamp`, noise) or depend on the game cannot be imported: the material keeps its own value and the log names the proxy. Other proxies are logged as not supported
 * In-game checks still open: cubemap and volume `.vtf` files, the rotation of the bottom sky face, and a retest of cutout materials, the specular tint and the batch grid

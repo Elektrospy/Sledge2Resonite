@@ -6,19 +6,19 @@ using System.Reflection;
 namespace Sledge2Resonite.Importing;
 
 /// <summary>
-/// Registers vtf, vmt and raw as importable file types. Resonite keeps its extension table in
+/// Registers vtf, vmt, raw and pcf as importable file types. Resonite keeps its extension table in
 /// private members of <see cref="AssetHelper"/>, so this goes through reflection.
 /// Approach borrowed from xLinka.
 /// </summary>
 internal static class ImportExtensionRegistrar
 {
-    private static readonly string[] SledgeExtensions = { "vtf", "vmt", "raw" };
+    private static readonly string[] SledgeExtensions = { "vtf", "vmt", "raw", "pcf" };
 
     public static void Register()
     {
         try
         {
-            ModLog.Debug("Attempting to add vtf, vmt and raw support to import system");
+            ModLog.Debug("Attempting to add vtf, vmt, raw and pcf support to import system");
 
             Type assetHelperType = typeof(AssetHelper);
             Type importExtensionType = assetHelperType.GetNestedType("ImportExtension", BindingFlags.NonPublic);
@@ -42,11 +42,11 @@ internal static class ImportExtensionRegistrar
                 addMethod.Invoke(specialExtensions, new[] { importExtension });
             }
 
-            ModLog.Debug("vtf, vmt and raw import extensions added successfully");
+            ModLog.Debug("vtf, vmt, raw and pcf import extensions added successfully");
         }
         catch (Exception ex)
         {
-            ModLog.Error($"Failed to add vtf, vmt and raw to special import formats: {ex}");
+            ModLog.Error($"Failed to add vtf, vmt, raw and pcf to special import formats: {ex}");
         }
     }
 
