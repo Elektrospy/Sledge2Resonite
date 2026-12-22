@@ -21,12 +21,13 @@ internal sealed class RefractParser : SourceMaterialConverter
     private const float TintAlpha = 0.6f;
     private const float WaterSmoothness = 0.9f;
 
-    protected override async Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress)
+    protected override async Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress, IMaterialDestination destination)
     {
         await default(ToWorld);
-        Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
-        progress.PlaceSlot(slot);
-        PBS_Metallic pbs = slot.CreateMaterialOrb<PBS_Metallic>();
+        Slot slot = MaterialSlot.Open(materialName, progress, destination);
+        PBS_Metallic pbs = destination == null
+            ? slot.CreateMaterialOrb<PBS_Metallic>()
+            : slot.AttachComponent<PBS_Metallic>();
         pbs.BlendMode.Value = BlendMode.Alpha;
         pbs.Metallic.Value = 0f;
         pbs.Smoothness.Value = WaterSmoothness;

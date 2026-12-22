@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- Importing a particle file (`.pcf`) no longer spawns material orbs. The materials the effects use are still converted and kept under the `Materials` slot of the import.
+
 ### Added
 - Detail blend modes (stage 13): `$detailblendmode`, `$detailblendfactor` and `$detailtint` are read (`DetailBlend`). The native detail slot is used for modes 0 and 7 (7 approximated); other modes leave the detail out, logged and without loading the texture. Materials whose detail was left out can be double sided. 12 tests, smoke rows F1 to F3 and three sample materials.
 - Proxy coverage (stage 14): constant proxies (`Equals`, `Add`, `Subtract`, `Multiply`, `Divide`, `Abs`, `Clamp`, `LessOrEqual`, `SelectFirstIfNonZero`) are folded into parameters before conversion; `Sine`, `LinearRamp`, noise, game driven and unknown proxies are logged instead of ignored silently. 17 tests, smoke rows F4 and F5.

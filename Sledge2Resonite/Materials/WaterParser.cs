@@ -23,14 +23,15 @@ namespace Sledge2Resonite.Materials;
 /// </summary>
 internal sealed class WaterParser : SourceMaterialConverter
 {
-    protected override async Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress)
+    protected override async Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress, IMaterialDestination destination)
     {
         WaterSettings settings = WaterSettings.FromVmt(material);
 
         await default(ToWorld);
-        Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
-        progress.PlaceSlot(slot);
-        PBS_Metallic pbs = slot.CreateMaterialOrb<PBS_Metallic>();
+        Slot slot = MaterialSlot.Open(materialName, progress, destination);
+        PBS_Metallic pbs = destination == null
+            ? slot.CreateMaterialOrb<PBS_Metallic>()
+            : slot.AttachComponent<PBS_Metallic>();
         pbs.BlendMode.Value = settings.Alpha < 1f ? BlendMode.Alpha : BlendMode.Opaque;
         pbs.Metallic.Value = 0f;
         pbs.Smoothness.Value = WaterSettings.Smoothness;

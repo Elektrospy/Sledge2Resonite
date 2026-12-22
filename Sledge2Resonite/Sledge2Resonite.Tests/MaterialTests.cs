@@ -11,7 +11,7 @@ internal static class MaterialTests
 {
     private sealed class FakeConverter : IMaterialConverter
     {
-        public Task ConvertAsync(Vmt material, string materialName, IImportProgress progress) => Task.CompletedTask;
+        public Task ConvertAsync(Vmt material, string materialName, IImportProgress progress, IMaterialDestination destination = null) => Task.CompletedTask;
     }
 
     private static Vmt Material(string parameters) =>

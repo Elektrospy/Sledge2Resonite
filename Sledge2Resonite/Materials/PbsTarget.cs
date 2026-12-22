@@ -21,15 +21,21 @@ internal sealed class PbsTarget
         _dual = dual;
     }
 
-    /// <summary>Creates the material orb on <paramref name="slot"/>. Must be called on the world thread.</summary>
-    public static PbsTarget Create(Slot slot, bool doubleSided)
+    /// <summary>
+    /// Creates the material on <paramref name="slot"/>, with a material orb unless <paramref name="createOrb"/> is false.
+    /// Must be called on the world thread.
+    /// </summary>
+    public static PbsTarget Create(Slot slot, bool doubleSided, bool createOrb)
     {
         if (!doubleSided)
         {
-            return new PbsTarget(slot.CreateMaterialOrb<PBS_Specular>(), null);
+            PBS_Specular lit = createOrb ? slot.CreateMaterialOrb<PBS_Specular>() : slot.AttachComponent<PBS_Specular>();
+            return new PbsTarget(lit, null);
         }
 
-        PBS_DualSidedSpecular dual = slot.CreateMaterialOrb<PBS_DualSidedSpecular>();
+        PBS_DualSidedSpecular dual = createOrb
+            ? slot.CreateMaterialOrb<PBS_DualSidedSpecular>()
+            : slot.AttachComponent<PBS_DualSidedSpecular>();
         dual.Culling.Value = Culling.Off;
         return new PbsTarget(null, dual);
     }

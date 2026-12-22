@@ -27,9 +27,6 @@ internal static class ParticleImporter
     /// <summary>Distance in meters between the effects of one file.</summary>
     private const float EffectSpacing = 1f;
 
-    /// <summary>Distance in meters between the material orbs of one file.</summary>
-    private const float OrbSpacing = 0.3f;
-
     public static async Task ImportAsync(string path, ImportProgress progress, ImportGrid grid)
     {
         string name = Path.GetFileNameWithoutExtension(path);
@@ -72,21 +69,6 @@ internal static class ParticleImporter
 
         progress.Report(ImportPhases.Load.End, $"{plans.Count} effects read");
 
-        // The materials first: the converters create their orbs in the world, and the renderers refer to them.
-        ContentManager content = ContentManager.ForImportedFile(PcfSelection.ContentAnchor(path), ModSettings.ContentSearchPaths, ModSettings.SearchSteamLibraries, ModSettings.SteamPath);
-        List<string> materialPaths = plans.SelectMany(MaterialPaths).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var orbs = new Dictionary<string, MaterialOrbRef>(StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < materialPaths.Count; i++)
-        {
-            float fraction = ImportPhases.Textures.Start + (ImportPhases.Textures.End - ImportPhases.Textures.Start) * i / materialPaths.Count;
-            progress.Report(fraction, $"Converting material {materialPaths[i]}");
-            MaterialOrbRef orb = await ConvertMaterialAsync(materialPaths[i], content);
-            if (orb != null)
-            {
-                orbs[materialPaths[i]] = orb;
-            }
-        }
-
         await default(ToWorld);
         Slot root = SledgeImporter.TryCreateImportSlot("Particles: " + name);
         if (root == null)
@@ -97,17 +79,28 @@ internal static class ParticleImporter
 
         grid.Place(root);
         await progress.AttachAsync(root);
-        progress.Report(ImportPhases.Maps.Start, "Building the particle systems");
 
-        Slot materials = root.AddSlot("Materials", true);
-        int orbIndex = 0;
-        foreach (MaterialOrbRef orb in orbs.Values)
+        // The materials before the effects, because the renderers refer to them. They go straight onto slots of their own
+        // below the effect, without material orbs.
+        Slot materialsRoot = root.AddSlot("Materials", true);
+        ContentManager content = ContentManager.ForImportedFile(PcfSelection.ContentAnchor(path), ModSettings.ContentSearchPaths, ModSettings.SearchSteamLibraries, ModSettings.SteamPath);
+        List<string> materialPaths = plans.SelectMany(MaterialPaths).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var materials = new Dictionary<string, IAssetProvider<Material>>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < materialPaths.Count; i++)
         {
-            orb.Slot.SetParent(materials, false);
-            orb.Slot.LocalPosition = new float3(orbIndex++ * OrbSpacing, 0f, 0f);
+            float fraction = ImportPhases.Textures.Start + (ImportPhases.Textures.End - ImportPhases.Textures.Start) * i / materialPaths.Count;
+            progress.Report(fraction, $"Converting material {materialPaths[i]}");
+            IAssetProvider<Material> material = await ConvertMaterialAsync(materialPaths[i], content, materialsRoot);
+            if (material != null)
+            {
+                materials[materialPaths[i]] = material;
+            }
         }
 
-        Func<string, IAssetProvider<Material>> materialFor = path => orbs.TryGetValue(path, out MaterialOrbRef found) ? found.Material : null;
+        await default(ToWorld);
+        progress.Report(ImportPhases.Maps.Start, "Building the particle systems");
+
+        Func<string, IAssetProvider<Material>> materialFor = path => materials.GetValueOrDefault(path);
         int built = 0;
         foreach (ParticlePlan plan in plans)
         {
@@ -135,7 +128,7 @@ internal static class ParticleImporter
             return;
         }
 
-        ModLog.Info($"{name}: {built} of {plans.Count} effects built with {orbs.Count} of {materialPaths.Count} materials");
+        ModLog.Info($"{name}: {built} of {plans.Count} effects built with {materials.Count} of {materialPaths.Count} materials");
         progress.Done($"Imported {built} particle effects from {name}");
     }
 
@@ -154,14 +147,17 @@ internal static class ParticleImporter
     }
 
     /// <summary>
-    /// Runs the converter of the material (the same ones a dropped .vmt uses) and finds the orb it left in the world.
+    /// Runs the converter of the material (the same ones a dropped .vmt uses) on a new slot below <paramref name="parent"/>.
     /// Returns null, with a line in the log, when the material cannot be found or converted; the effect then gets the
     /// placeholder material of the engine.
     /// </summary>
-    private static async Task<MaterialOrbRef> ConvertMaterialAsync(string materialPath, ContentManager content)
+    private static async Task<IAssetProvider<Material>> ConvertMaterialAsync(string materialPath, ContentManager content, Slot parent)
     {
+        Slot slot = null;
+        IAssetProvider<Material> material = null;
         try
         {
+            await default(ToBackground);
             string text = content.LoadVmtInclude(materialPath);
             if (text == null)
             {
@@ -184,34 +180,30 @@ internal static class ParticleImporter
                 ModLog.Info($"No converter for shader '{vmt.Shader}' of {materialPath}, using {converter.GetType().Name} instead");
             }
 
-            await default(ToBackground);
-            await converter.ConvertAsync(vmt, materialName, NoImportProgress.Instance);
-
-            // The converters add a slot "Material: <name>" to the world and put the material on it.
             await default(ToWorld);
-            return FindOrb(materialName, materialPath);
+            slot = parent.AddSlot("Material: " + materialName);
+            await default(ToBackground);
+            await converter.ConvertAsync(vmt, materialName, NoImportProgress.Instance, new MaterialSlot(slot));
+
+            await default(ToWorld);
+            material = slot.GetComponent<IAssetProvider<Material>>();
+            if (material == null)
+            {
+                ModLog.Error($"The converter of {materialPath} created no material");
+            }
         }
         catch (Exception ex)
         {
             ModLog.Error($"Converting the particle material {materialPath} failed: {ex}");
-            return null;
         }
-    }
 
-    /// <summary>The newest slot "Material: name" in the world root with a material on it. Must be called on the world thread.</summary>
-    private static MaterialOrbRef FindOrb(string materialName, string materialPath)
-    {
-        string slotName = "Material: " + materialName;
-        Slot orb = Engine.Current.WorldManager.FocusedWorld.RootSlot.Children.LastOrDefault(child => child.Name == slotName);
-        IAssetProvider<Material> material = orb?.GetComponent<IAssetProvider<Material>>();
-        if (orb == null || material == null)
+        if (material == null && slot != null)
         {
-            ModLog.Error($"The converter of {materialPath} left no material ('{slotName}') in the world");
-            return null;
+            // Nothing refers to what a failed conversion left behind.
+            await default(ToWorld);
+            slot.Destroy();
         }
 
-        return new MaterialOrbRef(orb, material);
+        return material;
     }
-
-    private sealed record MaterialOrbRef(Slot Slot, IAssetProvider<Material> Material);
 }

@@ -28,7 +28,7 @@ internal static class ParameterReportTests
 
         public List<string> Events { get; } = new();
 
-        protected override Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress)
+        protected override Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress, IMaterialDestination destination)
         {
             Events.Add("convert");
             if (fail)

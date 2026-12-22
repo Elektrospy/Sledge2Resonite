@@ -94,15 +94,14 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
     /// </summary>
     protected virtual SpecularSettings ResolveSpecularSettings(Vmt material) => SpecularSettings.FromEnvmapRules(material);
 
-    protected override async Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress)
+    protected override async Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress, IMaterialDestination destination)
     {
         PbsSettings settings = PbsSettings.FromVmt(material, ResolveAlphaUsage(material), ResolveSpecularSettings(material));
 
         await default(ToWorld);
-        Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
-        progress.PlaceSlot(slot);
+        Slot slot = MaterialSlot.Open(materialName, progress, destination);
         bool dualSided = settings.ChooseDualSided(ModSettings.DoubleSidedMaterials);
-        PbsTarget pbsMaterial = PbsTarget.Create(slot, dualSided);
+        PbsTarget pbsMaterial = PbsTarget.Create(slot, dualSided, createOrb: destination == null);
         if (dualSided)
         {
             ModLog.Info("$nocull: using the double sided PBS specular material (alpha clipped, or setting doubleSidedMaterials)");

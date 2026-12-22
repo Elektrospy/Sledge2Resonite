@@ -26,14 +26,15 @@ internal sealed class UnlitGenericParser : SourceMaterialConverter
         this.forcedBlend = forcedBlend;
     }
 
-    protected override async Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress)
+    protected override async Task ConvertCoreAsync(Vmt material, string materialName, IImportProgress progress, IMaterialDestination destination)
     {
         UnlitSettings settings = UnlitSettings.FromVmt(material, forcedBlend);
 
         await default(ToWorld);
-        Slot slot = Engine.Current.WorldManager.FocusedWorld.AddSlot("Material: " + materialName);
-        progress.PlaceSlot(slot);
-        UnlitMaterial unlit = slot.CreateMaterialOrb<UnlitMaterial>();
+        Slot slot = MaterialSlot.Open(materialName, progress, destination);
+        UnlitMaterial unlit = destination == null
+            ? slot.CreateMaterialOrb<UnlitMaterial>()
+            : slot.AttachComponent<UnlitMaterial>();
         ApplySettings(unlit, settings);
         await progress.AttachAsync(slot);
         await default(ToBackground);
