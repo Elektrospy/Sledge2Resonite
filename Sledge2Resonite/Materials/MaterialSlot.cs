@@ -1,5 +1,6 @@
 using FrooxEngine;
 using Sledge2Resonite.Importing;
+using Sledge2Resonite.Textures;
 
 namespace Sledge2Resonite.Materials;
 
@@ -15,6 +16,14 @@ internal sealed class MaterialSlot : IMaterialDestination
     }
 
     public Slot Slot { get; }
+
+    /// <summary>
+    /// The material is drawn with a sprite sheet that a particle system plays, so the material must not animate itself.
+    /// </summary>
+    public bool ParticleSheet { get; init; }
+
+    /// <summary>The grid to lay the frames of the base texture out in, null when the texture already is the sheet.</summary>
+    public AtlasLayout? FrameLayout { get; init; }
 
     /// <summary>
     /// The slot a converter builds its material on: the one of <paramref name="destination"/>, or else a new slot

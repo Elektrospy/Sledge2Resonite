@@ -124,6 +124,8 @@ Both get metallic 0 and smoothness 0.9. Refraction and depth fade are not reprod
 
 Applied in this order. A field that an earlier step drives is not overwritten.
 
+Particle materials with a sprite sheet do not animate themselves, see [particle-mapping.md](particle-mapping.md#sprite-sheets).
+
 **1. `AnimatedTexture` / `MaterialModifyAnimated`** (default 30 frames per second). Setting `animatedTextureMode`:
 
 | Mode | How it plays |

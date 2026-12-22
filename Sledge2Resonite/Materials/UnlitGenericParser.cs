@@ -44,9 +44,12 @@ internal sealed class UnlitGenericParser : SourceMaterialConverter
             ModLog.Info("UnlitTwoTexture: the second texture ($texture2) has no equivalent and is skipped");
         }
 
-        AnimatedTextureProxy animated = AnimatedTextureProxy.Parse(material, isSurface: false);
+        var sheet = destination as MaterialSlot;
+        AnimatedTextureProxy animated = sheet is { ParticleSheet: true }
+            ? AnimatedTextureProxy.None
+            : AnimatedTextureProxy.Parse(material, isSurface: false);
         progress.Report(ImportPhases.Textures.Start, "Texture");
-        await AssignTextureAsync(material, slot, unlit, animated);
+        await AssignTextureAsync(material, slot, unlit, animated, sheet?.FrameLayout);
 
         progress.Report(ImportPhases.Finish.Start, "Animation and scrolling");
         await TextureProxies.ApplyAsync(slot, material, unlit, animated);
@@ -79,7 +82,7 @@ internal sealed class UnlitGenericParser : SourceMaterialConverter
         unlit.UseVertexColors.Value = settings.UseVertexColors;
     }
 
-    private static async Task AssignTextureAsync(Vmt material, Slot slot, UnlitMaterial unlit, AnimatedTextureProxy animated)
+    private static async Task AssignTextureAsync(Vmt material, Slot slot, UnlitMaterial unlit, AnimatedTextureProxy animated, AtlasLayout? frameLayout)
     {
         const string property = "$basetexture";
 
@@ -96,7 +99,9 @@ internal sealed class UnlitGenericParser : SourceMaterialConverter
         }
 
         string key = TexturePathResolver.GetTextureKey(path);
-        StaticTexture2D texture = await animated.AttachTextureAsync(slot, property, vtf, key, TextureRole.Albedo);
+        StaticTexture2D texture = frameLayout is { } layout
+            ? await TextureFactory.AttachAtlasTextureAsync(slot, vtf, key, TextureRole.Albedo, layout)
+            : await animated.AttachTextureAsync(slot, property, vtf, key, TextureRole.Albedo);
 
         await WorldThread.RunAsync(() => unlit.Texture.Target = texture);
     }

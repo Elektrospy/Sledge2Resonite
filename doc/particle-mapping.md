@@ -67,7 +67,7 @@ Initializers override the system properties.
 | `Position Within Sphere Random` | `SphereEmitter`, speed range, local start velocity |
 | `Position Within Box Random` | `BoxEmitter` |
 | `Position Modify Offset Random` | moves the emitter; enlarges a box |
-| `Sequence Random` | read, no effect (see sprite sheets below) |
+| `Sequence Random` | chooses the sprite sheet sequence (see Sprite sheets) |
 | `Trail Length Random` | read, not used by the builder |
 
 Without a sphere or box the emitter is a `PointEmitter`, or a box as large as the random offset.
@@ -101,6 +101,20 @@ Each is logged by name.
 - Functions driven by **control points**, such as `Remap Control Point …`, `Position Along Path …` and `Movement Lock to Control Point`.
 - Any other function without a rule.
 
+## Sprite sheets
+
+The sheet comes from the sheet resource inside the base texture (`.vtf` 7.3 or newer). A texture without one but with several frames is laid out as a grid instead, with frames repeated to fill every cell. The particle material does not animate itself; a `TextureSheetAnimator` in the particle style does.
+
+| Case | Animator |
+| --- | --- |
+| one animation | whole sheet |
+| chosen sequences are full rows | single row; random row if the system can pick any of them |
+| every sequence is one still picture | random start cell, no animation |
+
+Cycles over a particle's life: 1 with `animation_fit_lifetime`; with frames per second, rate ÷ frames × lifetime; otherwise rate × lifetime.
+
+Limits: sheets whose frames are not equal grid cells are not used. Other sequence layouts, unused cells in looping sheets and stop-on-last-frame animations are approximated and logged.
+
 ## Approximations
 
 | Source behaviour | In Resonite |
@@ -117,7 +131,6 @@ Each is logged by name.
 | Easing and bias | straight lines |
 | Trail length and width limits | default trail settings |
 | Other control points than 0 | the effect root |
-| **Animated sprite sheets** | **not set up**: the builder can do it, but the importer does not pass it the grid of the sheet |
 
 ## Unverified in game
 

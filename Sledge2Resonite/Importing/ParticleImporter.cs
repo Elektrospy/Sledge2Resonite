@@ -1,11 +1,14 @@
 using Elements.Core;
 using FrooxEngine;
+using Sledge.Formats.Texture.Vtf;
 using Sledge2Resonite.Content;
 using Sledge2Resonite.Dmx;
 using Sledge2Resonite.Materials;
 using Sledge2Resonite.Particles;
 using Sledge2Resonite.Particles.Plan;
 using Sledge2Resonite.Pcf;
+using Sledge2Resonite.Textures;
+using Sledge2Resonite.Utilities;
 using Sledge2Resonite.Valve;
 using System;
 using System.Collections.Generic;
@@ -14,6 +17,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using File = System.IO.File;
 using Path = System.IO.Path;
+using Stream = System.IO.Stream;
 
 namespace Sledge2Resonite.Importing;
 
@@ -86,14 +90,19 @@ internal static class ParticleImporter
         ContentManager content = ContentManager.ForImportedFile(PcfSelection.ContentAnchor(path), ModSettings.ContentSearchPaths, ModSettings.SearchSteamLibraries, ModSettings.SteamPath);
         List<string> materialPaths = plans.SelectMany(MaterialPaths).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var materials = new Dictionary<string, IAssetProvider<Material>>(StringComparer.OrdinalIgnoreCase);
+        var sheets = new Dictionary<string, SpriteSheet>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < materialPaths.Count; i++)
         {
             float fraction = ImportPhases.Textures.Start + (ImportPhases.Textures.End - ImportPhases.Textures.Start) * i / materialPaths.Count;
             progress.Report(fraction, $"Converting material {materialPaths[i]}");
-            IAssetProvider<Material> material = await ConvertMaterialAsync(materialPaths[i], content, materialsRoot);
+            (IAssetProvider<Material> material, SpriteSheet sheet) = await ConvertMaterialAsync(materialPaths[i], content, materialsRoot);
             if (material != null)
             {
                 materials[materialPaths[i]] = material;
+                if (sheet != null)
+                {
+                    sheets[materialPaths[i]] = sheet;
+                }
             }
         }
 
@@ -106,7 +115,7 @@ internal static class ParticleImporter
         {
             try
             {
-                ParticleBuildResult result = ParticleBuilder.Build(root, plan, materialFor);
+                ParticleBuildResult result = ParticleBuilder.Build(root, plan, materialFor, path => sheets.GetValueOrDefault(path));
                 result.Root.LocalPosition = new float3(built * EffectSpacing, 0f, 0f);
                 foreach (string note in result.Notes)
                 {
@@ -151,10 +160,11 @@ internal static class ParticleImporter
     /// Returns null, with a line in the log, when the material cannot be found or converted; the effect then gets the
     /// placeholder material of the engine.
     /// </summary>
-    private static async Task<IAssetProvider<Material>> ConvertMaterialAsync(string materialPath, ContentManager content, Slot parent)
+    private static async Task<(IAssetProvider<Material>, SpriteSheet)> ConvertMaterialAsync(string materialPath, ContentManager content, Slot parent)
     {
         Slot slot = null;
         IAssetProvider<Material> material = null;
+        SpriteSheet sheet = null;
         try
         {
             await default(ToBackground);
@@ -162,7 +172,7 @@ internal static class ParticleImporter
             if (text == null)
             {
                 ModLog.Info($"Particle material not found in the game content ({content.Description}): {materialPath}");
-                return null;
+                return (null, null);
             }
 
             string materialName = Path.GetFileName(materialPath);
@@ -170,7 +180,7 @@ internal static class ParticleImporter
             if (!vmt.IsLoaded)
             {
                 ModLog.Error($"{materialPath} does not contain a material definition");
-                return null;
+                return (null, null);
             }
 
             SledgeImporter.LoadReferencedTextures(vmt, content);
@@ -180,10 +190,13 @@ internal static class ParticleImporter
                 ModLog.Info($"No converter for shader '{vmt.Shader}' of {materialPath}, using {converter.GetType().Name} instead");
             }
 
+            AtlasLayout? frameLayout;
+            (sheet, frameLayout) = FindSpriteSheet(vmt, content);
+
             await default(ToWorld);
             slot = parent.AddSlot("Material: " + materialName);
             await default(ToBackground);
-            await converter.ConvertAsync(vmt, materialName, NoImportProgress.Instance, new MaterialSlot(slot));
+            await converter.ConvertAsync(vmt, materialName, NoImportProgress.Instance, new MaterialSlot(slot) { ParticleSheet = sheet != null, FrameLayout = frameLayout });
 
             await default(ToWorld);
             material = slot.GetComponent<IAssetProvider<Material>>();
@@ -204,6 +217,56 @@ internal static class ParticleImporter
             slot.Destroy();
         }
 
-        return material;
+        return (material, sheet);
+    }
+
+    /// <summary>
+    /// The sprite sheet of a particle material: the sheet stored in the base texture, or else the frames of the texture
+    /// laid out in a grid (then <c>FrameLayout</c> says how). Call after the textures of the material are loaded.
+    /// </summary>
+    private static (SpriteSheet Sheet, AtlasLayout? FrameLayout) FindSpriteSheet(Vmt vmt, ContentManager content)
+    {
+        string texture = vmt.GetString("$basetexture");
+        if (texture == null)
+        {
+            return (null, null);
+        }
+
+        using (Stream stream = content.Open(ContentPath.Texture(texture)))
+        {
+            if (stream != null)
+            {
+                using var buffer = new MemoryStream();
+                stream.CopyTo(buffer);
+                SpriteSheet stored = SpriteSheet.Read(buffer.ToArray(), out string problem);
+                if (problem != null)
+                {
+                    ModLog.Info($"The sprite sheet of {texture} is not used: {problem}");
+                }
+
+                if (stored != null)
+                {
+                    ModLog.Info($"Sprite sheet of {texture}: {stored.Columns}x{stored.Rows} grid, {stored.Sequences.Count} sequence(s)");
+                    return (stored, null);
+                }
+            }
+        }
+
+        if (!SledgeAssetCache.TryGetTextureByPath(texture, out VtfFile vtf))
+        {
+            return (null, null);
+        }
+
+        AtlasLayout atlas = TextureFactory.GetAtlasLayout(vtf);
+        if (!atlas.IsAtlas)
+        {
+            ModLog.Info($"No sprite sheet in {texture}: it has no sheet data, and one frame or 'Generate frame atlas' is off");
+            return (null, null);
+        }
+
+        // The animator runs over every cell, so the frames are spread over all of them: no empty cell is shown.
+        var filled = new AtlasLayout(atlas.Columns, atlas.Rows, atlas.Columns * atlas.Rows);
+        ModLog.Info($"Sprite sheet from the {vtf.GetFrameCount()} frames of {texture}: {filled.Columns}x{filled.Rows} grid");
+        return (SpriteSheet.Filled(filled.Columns, filled.Rows), filled);
     }
 }

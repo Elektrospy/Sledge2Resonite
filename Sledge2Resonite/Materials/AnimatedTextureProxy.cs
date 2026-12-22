@@ -59,6 +59,9 @@ internal sealed class AnimatedTextureProxy
         return result;
     }
 
+    /// <summary>No animation at all.</summary>
+    public static AnimatedTextureProxy None => new();
+
     /// <summary>Whether the texture of <paramref name="property"/> uses the detail scale and offset of the material.</summary>
     public static bool IsDetailProperty(string property) => property is "$detail" or "$normalmap2";
 

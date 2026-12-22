@@ -48,18 +48,18 @@ internal static class ParticleBuilder
 
     /// <summary>
     /// Builds the effect below <paramref name="parent"/>. <paramref name="materialFor"/> turns the material path of a system
-    /// into a material the renderer can use (null for the engine's own placeholder). <paramref name="sheetGridFor"/> gives the
-    /// frame grid of a material with a sprite sheet (columns, rows) or null when it has none.
+    /// into a material the renderer can use (null for the engine's own placeholder). <paramref name="sheetFor"/> gives the
+    /// sprite sheet of a material, or null when it has none.
     /// </summary>
-    public static ParticleBuildResult Build(Slot parent, ParticlePlan plan, Func<string, IAssetProvider<Material>> materialFor = null, Func<string, int2?> sheetGridFor = null)
+    public static ParticleBuildResult Build(Slot parent, ParticlePlan plan, Func<string, IAssetProvider<Material>> materialFor = null, Func<string, SpriteSheet> sheetFor = null)
     {
         Slot slot = parent.AddSlot(string.IsNullOrEmpty(plan.Name) ? "Particles" : plan.Name, true);
         var result = new ParticleBuildResult { Root = slot };
-        Fill(slot, plan, materialFor, sheetGridFor, result.Notes);
+        Fill(slot, plan, materialFor, sheetFor, result.Notes);
         return result;
     }
 
-    private static void Fill(Slot slot, ParticlePlan plan, Func<string, IAssetProvider<Material>> materialFor, Func<string, int2?> sheetGridFor, List<string> notes)
+    private static void Fill(Slot slot, ParticlePlan plan, Func<string, IAssetProvider<Material>> materialFor, Func<string, SpriteSheet> sheetFor, List<string> notes)
     {
         string who = plan.Name ?? "particle system";
 
@@ -96,7 +96,7 @@ internal static class ParticleBuilder
 
         if (plan.Roll.Min != 0f || plan.Roll.Max != 0f)
         {
-            var roll = slot.AttachComponent<RotationRangeInitializer>();
+            var roll = c.Style.AddModule<RotationRangeInitializer>(slot);
             roll.MinValue.Value = plan.Roll.Min;
             roll.MaxValue.Value = plan.Roll.Max;
         }
@@ -106,7 +106,7 @@ internal static class ParticleBuilder
         // Over the life of a particle
         if (plan.AlphaOverLife.Count > 0)
         {
-            var alpha = slot.AttachComponent<AlphaOverLifetimeLinearGradient>();
+            var alpha = c.Style.AddModule<AlphaOverLifetimeLinearGradient>(slot);
             alpha.AlphaOverLifetime.Clear();
             foreach (CurvePoint point in plan.AlphaOverLife)
             {
@@ -116,7 +116,7 @@ internal static class ParticleBuilder
 
         if (plan.SizeOverLife.Count > 0)
         {
-            var size = slot.AttachComponent<UniformSizeOverLifetimeStartEnd>();
+            var size = c.Style.AddModule<UniformSizeOverLifetimeStartEnd>(slot);
             size.StartSize.Value = plan.SizeOverLife[0].Value;
             size.EndSize.Value = plan.SizeOverLife[^1].Value;
             if (plan.SizeOverLife.Count > 2)
@@ -128,7 +128,7 @@ internal static class ParticleBuilder
         if (plan.ColorFades.Count > 0)
         {
             ColorFade fade = plan.ColorFades[0];
-            var module = slot.AttachComponent<ColorOverLifetimeStartEnd>();
+            var module = c.Style.AddModule<ColorOverLifetimeStartEnd>(slot);
             module.StartColor.Value = Color(Vector3.One, 1f);
             module.EndColor.Value = Color(fade.Target, 1f);
             if (plan.ColorFades.Count > 1 || fade.Start != 0f || fade.End != 1f)
@@ -140,16 +140,16 @@ internal static class ParticleBuilder
         // Forces
         if (plan.Gravity != Vector3.Zero)
         {
-            var gravity = slot.AttachComponent<LinearForce>();
+            var gravity = c.Style.AddModule<LinearForce>(slot);
             gravity.Force.Value = new float3(plan.Gravity.X, plan.Gravity.Y, plan.Gravity.Z);
         }
 
         if (plan.Drag != 0f)
         {
-            slot.AttachComponent<VelocityDrag>().Drag.Value = plan.Drag;
+            c.Style.AddModule<VelocityDrag>(slot).Drag.Value = plan.Drag;
         }
 
-        SetRenderer(slot, plan, materialFor, sheetGridFor, lifetime, who, notes);
+        SetRenderer(c.Style, slot, plan, materialFor, sheetFor, lifetime, who, notes);
         if (plan.PositionOffset != null && plan.Shape.Kind == EmissionShapeKind.Sphere)
         {
             notes.Add($"{who}: the random start offset is replaced by its middle (the sphere is moved, not blurred).");
@@ -164,7 +164,7 @@ internal static class ParticleBuilder
                 notes.Add($"{child.Plan.Name}: starts {child.Delay:0.##} s after its parent in Source; here it starts with it.");
             }
 
-            Fill(childSlot, child.Plan, materialFor, sheetGridFor, notes);
+            Fill(childSlot, child.Plan, materialFor, sheetFor, notes);
         }
     }
 
@@ -294,7 +294,7 @@ internal static class ParticleBuilder
     private static colorX Color(Vector3 rgb, float alpha) =>
         new colorX(rgb.X, rgb.Y, rgb.Z, alpha, ColorProfile.sRGB).ConvertProfile(FrooxEngine.PhotonDust.ParticleSystem.COLOR_PROFILE);
 
-    private static void SetRenderer(Slot slot, ParticlePlan plan, Func<string, IAssetProvider<Material>> materialFor, Func<string, int2?> sheetGridFor, FloatRange lifetime, string who, List<string> notes)
+    private static void SetRenderer(ParticleStyle style, Slot slot, ParticlePlan plan, Func<string, IAssetProvider<Material>> materialFor, Func<string, SpriteSheet> sheetFor, FloatRange lifetime, string who, List<string> notes)
     {
         switch (plan.Renderer)
         {
@@ -303,7 +303,7 @@ internal static class ParticleBuilder
                 {
                     // The trail module draws the trails; the billboards of the system stay, as Source particles with a trail
                     // renderer draw no sprite and the plan cannot tell the two apart yet.
-                    TrailRendererModuleMaterial(slot, plan, materialFor, plan.Renderer == ParticleRendererKind.Rope);
+                    TrailRendererModuleMaterial(style, slot, plan, materialFor, plan.Renderer == ParticleRendererKind.Rope);
                     notes.Add($"{who}: drawn as {(plan.Renderer == ParticleRendererKind.Rope ? "ribbons" : "trails")} with the default trail settings; Source's length and width limits are not applied, and the sprites are drawn as well.");
                     break;
                 }
@@ -316,48 +316,34 @@ internal static class ParticleBuilder
                 break;
         }
 
-        if (plan.SheetRate is not { } rate || string.IsNullOrEmpty(plan.Material) || sheetGridFor == null)
+        SpriteSheet sheet = string.IsNullOrEmpty(plan.Material) ? null : sheetFor?.Invoke(plan.Material);
+        if (sheet == null || sheet.Columns * sheet.Rows <= 1)
         {
             return;
         }
 
-        int2? grid = sheetGridFor(plan.Material);
-        if (grid is not { } g || g.x * g.y <= 1)
-        {
-            return;
-        }
+        // Added even without an animation rate: without the animator every particle would show the whole sheet.
+        var sheetNotes = new List<string>();
+        SheetPlayback playback = SheetPlayback.For(sheet, plan, (lifetime.Min + lifetime.Max) / 2f, sheetNotes);
+        notes.AddRange(sheetNotes.Select(note => $"{who}: {note}"));
 
-        float meanLife = (lifetime.Min + lifetime.Max) / 2f;
-        float cycles;
-        if (plan.SheetFitsLifetime)
-        {
-            cycles = 1f;
-        }
-        else if (plan.SheetRateIsFps)
-        {
-            cycles = rate / (g.x * g.y) * meanLife;
-        }
-        else
-        {
-            cycles = rate * meanLife;
-        }
-
-        var sheet = slot.AttachComponent<TextureSheetAnimator>();
-        sheet.TileGridSize.Value = g;
-        sheet.AnimationType.Value = global::PhotonDust.TextureSheetAnimationType.WholeSheet;
-        sheet.AnimationCycleCount.Value = cycles;
-        if (plan.Sequence.Min != 0 || plan.Sequence.Max != 0)
-        {
-            notes.Add($"{who}: Source picks sprite sheet sequence {plan.Sequence.Min} to {plan.Sequence.Max}; the whole sheet is played.");
-        }
+        var animator = style.AddModule<TextureSheetAnimator>(slot);
+        animator.TileGridSize.Value = new int2(sheet.Columns, sheet.Rows);
+        animator.AnimationType.Value = playback.SingleRow
+            ? global::PhotonDust.TextureSheetAnimationType.SingleRow
+            : global::PhotonDust.TextureSheetAnimationType.WholeSheet;
+        animator.RowIndex.Value = playback.Row;
+        animator.UseRandomRow.Value = playback.RandomRow;
+        animator.StartWithRandomOffset.Value = playback.RandomStart;
+        animator.AnimationCycleCount.Value = playback.CycleCount;
     }
 
-    private static void TrailRendererModuleMaterial(Slot slot, ParticlePlan plan, Func<string, IAssetProvider<Material>> materialFor, bool ribbons)
+    private static void TrailRendererModuleMaterial(ParticleStyle style, Slot slot, ParticlePlan plan, Func<string, IAssetProvider<Material>> materialFor, bool ribbons)
     {
         IAssetProvider<Material> material = materialFor != null && !string.IsNullOrEmpty(plan.Material) ? materialFor(plan.Material) : null;
         if (ribbons)
         {
-            var module = slot.AttachComponent<ParticleRibbonsModule>();
+            var module = style.AddModule<ParticleRibbonsModule>(slot);
             if (material != null)
             {
                 module.Material.Target = material;
@@ -365,7 +351,7 @@ internal static class ParticleBuilder
         }
         else
         {
-            var module = slot.AttachComponent<ParticleTrailsModule>();
+            var module = style.AddModule<ParticleTrailsModule>(slot);
             if (material != null)
             {
                 module.Material.Target = material;
