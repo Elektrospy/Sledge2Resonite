@@ -1,0 +1,131 @@
+# Particle system mapping
+
+How a Source particle file (`.pcf`) becomes PhotonDust particle systems. Describes the code as of mod version 0.6.0.
+See also [material-mapping.md](material-mapping.md) and [texture-mapping.md](texture-mapping.md).
+
+> **Status:** the engine part has never been verified in game. Parameter names and defaults come from the Source SDK as remembered and from the Valve Developer Community, checked against synthetic files only.
+
+## Import flow
+
+1. Read the file and choose effects: all root systems, or with `pcfNameFilter` every system whose name contains one of the words. `pcfSystemLimit` caps the number (default 30, 0 = all).
+2. Turn each effect and its children into a plan in Resonite units.
+3. Convert the materials as described in [material-mapping.md](material-mapping.md), without material orbs.
+4. Build the effects 1 m apart.
+
+```
+Particles: <file>
+├─ Materials
+│  └─ Material: <name>
+├─ <effect>
+│  └─ <child effect>
+└─ <effect>
+```
+
+## Units and axes
+
+| Source | Resonite |
+| --- | --- |
+| 1 unit | 0.01905 m |
+| axes (x forward, y left, z up) | (x, y, z) → (−y, z, x) |
+| sprite radius | size = 2 × radius |
+| colour 0–255 | 0–1, sRGB |
+
+## System properties
+
+| `.pcf` property | Meaning | If absent |
+| --- | --- | --- |
+| `material` | renderer material | engine placeholder |
+| `max_particles` | maximum particle count | 1000 |
+| `initial_particles` | burst at start | 0 |
+| `radius` | size | 5 |
+| `color` | colour and alpha | white |
+| `rotation`, `rotation_speed` | roll and spin | 0 |
+| `sequence_number` | sprite sheet sequence | 0 |
+| `children` (with `delay`) | child effects, up to 16 deep | none |
+
+## Function mapping
+
+Initializers override the system properties.
+
+### Emitters
+
+| Source | PhotonDust |
+| --- | --- |
+| `emit_continuously` | emitter rate (several are added up) |
+| `emit_instantaneously` | burst on start, with minimum and maximum count |
+
+### Initializers
+
+| Source | PhotonDust |
+| --- | --- |
+| `Lifetime Random` | lifetime range (without it: 5 s) |
+| `Radius Random` | size range |
+| `Alpha Random` | start alpha range |
+| `Color Random` | start colour range |
+| `Rotation Random` | `RotationRangeInitializer` |
+| `Rotation Speed Random` | angular speed range |
+| `Position Within Sphere Random` | `SphereEmitter`, speed range, local start velocity |
+| `Position Within Box Random` | `BoxEmitter` |
+| `Position Modify Offset Random` | moves the emitter; enlarges a box |
+| `Sequence Random` | read, no effect (see sprite sheets below) |
+| `Trail Length Random` | read, not used by the builder |
+
+Without a sphere or box the emitter is a `PointEmitter`, or a box as large as the random offset.
+
+### Operators
+
+| Source | PhotonDust |
+| --- | --- |
+| `Movement Basic` | gravity → `LinearForce`, drag → `VelocityDrag` |
+| `Radius Scale` | `UniformSizeOverLifetimeStartEnd` |
+| `Alpha Fade and Decay`, `Alpha Fade In Random`, `Alpha Fade Out Random` | `AlphaOverLifetimeLinearGradient` (curves multiplied) |
+| `Color Fade` | `ColorOverLifetimeStartEnd` |
+| `Rotation Spin Roll` | added to the spin |
+| `Lifespan Decay`, `Rotation Basic` | covered by the system itself |
+
+### Renderers
+
+| Source | PhotonDust |
+| --- | --- |
+| `render_animated_sprites` | billboards |
+| `render_sprite_trail` | `ParticleTrailsModule`, billboards stay |
+| `render_rope` | `ParticleRibbonsModule`, billboards stay |
+| `render_models` | billboards instead (models are not imported) |
+| none | billboards |
+
+### Not converted
+
+Each is logged by name.
+
+- All **constraints** (collision) and **forces**.
+- Functions driven by **control points**, such as `Remap Control Point …`, `Position Along Path …` and `Movement Lock to Control Point`.
+- Any other function without a rule.
+
+## Approximations
+
+| Source behaviour | In Resonite |
+| --- | --- |
+| Rates that start late or stop | run all the time |
+| Delayed bursts | happen at the start |
+| Child start delay | children start with the parent |
+| Random spin direction | always one way |
+| Random exponents, distance bias | not applied |
+| Hollow sphere with a wide inner radius | filled sphere (a thin one becomes a shell) |
+| Velocity range per axis | one direction and a speed range |
+| Size curves with more than two points | first and last only |
+| Colour fade with its own times | white → target over the whole life, first fade only |
+| Easing and bias | straight lines |
+| Trail length and width limits | default trail settings |
+| Other control points than 0 | the effect root |
+| **Animated sprite sheets** | **not set up**: the builder can do it, but the importer does not pass it the grid of the sheet |
+
+## Unverified in game
+
+- Whether rotation values are expected in degrees (passed as degrees) or radians.
+- Whether `LinearForce` and `VelocityDrag` behave like Source gravity and drag.
+- Whether size and colour start/end values act as multipliers.
+- The axis conversion and the sprite size factor.
+
+## Log
+
+Look for `Particle system '…'` (functions and parameters not converted) and `Particle effect '…'` (approximations made while building).
