@@ -73,7 +73,7 @@ internal static class ParticleImporter
         progress.Report(ImportPhases.Load.End, $"{plans.Count} effects read");
 
         // The materials first: the converters create their orbs in the world, and the renderers refer to them.
-        ContentManager content = ContentManager.ForImportedFile(path, ModSettings.ContentSearchPaths, ModSettings.SearchSteamLibraries, ModSettings.SteamPath);
+        ContentManager content = ContentManager.ForImportedFile(PcfSelection.ContentAnchor(path), ModSettings.ContentSearchPaths, ModSettings.SearchSteamLibraries, ModSettings.SteamPath);
         List<string> materialPaths = plans.SelectMany(MaterialPaths).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var orbs = new Dictionary<string, MaterialOrbRef>(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < materialPaths.Count; i++)

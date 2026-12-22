@@ -45,10 +45,14 @@ internal sealed record UnlitSettings
         AlphaUsage opacity = AlphaUsage.ReadOpacity(material);
         bool additive = material.GetBool("$additive");
 
+        // SpriteCard, the particle shader, always blends and always takes the colour of the particle, with or without the flags.
+        bool spriteCard = material.Shader == "spritecard";
+
         UnlitBlend blend = forcedBlend
             ?? (additive ? UnlitBlend.Additive
                 : opacity.Translucent ? UnlitBlend.Alpha
                 : opacity.AlphaTest ? UnlitBlend.Cutout
+                : spriteCard ? UnlitBlend.Alpha
                 : UnlitBlend.Opaque);
 
         float[] tint = material.GetUnitVector("$color", 3) ?? new[] { 1f, 1f, 1f };
@@ -62,7 +66,7 @@ internal sealed record UnlitSettings
             TintRgb = tint,
             TintAlpha = alpha,
             DoubleSided = material.GetBool("$nocull"),
-            UseVertexColors = material.GetBool("$vertexcolor"),
+            UseVertexColors = spriteCard || material.GetBool("$vertexcolor"),
         };
     }
 }

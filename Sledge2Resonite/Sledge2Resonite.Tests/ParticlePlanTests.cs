@@ -837,6 +837,11 @@ internal static class ParticlePlanTests
             Assert.Equal("impact_spark,steam", string.Join(",", named.Roots.Select(r => r.Name)));
 
             Assert.Equal(0, PcfSelection.Select(file, "zzz", 5).Roots.Count);
+
+            // the content lookup needs a path with a materials folder, a .pcf lies next to it
+            Assert.Equal("C:/Games/bms/materials/particle.vmt", PcfSelection.ContentAnchor("C:\\Games\\bms\\particles\\impact.pcf"), "particles folder");
+            Assert.Equal("/home/u/bms/materials/particle.vmt", PcfSelection.ContentAnchor("/home/u/bms/Particles/sub/a.pcf"), "case, nearest folder");
+            Assert.Equal("/tmp/export/materials/particle.vmt", PcfSelection.ContentAnchor("/tmp/export/a.pcf"), "no particles folder");
             Assert.Equal(3, PcfSelection.Select(file, "  ,  ; ", 0).Roots.Count);
         });
 

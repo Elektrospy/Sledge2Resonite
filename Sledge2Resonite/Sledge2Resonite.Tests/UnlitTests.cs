@@ -31,6 +31,18 @@ internal static class UnlitTests
             Assert.False(settings.UseVertexColors);
         });
 
+        TestRunner.Add("Unlit: SpriteCard blends and uses the particle colour without any flag, unless it is additive", () =>
+        {
+            UnlitSettings plain = UnlitSettings.FromVmt(Vmt.Parse("\"spritecard\" { \"$basetexture\" \"particle/smoke\" }", "t"));
+            Assert.Equal(UnlitBlend.Alpha, plain.Blend);
+            Assert.True(plain.UseVertexColors);
+
+            UnlitSettings additive = UnlitSettings.FromVmt(Vmt.Parse("\"spritecard\" { \"$basetexture\" \"particle/fire\" \"$additive\" 1 }", "t"));
+            Assert.Equal(UnlitBlend.Additive, additive.Blend);
+
+            Assert.Equal(UnlitBlend.Opaque, Settings("\"$basetexture\" \"x\"").Blend);
+        });
+
         TestRunner.Add("Unlit: no blend parameters means opaque", () =>
         {
             Assert.Equal(UnlitBlend.Opaque, Settings("\"$basetexture\" \"x\"").Blend);

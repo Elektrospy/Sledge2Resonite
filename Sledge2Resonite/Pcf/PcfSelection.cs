@@ -18,6 +18,24 @@ internal sealed record PcfSelectionResult(IReadOnlyList<PcfSystem> Roots, int Ma
 /// </summary>
 internal static class PcfSelection
 {
+    /// <summary>
+    /// The path the content lookup (<c>ContentManager.ForImportedFile</c>) is started from. It only works from a path with a
+    /// "materials" folder in it, and a .pcf is not in one: it lies in the game's "particles" folder, next to "materials". So the
+    /// anchor is a made up file in the "materials" folder of that game folder. A file outside a "particles" folder counts its own
+    /// folder as the game folder.
+    /// </summary>
+    public static string ContentAnchor(string pcfPath)
+    {
+        string path = (pcfPath ?? string.Empty).Replace('\\', '/');
+        int index = path.LastIndexOf("/particles/", StringComparison.OrdinalIgnoreCase);
+        if (index < 0)
+        {
+            index = path.LastIndexOf('/');
+        }
+
+        return (index < 0 ? "." : path[..index]) + "/materials/particle.vmt";
+    }
+
     /// <param name="filter">Names or parts of names, separated by commas or semicolons, compared without regard to case. Empty: all roots.</param>
     /// <param name="limit">The most effects imported; 0 or less is no limit.</param>
     public static PcfSelectionResult Select(PcfFile file, string filter, int limit)
