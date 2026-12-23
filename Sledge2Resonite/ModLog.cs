@@ -16,7 +16,8 @@ namespace Sledge2Resonite;
 /// </summary>
 internal static class ModLog
 {
-    private static readonly System.Threading.Lock FileLock = new();
+    // Plain object so this compiles against both the net11.0 mod target and the net8.0 engine check.
+    private static readonly object FileLock = new();
     private static readonly string LogDirectory = ResolveDirectory();
     private static readonly string LogFolder = LogDirectory == null ? null : Path.Combine(LogDirectory, LogFiles.FolderName);
     private static DateTime _lastCleanup = DateTime.MinValue;
