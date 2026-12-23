@@ -12,11 +12,11 @@ Anything that does not match goes into the design document (section 6 or 7) with
 Settings are the defaults unless the row says otherwise. Textures are found next to the `materials` folder, so keep
 the folder layout.
 
-## Status (7 December 2026)
+## Status (23 December 2026)
 
-Open rows: **A3, A13, B3, C3, D1** (reopened: round 2 fixes or an unresolved question, re-tick after a run) and **E4, E5, E6**.
+Open rows: **A3, A13, B3, C3, D1** (reopened: round 2 fixes or an unresolved question, re-tick after a run), **E4, E5, E6** and **F1 to F6**.
 A2 is ticked, but write down below which way the red band moved (design document question 7): ______
-Not run in game on 7 December: unit tests (281 pass) and the engine compile check (passes) were run, nothing that needs Resonite.
+Unit tests (364 pass), the engine compile check (passes) and the release build (DLLs copied to `rml_mods/`) were run on 23 December; nothing that needs Resonite has run since.
 Section F has the rows of stages 13 and 14 (F1 to F5, new, not run); G is still to be written.
 
 ## A. Materials
