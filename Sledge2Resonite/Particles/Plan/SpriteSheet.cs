@@ -27,7 +27,7 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
 
     /// <summary>A sheet whose one animation fills every cell, for a VTF with several frames that was laid out as an atlas.</summary>
     public static SpriteSheet Filled(int columns, int rows) =>
-        new(columns, rows, new[] { new SheetSequence(0, false, Enumerable.Range(0, columns * rows).ToArray()) });
+        new(columns, rows, [new SheetSequence(0, false, Enumerable.Range(0, columns * rows).ToArray())]);
 
     /// <summary>
     /// Reads the sheet of a VTF file (version 7.3 or newer). Returns null when it has none, and null with a reason in
@@ -49,16 +49,16 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
         }
 
         uint resources = Math.Min(BitConverter.ToUInt32(vtf, 68), 32u);
-        for (int i = 0; i < resources && 88 + i * 8 <= vtf.Length; i++)
+        for (int i = 0; i < resources && 88 + (i * 8) < vtf.Length; i++)
         {
-            if (BitConverter.ToUInt32(vtf, 80 + i * 8) != SheetResource)
+            if (BitConverter.ToUInt32(vtf, 80 + (i * 8)) != SheetResource)
             {
                 continue;
             }
 
             try
             {
-                return Parse(vtf, BitConverter.ToUInt32(vtf, 84 + i * 8), out problem);
+                return Parse(vtf, BitConverter.ToUInt32(vtf, 84 + (i * 8)), out problem);
             }
             catch (Exception ex) when (ex is EndOfStreamException or ArgumentException)
             {
@@ -83,6 +83,25 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
             return null;
         }
 
+        var sequences = ReadSequences(reader, version, sequenceCount, out problem);
+        if (sequences == null || sequences.Count == 0)
+        {
+            return null;
+        }
+
+        if (!TryGetGrid(sequences, out int columns, out int rows, out problem))
+        {
+            return null;
+        }
+
+        var result = BuildSequences(sequences, columns, rows, out problem);
+        return result == null ? null : new SpriteSheet(columns, rows, result);
+    }
+
+    private static List<(int Number, bool Clamp, List<float[]> Frames)> ReadSequences(
+        BinaryReader reader, uint version, int sequenceCount, out string problem)
+    {
+        problem = null;
         var sequences = new List<(int Number, bool Clamp, List<float[]> Frames)>();
         for (int s = 0; s < sequenceCount; s++)
         {
@@ -93,29 +112,41 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
             if (frameCount <= 0 || frameCount > MaxFrames)
             {
                 problem = $"sequence {number} has {frameCount} frames";
-                return null;
+                return new List<(int Number, bool Clamp, List<float[]> Frames)>();
             }
 
-            var frames = new List<float[]>(frameCount);
-            for (int f = 0; f < frameCount; f++)
-            {
-                reader.ReadSingle(); // duration of the frame
-
-                // Version 1 has four images a frame (for multi texture sprites), only the first is used.
-                var rect = new[] { reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle() };
-                if (version == 1)
-                {
-                    if (reader.ReadBytes(3 * 4 * sizeof(float)).Length < 3 * 4 * sizeof(float))
-                    {
-                        throw new EndOfStreamException();
-                    }
-                }
-
-                frames.Add(rect);
-            }
-
+            var frames = ReadFrames(reader, version, frameCount);
             sequences.Add((number, clamp, frames));
         }
+
+        return sequences;
+    }
+
+    private static List<float[]> ReadFrames(BinaryReader reader, uint version, int frameCount)
+    {
+        var frames = new List<float[]>(frameCount);
+        for (int f = 0; f < frameCount; f++)
+        {
+            reader.ReadSingle(); // duration of the frame
+
+            // Version 1 has four images a frame (for multi texture sprites), only the first is used.
+            var rect = new[] { reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle() };
+            if (version == 1 && reader.ReadBytes(3 * 4 * sizeof(float)).Length < 3 * 4 * sizeof(float))
+            {
+                throw new EndOfStreamException();
+            }
+
+            frames.Add(rect);
+        }
+
+        return frames;
+    }
+
+    private static bool TryGetGrid(
+        List<(int Number, bool Clamp, List<float[]> Frames)> sequences,
+        out int columns, out int rows, out string problem)
+    {
+        problem = null;
 
         // Left, top, right, bottom. The first rectangle gives the size of a cell, all others have to match it.
         float width = sequences[0].Frames[0][2] - sequences[0].Frames[0][0];
@@ -123,47 +154,65 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
         if (!(width > 0f && height > 0f && width <= 1.001f && height <= 1.001f))
         {
             problem = "a frame has no usable size";
-            return null;
+            columns = rows = 0;
+            return false;
         }
 
-        int columns = (int)MathF.Round(1f / width), rows = (int)MathF.Round(1f / height);
+        columns = (int)MathF.Round(1f / width);
+        rows = (int)MathF.Round(1f / height);
         if (columns < 1 || rows < 1 || columns > MaxCellsPerSide || rows > MaxCellsPerSide)
         {
             problem = $"the frames would need a {columns}x{rows} grid";
-            return null;
+            return false;
         }
 
+        return true;
+    }
+
+    private static List<SheetSequence> BuildSequences(
+        List<(int Number, bool Clamp, List<float[]> Frames)> sequences,
+        int columns, int rows, out string problem)
+    {
+        problem = null;
         var result = new List<SheetSequence>();
         foreach ((int number, bool clamp, List<float[]> frames) in sequences)
         {
             var cells = new List<int>(frames.Count);
             foreach (float[] rect in frames)
             {
-                float left = rect[0] * columns, top = rect[1] * rows, right = rect[2] * columns, bottom = rect[3] * rows;
-                int column = (int)MathF.Round(left), row = (int)MathF.Round(top);
-                bool onGrid = column >= 0 && column < columns && row >= 0 && row < rows
-                              && MathF.Abs(left - column) <= Tolerance && MathF.Abs(top - row) <= Tolerance
-                              && MathF.Abs(right - column - 1) <= Tolerance && MathF.Abs(bottom - row - 1) <= Tolerance;
-                if (!onGrid)
+                if (!TryGetCell(rect, columns, rows, out int cell))
                 {
                     problem = "its frames are not equal cells of a grid";
-                    return null;
+                    return new List<SheetSequence>();
                 }
 
-                cells.Add(row * columns + column);
+                cells.Add(cell);
             }
 
             result.Add(new SheetSequence(number, clamp, cells));
         }
 
-        return new SpriteSheet(columns, rows, result);
+        return result;
+    }
+
+    private static bool TryGetCell(float[] rect, int columns, int rows, out int cell)
+    {
+        float left = rect[0] * columns, top = rect[1] * rows, right = rect[2] * columns, bottom = rect[3] * rows;
+        int column = (int)MathF.Round(left), row = (int)MathF.Round(top);
+        bool onGrid = column >= 0 && column < columns && row >= 0 && row < rows
+                      && MathF.Abs(left - column) <= Tolerance && MathF.Abs(top - row) <= Tolerance
+                      && MathF.Abs(right - column - 1) <= Tolerance && MathF.Abs(bottom - row - 1) <= Tolerance;
+        cell = (row * columns) + column;
+        return onGrid;
     }
 }
 
 /// <summary>The settings of a TextureSheetAnimator for one particle system.</summary>
 /// <param name="SingleRow">Play one row of the grid instead of the whole grid.</param>
-/// <param name="CycleCount">How often the animation runs during the life of a particle.</param>
+/// <param name="Row">The row to play, or the first row if RandomRow is true.</param>
+/// <param name="RandomRow">Choose a random row for each particle.</param>
 /// <param name="RandomStart">Every particle starts at a random cell.</param>
+/// <param name="CycleCount">How often the animation runs during the life of a particle.</param>
 internal sealed record SheetPlayback(bool SingleRow, int Row, bool RandomRow, bool RandomStart, float CycleCount)
 {
     /// <summary>
@@ -174,6 +223,19 @@ internal sealed record SheetPlayback(bool SingleRow, int Row, bool RandomRow, bo
     public static SheetPlayback For(SpriteSheet sheet, ParticlePlan plan, float lifetime, List<string> notes)
     {
         int cells = sheet.Columns * sheet.Rows;
+        List<SheetSequence> chosen = GetChosenSequences(sheet, plan, notes);
+
+        if (chosen.All(s => s.Cells.Count == 1) && cells > 1)
+            return ForStillSprites(sheet, chosen, cells, notes);
+
+        if (sheet.Rows > 1 && chosen.All(s => IsRow(sheet, s)))
+            return ForRows(sheet, plan, lifetime, chosen, notes);
+
+        return ForSequence(plan, lifetime, chosen, cells, notes);
+    }
+
+    private static List<SheetSequence> GetChosenSequences(SpriteSheet sheet, ParticlePlan plan, List<string> notes)
+    {
         List<SheetSequence> chosen = sheet.Sequences.Count == 1
             ? sheet.Sequences.ToList()
             : sheet.Sequences.Where(s => s.Number >= plan.Sequence.Min && s.Number <= plan.Sequence.Max).ToList();
@@ -183,46 +245,41 @@ internal sealed record SheetPlayback(bool SingleRow, int Row, bool RandomRow, bo
             chosen.Add(sheet.Sequences[0]);
         }
 
-        // Still pictures: every sequence is one frame, so each particle keeps one of them.
-        if (chosen.All(s => s.Cells.Count == 1) && cells > 1)
+        return chosen;
+    }
+
+    private static SheetPlayback ForStillSprites(SpriteSheet sheet, List<SheetSequence> chosen, int cells, List<string> notes)
+    {
+        if (chosen.Count == 1)
         {
-            if (chosen.Count == 1)
-            {
-                int cell = chosen[0].Cells[0];
-                if (cell % sheet.Columns != 0)
-                {
-                    notes.Add($"the sprite is cell {cell} of the sheet, which cannot be selected; the first cell of its row is shown.");
-                }
+            int cell = chosen[0].Cells[0];
+            if (cell % sheet.Columns != 0)
+                notes.Add($"the sprite is cell {cell} of the sheet, which cannot be selected; the first cell of its row is shown.");
 
-                return new SheetPlayback(true, cell / sheet.Columns, false, false, 0f);
-            }
-
-            if (chosen.Count != cells)
-            {
-                notes.Add($"Source picks one of {chosen.Count} still sprites; here any of the {cells} cells can show.");
-            }
-
-            return new SheetPlayback(false, 0, false, true, 0f);
+            return new SheetPlayback(true, cell / sheet.Columns, false, false, 0f);
         }
 
-        bool allRows = chosen.All(s => IsRow(sheet, s));
-        if (sheet.Rows > 1 && allRows)
-        {
-            bool random = chosen.Count == sheet.Rows;
-            if (chosen.Count > 1 && !random)
-            {
-                notes.Add($"Source picks one of {chosen.Count} sequences; the first one is used.");
-            }
+        if (chosen.Count != cells)
+            notes.Add($"Source picks one of {chosen.Count} still sprites; here any of the {cells} cells can show.");
 
-            float rowCycles = Cycles(plan, sheet.Columns, lifetime, chosen[0].Clamp, notes);
-            return new SheetPlayback(true, random ? 0 : chosen[0].Cells[0] / sheet.Columns, random, false, rowCycles);
-        }
+        return new SheetPlayback(false, 0, false, true, 0f);
+    }
 
+    private static SheetPlayback ForRows(SpriteSheet sheet, ParticlePlan plan, float lifetime, List<SheetSequence> chosen, List<string> notes)
+    {
+        bool random = chosen.Count == sheet.Rows;
+        if (chosen.Count > 1 && !random)
+            notes.Add($"Source picks one of {chosen.Count} sequences; the first one is used.");
+
+        float rowCycles = Cycles(plan, sheet.Columns, lifetime, chosen[0].Clamp, notes);
+        return new SheetPlayback(true, random ? 0 : chosen[0].Cells[0] / sheet.Columns, random, false, rowCycles);
+    }
+
+    private static SheetPlayback ForSequence(ParticlePlan plan, float lifetime, List<SheetSequence> chosen, int cells, List<string> notes)
+    {
         SheetSequence sequence = chosen[0];
         if (chosen.Count > 1)
-        {
             notes.Add($"Source picks one of {chosen.Count} sequences; the first one is used.");
-        }
 
         int frames = sequence.Cells.Count;
         float cycles = Cycles(plan, frames, lifetime, sequence.Clamp, notes);
@@ -232,15 +289,11 @@ internal sealed record SheetPlayback(bool SingleRow, int Row, bool RandomRow, bo
         }
         else if (frames < cells)
         {
-            // The animator always runs over all cells. Up to one cycle, a shorter count stops it at the last frame.
+            // The animator counts cycles of the whole sheet. Up to one run of the sequence can stop before the unused cells.
             if (cycles <= 1f)
-            {
-                cycles *= frames / (float)cells;
-            }
+                cycles *= (float)frames / cells;
             else
-            {
-                notes.Add($"the sheet has {cells - frames} unused cells, which show for a moment in every cycle.");
-            }
+                notes.Add($"the animation loops and the sheet has {cells - frames} unused cells, which are played too.");
         }
 
         return new SheetPlayback(false, 0, false, false, cycles);
@@ -253,10 +306,20 @@ internal sealed record SheetPlayback(bool SingleRow, int Row, bool RandomRow, bo
 
     private static float Cycles(ParticlePlan plan, int frames, float lifetime, bool clamp, List<string> notes)
     {
-        float cycles = plan.SheetFitsLifetime ? 1f
-            : plan.SheetRate is not { } rate ? 0f
-            : plan.SheetRateIsFps ? rate / frames * lifetime
-            : rate * lifetime;
+        float cycles;
+        if (plan.SheetFitsLifetime)
+        {
+            cycles = 1f;
+        }
+        else if (plan.SheetRate is { } rate)
+        {
+            cycles = plan.SheetRateIsFps ? rate / frames * lifetime : rate * lifetime;
+        }
+        else
+        {
+            cycles = 0f;
+        }
+
         if (clamp && cycles > 1f)
         {
             notes.Add("the animation stops on its last frame in Source; here it plays once over the whole life.");

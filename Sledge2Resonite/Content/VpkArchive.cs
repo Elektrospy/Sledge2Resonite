@@ -25,8 +25,8 @@ internal sealed class VpkArchive : IContentProvider
 
     private readonly string directoryFile;
     private readonly long dataStart;
-    private readonly Dictionary<string, Entry> entries = new(StringComparer.Ordinal);
-    private readonly Dictionary<int, string> archiveFiles = new();
+    private readonly Dictionary<string, Entry> entries = [];
+    private readonly Dictionary<int, string> archiveFiles = [];
 
     private readonly record struct Entry(ushort ArchiveIndex, uint Offset, uint Length, byte[] Preload);
 
@@ -118,48 +118,63 @@ internal sealed class VpkArchive : IContentProvider
                 return;
             }
 
-            while (true)
-            {
-                string folder = ReadString(reader);
-                if (folder.Length == 0)
-                {
-                    break;
-                }
-
-                while (true)
-                {
-                    string name = ReadString(reader);
-                    if (name.Length == 0)
-                    {
-                        break;
-                    }
-
-                    reader.ReadUInt32(); // CRC
-                    ushort preloadBytes = reader.ReadUInt16();
-                    ushort archiveIndex = reader.ReadUInt16();
-                    uint offset = reader.ReadUInt32();
-                    uint length = reader.ReadUInt32();
-                    if (reader.ReadUInt16() != EntryTerminator)
-                    {
-                        throw new InvalidDataException("damaged directory tree");
-                    }
-
-                    byte[] preload = preloadBytes == 0 ? Array.Empty<byte>() : reader.ReadBytes(preloadBytes);
-                    if (preload.Length != preloadBytes)
-                    {
-                        throw new InvalidDataException("directory tree ends early");
-                    }
-
-                    entries[ContentPath.Normalize(BuildPath(folder, name, extension))] =
-                        new Entry(archiveIndex, offset, length, preload);
-                }
-            }
+            ReadFolders(reader, extension);
         }
+    }
+
+    private void ReadFolders(BinaryReader reader, string extension)
+    {
+        while (true)
+        {
+            string folder = ReadString(reader);
+            if (folder.Length == 0)
+            {
+                return;
+            }
+
+            ReadFiles(reader, folder, extension);
+        }
+    }
+
+    private void ReadFiles(BinaryReader reader, string folder, string extension)
+    {
+        while (true)
+        {
+            string name = ReadString(reader);
+            if (name.Length == 0)
+            {
+                return;
+            }
+
+            Entry entry = ReadEntry(reader);
+            entries[ContentPath.Normalize(BuildPath(folder, name, extension))] = entry;
+        }
+    }
+
+    private static Entry ReadEntry(BinaryReader reader)
+    {
+        reader.ReadUInt32(); // CRC
+        ushort preloadBytes = reader.ReadUInt16();
+        ushort archiveIndex = reader.ReadUInt16();
+        uint offset = reader.ReadUInt32();
+        uint length = reader.ReadUInt32();
+        if (reader.ReadUInt16() != EntryTerminator)
+        {
+            throw new InvalidDataException("damaged directory tree");
+        }
+
+        byte[] preload = preloadBytes == 0 ? [] : reader.ReadBytes(preloadBytes);
+        if (preload.Length != preloadBytes)
+        {
+            throw new InvalidDataException("directory tree ends early");
+        }
+
+        return new Entry(archiveIndex, offset, length, preload);
     }
 
     private static string BuildPath(string folder, string name, string extension)
     {
-        string path = folder == " " ? string.Empty : folder + "/";
+        string path = folder == " " ? string.Empty : folder + Path.AltDirectorySeparatorChar;
         path += name == " " ? string.Empty : name;
         return extension == " " ? path : path + "." + extension;
     }

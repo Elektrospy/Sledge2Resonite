@@ -7,6 +7,12 @@ namespace Sledge2Resonite.Tests;
 
 internal static class VmtTests
 {
+    private const string BaseTextureKey = "$basetexture";
+    private const string ColorKey = "$color";
+    private const string PhongKey = "$phong";
+    private const string Proxies = "proxies";
+    private const string MissingKey = "$missing";
+
     public static void Register()
     {
         // --- parsing -----------------------------------------------------------------------------
@@ -14,7 +20,7 @@ internal static class VmtTests
         {
             var vmt = Vmt.Parse("\"VertexLitGeneric\"\n{\n\t\"$BaseTexture\" \"Models/Props/Crate\"\n}", "t");
             Assert.Equal("vertexlitgeneric", vmt.Shader);
-            Assert.Equal("Models/Props/Crate", vmt.GetString("$basetexture"));
+            Assert.Equal("Models/Props/Crate", vmt.GetString(BaseTextureKey));
             Assert.Equal("Models/Props/Crate", vmt.GetString("$BASETEXTURE"));
         });
 
@@ -28,13 +34,13 @@ internal static class VmtTests
         TestRunner.Add("does not treat backslashes in quoted paths as escapes", () =>
         {
             var vmt = Vmt.Parse("\"lightmappedgeneric\" { \"$basetexture\" \"models\\props\\x\" }", "t");
-            Assert.Equal("models\\props\\x", vmt.GetString("$basetexture"));
+            Assert.Equal("models\\props\\x", vmt.GetString(BaseTextureKey));
         });
 
         TestRunner.Add("reads unquoted keys and values", () =>
         {
             var vmt = Vmt.Parse("lightmappedgeneric\n{\n$basetexture brick/wall\n$surfaceprop brick\n}", "t");
-            Assert.Equal("brick/wall", vmt.GetString("$basetexture"));
+            Assert.Equal("brick/wall", vmt.GetString(BaseTextureKey));
             Assert.Equal("brick", vmt.GetString("$surfaceprop"));
         });
 
@@ -48,7 +54,7 @@ internal static class VmtTests
         {
             var vmt = Vmt.Parse("\"vertexlitgeneric\" { $model 1 \"$basetexture\" \"x\" }", "t");
             Assert.Equal("1", vmt.GetString("$model"));
-            Assert.Equal("x", vmt.GetString("$basetexture"));
+            Assert.Equal("x", vmt.GetString(BaseTextureKey));
         });
 
         TestRunner.Add("last duplicate key wins", () =>
@@ -68,7 +74,7 @@ internal static class VmtTests
         TestRunner.Add("recovers from an unterminated quote", () =>
         {
             var vmt = Vmt.Parse("\"vertexlitgeneric\"\n{\n\"$basetexture\" \"oops\n\"$alpha\" \"0.5\"\n}", "t");
-            Assert.Equal("oops", vmt.GetString("$basetexture"));
+            Assert.Equal("oops", vmt.GetString(BaseTextureKey));
             Assert.True(vmt.Diagnostics.Count > 0, "diagnostic expected");
         });
 
@@ -85,23 +91,23 @@ internal static class VmtTests
         TestRunner.Add("an unquoted [1 1 1] is a value, not a condition", () =>
         {
             var vmt = Vmt.Parse("\"vertexlitgeneric\" { $color [1 1 1] }", "t");
-            Assert.Equal("[1 1 1]", vmt.GetString("$color"));
+            Assert.Equal("[1 1 1]", vmt.GetString(ColorKey));
         });
 
         TestRunner.Add("prefixed keys: !gameconsole?$phong applies, gameconsole?$phong is dropped", () =>
         {
             var applied = Vmt.Parse("\"vertexlitgeneric\" { \"$phong\" \"0\" \"!gameconsole?$phong\" \"1\" }", "t");
-            Assert.Equal(1, applied.GetInt("$phong"));
+            Assert.Equal(1, applied.GetInt(PhongKey));
 
             var dropped = Vmt.Parse("\"vertexlitgeneric\" { \"$phong\" \"0\" \"gameconsole?$phong\" \"1\" }", "t");
-            Assert.Equal(0, dropped.GetInt("$phong"));
+            Assert.Equal(0, dropped.GetInt(PhongKey));
         });
 
         TestRunner.Add("prefixed keys with an unknown symbol are left alone", () =>
         {
             var vmt = Vmt.Parse("\"vertexlitgeneric\" { \"mystery?$phong\" \"1\" }", "t");
             Assert.True(vmt.Has("mystery?$phong"));
-            Assert.False(vmt.Has("$phong"));
+            Assert.False(vmt.Has(PhongKey));
         });
 
         TestRunner.Add(">=dx90 block overrides surrounding values, <dx90 block is discarded", () =>
@@ -109,7 +115,7 @@ internal static class VmtTests
             var vmt = Vmt.Parse(
                 "\"lightmappedgeneric\" { \"$basetexture\" \"low\" \">=dx90\" { \"$basetexture\" \"high\" } \"<dx90\" { \"$basetexture\" \"ancient\" } }",
                 "t");
-            Assert.Equal("high", vmt.GetString("$basetexture"));
+            Assert.Equal("high", vmt.GetString(BaseTextureKey));
         });
 
         TestRunner.Add("ordinary blocks such as proxies are kept", () =>
@@ -117,8 +123,8 @@ internal static class VmtTests
             var vmt = Vmt.Parse(
                 "\"vertexlitgeneric\" { \"$basetexture\" \"x\" \"proxies\" { \"animatedtexture\" { \"animatedtexturevar\" \"$basetexture\" } } }",
                 "t");
-            Assert.True(vmt.GetBlock("proxies") != null, "proxies block");
-            Assert.True(vmt.GetBlock("proxies").GetBlock("animatedtexture") != null, "nested block");
+            Assert.True(vmt.GetBlock(Proxies) != null, "proxies block");
+            Assert.True(vmt.GetBlock(Proxies).GetBlock("animatedtexture") != null, "nested block");
         });
 
         // --- patch materials ---------------------------------------------------------------------
@@ -130,10 +136,10 @@ internal static class VmtTests
             var vmt = Vmt.Parse(text, "t", path => path == "materials/base.vmt" ? BaseVmt : null);
 
             Assert.Equal("vertexlitgeneric", vmt.Shader);
-            Assert.Equal("patched", vmt.GetString("$basetexture"));
+            Assert.Equal("patched", vmt.GetString(BaseTextureKey));
             Assert.Equal("0.5", vmt.GetString("$alpha"));
-            Assert.Equal("[0 0 0]", vmt.GetString("$color"));
-            Assert.False(vmt.Has("$missing"), "replace must not add new parameters");
+            Assert.Equal("[0 0 0]", vmt.GetString(ColorKey));
+            Assert.False(vmt.Has(MissingKey), "replace must not add new parameters");
         });
 
         TestRunner.Add("patch: missing include reports a diagnostic", () =>
@@ -153,13 +159,13 @@ internal static class VmtTests
         TestRunner.Add("{255 128 0} is a 0-255 color", () =>
         {
             var vmt = Vmt.Parse("\"vertexlitgeneric\" { \"$color\" \"{255 128 0}\" }", "t");
-            Assert.Floats(new[] { 1f, 128 / 255f, 0f }, vmt.GetUnitVector("$color", 3), "{}");
+            Assert.Floats(new[] { 1f, 128 / 255f, 0f }, vmt.GetUnitVector(ColorKey, 3), "{}");
         });
 
         TestRunner.Add("[1 1 1] stays white instead of being divided by 255", () =>
         {
             var vmt = Vmt.Parse("\"vertexlitgeneric\" { \"$color\" \"[1 1 1]\" }", "t");
-            Assert.Floats(new[] { 1f, 1f, 1f }, vmt.GetUnitVector("$color", 3), "[]");
+            Assert.Floats(new[] { 1f, 1f, 1f }, vmt.GetUnitVector(ColorKey, 3), "[]");
         });
 
         TestRunner.Add("padded vector (TF2 sniper_lens)", () =>
@@ -171,7 +177,7 @@ internal static class VmtTests
         TestRunner.Add("floats inside braces still count as 0-255 (Portal 2 chell_nodraw)", () =>
         {
             var vmt = Vmt.Parse("\"vertexlitgeneric\" { \"$color\" \"{0.0 0.0 0.0}\" }", "t");
-            Assert.Floats(new[] { 0f, 0f, 0f }, vmt.GetUnitVector("$color", 3), "{0.0}");
+            Assert.Floats(new[] { 0f, 0f, 0f }, vmt.GetUnitVector(ColorKey, 3), "{0.0}");
         });
 
         TestRunner.Add("a single value is broadcast to gray and short vectors are padded", () =>
@@ -184,7 +190,7 @@ internal static class VmtTests
         TestRunner.Add("missing vector is null", () =>
         {
             var vmt = Vmt.Parse("\"vertexlitgeneric\" { }", "t");
-            Assert.Null(vmt.GetUnitVector("$color", 3), "absent");
+            Assert.Null(vmt.GetUnitVector(ColorKey, 3), "absent");
         });
 
         TestRunner.Add("lenient numbers: stray backtick and a vector where a scalar is expected", () =>
@@ -199,7 +205,7 @@ internal static class VmtTests
             var vmt = Vmt.Parse("\"vertexlitgeneric\" { \"$a\" \"1.0\" \"$b\" \"abc\" }", "t");
             Assert.Equal(1, vmt.GetInt("$a"));
             Assert.Equal(7, vmt.GetInt("$b", 7));
-            Assert.Equal(3, vmt.GetInt("$missing", 3));
+            Assert.Equal(3, vmt.GetInt(MissingKey, 3));
             Assert.True(vmt.GetBool("$a"));
         });
 
@@ -224,7 +230,7 @@ internal static class VmtTests
         TestRunner.Add("missing transform is null, defaults apply to omitted parts", () =>
         {
             var vmt = Vmt.Parse("\"vertexlitgeneric\" { \"$t\" \"scale 2 2\" }", "t");
-            Assert.Null(vmt.GetTransform("$missing"), "absent");
+            Assert.Null(vmt.GetTransform(MissingKey), "absent");
             TextureTransform t = vmt.GetTransform("$t");
             Assert.Floats(new[] { .5f, .5f, 0f }, new[] { t.Center.X, t.Center.Y, t.RotationDegrees });
         });
@@ -233,8 +239,8 @@ internal static class VmtTests
         TestRunner.Add("unread keys are reported", () =>
         {
             var vmt = Vmt.Parse("\"vertexlitgeneric\" { \"$basetexture\" \"x\" \"$phong\" \"1\" \"$rimlight\" \"1\" }", "t");
-            vmt.GetString("$basetexture");
-            vmt.GetBool("$phong");
+            vmt.GetString(BaseTextureKey);
+            vmt.GetBool(PhongKey);
             Assert.Equal("$rimlight", string.Join(",", vmt.UnreadKeys));
         });
 
@@ -262,12 +268,12 @@ internal static class VmtTests
 }";
             var vmt = Vmt.Parse(text, "dirt");
             Assert.Equal("lightmappedgeneric", vmt.Shader);
-            Assert.Equal("nature/dirtfloor004d", vmt.GetString("$basetexture"));
+            Assert.Equal("nature/dirtfloor004d", vmt.GetString(BaseTextureKey));
             Assert.Equal("env_cubemap", vmt.GetString("$envmap"));
-            Assert.Equal(1, vmt.GetInt("$phong"));
+            Assert.Equal(1, vmt.GetInt(PhongKey));
             Assert.False(vmt.Has("$ssbump"));
             Assert.Floats(new[] { .4f }, new[] { vmt.GetFloat("$detailblendfactor") });
-            Assert.True(vmt.GetBlock("proxies") != null, "proxies");
+            Assert.True(vmt.GetBlock(Proxies) != null, Proxies);
         });
     }
 }

@@ -6,6 +6,10 @@ namespace Sledge2Resonite.Tests;
 
 internal static class ProxyFolderTests
 {
+    private const string AlphaKey = "$alpha";
+    private const string SampleLine = "\"$a\" 1";
+    private const string OverTime = "over time";
+
     private static Vmt Material(string parameters, string proxies) =>
         Vmt.Parse("\"vertexlitgeneric\" { \"$basetexture\" \"a/b\" " + parameters + " \"Proxies\" { " + proxies + " } }", "t");
 
@@ -20,7 +24,7 @@ internal static class ProxyFolderTests
             ProxyReport report = ProxyFolder.Apply(vmt);
             Assert.Equal(2, report.Folded.Count);
             Assert.Equal(0, report.Unsupported.Count);
-            Assert.Equal(0.25f, vmt.GetFloat("$alpha"));
+            Assert.Equal(0.25f, vmt.GetFloat(AlphaKey));
             Assert.Floats(new[] { 1f, 0.5f, 0.25f }, vmt.GetUnitVector("$color", 3));
         });
 
@@ -61,7 +65,7 @@ internal static class ProxyFolderTests
 
         TestRunner.Add("proxies: Divide by zero is reported, not folded", () =>
         {
-            Vmt vmt = Material("\"$a\" 1", "\"Divide\" { \"srcVar1\" \"$a\" \"srcVar2\" \"0\" \"resultVar\" \"$q\" }");
+            Vmt vmt = Material(SampleLine, "\"Divide\" { \"srcVar1\" \"$a\" \"srcVar2\" \"0\" \"resultVar\" \"$q\" }");
             ProxyReport report = ProxyFolder.Apply(vmt);
             Assert.Equal(0, report.Folded.Count);
             Assert.True(report.Unsupported.Single().Contains("divides by zero"));
@@ -98,21 +102,21 @@ internal static class ProxyFolderTests
             Assert.Equal(0, report.Folded.Count);
             Assert.Equal(1, report.Unsupported.Count);
             Assert.True(report.Unsupported[0].Contains("Sine") || report.Unsupported[0].Contains("sine"));
-            Assert.True(report.Unsupported[0].Contains("over time"));
-            Assert.True(report.Unsupported[0].Contains("$alpha"));
-            Assert.Equal(0.8f, vmt.GetFloat("$alpha"));
+            Assert.True(report.Unsupported[0].Contains(OverTime));
+            Assert.True(report.Unsupported[0].Contains(AlphaKey));
+            Assert.Equal(0.8f, vmt.GetFloat(AlphaKey));
         });
 
         TestRunner.Add("proxies: LinearRamp, noise and game driven proxies are reported with their reason", () =>
         {
-            Vmt vmt = Material("\"$a\" 1",
+            Vmt vmt = Material(SampleLine,
                 "\"LinearRamp\" { \"rate\" 1 \"initialValue\" 0 \"resultVar\" \"$b\" } " +
                 "\"UniformNoise\" { \"resultVar\" \"$c\" } " +
                 "\"PlayerProximity\" { \"scale\" 1 \"resultVar\" \"$d\" }");
             ProxyReport report = ProxyFolder.Apply(vmt);
             Assert.Equal(3, report.Unsupported.Count);
-            Assert.True(report.Unsupported[0].Contains("over time"));
-            Assert.True(report.Unsupported[1].Contains("over time"));
+            Assert.True(report.Unsupported[0].Contains(OverTime));
+            Assert.True(report.Unsupported[1].Contains(OverTime));
             Assert.True(report.Unsupported[2].Contains("at run time"));
         });
 
@@ -124,12 +128,12 @@ internal static class ProxyFolderTests
             ProxyReport report = ProxyFolder.Apply(vmt);
             Assert.Equal(0, report.Folded.Count);
             Assert.Equal(2, report.Unsupported.Count);
-            Assert.Equal(0.8f, vmt.GetFloat("$alpha"));
+            Assert.Equal(0.8f, vmt.GetFloat(AlphaKey));
         });
 
         TestRunner.Add("proxies: unknown proxies are reported as not supported", () =>
         {
-            Vmt vmt = Material("\"$a\" 1", "\"SomeFutureProxy\" { \"resultVar\" \"$z\" }");
+            Vmt vmt = Material(SampleLine, "\"SomeFutureProxy\" { \"resultVar\" \"$z\" }");
             ProxyReport report = ProxyFolder.Apply(vmt);
             Assert.True(report.Unsupported.Single().Contains("not supported"));
         });
@@ -145,7 +149,7 @@ internal static class ProxyFolderTests
 
         TestRunner.Add("proxies: a missing input, a missing result or a non-number is reported, not a crash", () =>
         {
-            Vmt vmt = Material("\"$a\" 1",
+            Vmt vmt = Material(SampleLine,
                 "\"Add\" { \"srcVar1\" \"$missing\" \"srcVar2\" \"1\" \"resultVar\" \"$r1\" } " +
                 "\"Add\" { \"srcVar1\" \"1\" \"srcVar2\" \"1\" } " +
                 "\"Add\" { \"srcVar1\" \"abc\" \"srcVar2\" \"1\" \"resultVar\" \"$r3\" }");

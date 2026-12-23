@@ -97,7 +97,7 @@ internal static class GameInfo
     public static List<string> SplitLocations(string setting)
     {
         var result = new List<string>();
-        foreach (string part in (setting ?? string.Empty).Split(new[] { ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries))
+        foreach (string part in (setting ?? string.Empty).Split([';', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries))
         {
             string location = part.Trim().Trim('"', '\'').Trim().Replace('\\', '/');
             if (location.Length > 0)

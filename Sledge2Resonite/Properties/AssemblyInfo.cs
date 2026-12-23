@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("The Science Team")]
 [assembly: AssemblyProduct("Sledge2Resonite")]
-[assembly: AssemblyCopyright("Copyright ©  2023")]
+[assembly: AssemblyCopyright("Copyright ©  2026 The Science Team")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 

@@ -39,9 +39,7 @@ internal enum CubeFace
 }
 
 /// <summary>One face of a skybox and what has to be done to its image to sit in the Resonite cubemap.</summary>
-/// <param name="Source">The Source face.</param>
-/// <param name="Cube">Where it goes in the cubemap.</param>
-/// <param name="QuarterTurns">Clockwise quarter turns to rotate the image by (0 to 3).</param>
+/// <summary>Maps a Source face to a cubemap face and specifies its clockwise rotation in quarter turns (0 to 3).</summary>
 internal readonly record struct SkyFaceSlot(SkyFace Source, CubeFace Cube, int QuarterTurns);
 
 /// <summary>A complete skybox found among dropped files: the six material files of one sky.</summary>
@@ -90,12 +88,12 @@ internal static class SkyFaces
             return false;
         }
 
-        string suffix = materialName.Substring(materialName.Length - 2);
+        string suffix = materialName[^2..];
         foreach ((string candidate, SkyFace value) in Suffixes)
         {
             if (string.Equals(suffix, candidate, StringComparison.OrdinalIgnoreCase))
             {
-                skyName = materialName.Substring(0, materialName.Length - 2);
+                skyName = materialName[..^2];
                 face = value;
                 return true;
             }
@@ -200,15 +198,15 @@ internal static class SkyFaces
     /// </summary>
     /// <param name="upQuarterTurns">Clockwise quarter turns of the "up" image, any integer (taken modulo 4).</param>
     /// <param name="downQuarterTurns">Clockwise quarter turns of the "dn" image, any integer (taken modulo 4).</param>
-    public static IReadOnlyList<SkyFaceSlot> Layout(int upQuarterTurns, int downQuarterTurns) => new[]
-    {
-        new SkyFaceSlot(SkyFace.Right, CubeFace.NegX, 0),
-        new SkyFaceSlot(SkyFace.Left, CubeFace.PosX, 0),
-        new SkyFaceSlot(SkyFace.Up, CubeFace.PosY, Normalize(upQuarterTurns)),
-        new SkyFaceSlot(SkyFace.Down, CubeFace.NegY, Normalize(downQuarterTurns)),
-        new SkyFaceSlot(SkyFace.Front, CubeFace.PosZ, 0),
-        new SkyFaceSlot(SkyFace.Back, CubeFace.NegZ, 0),
-    };
+    public static IReadOnlyList<SkyFaceSlot> Layout(int upQuarterTurns, int downQuarterTurns) =>
+        [
+            new SkyFaceSlot(SkyFace.Right, CubeFace.NegX, 0),
+            new SkyFaceSlot(SkyFace.Left, CubeFace.PosX, 0),
+            new SkyFaceSlot(SkyFace.Up, CubeFace.PosY, Normalize(upQuarterTurns)),
+            new SkyFaceSlot(SkyFace.Down, CubeFace.NegY, Normalize(downQuarterTurns)),
+            new SkyFaceSlot(SkyFace.Front, CubeFace.PosZ, 0),
+            new SkyFaceSlot(SkyFace.Back, CubeFace.NegZ, 0),
+        ];
 
     /// <summary>
     /// The color of a sky face that has no texture, as RGB bytes: its "$color" (an unlit material without a texture

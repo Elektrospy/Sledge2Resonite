@@ -10,6 +10,7 @@ using Sledge2Resonite.Pcf;
 using Sledge2Resonite.Textures;
 using Sledge2Resonite.Utilities;
 using Sledge2Resonite.Valve;
+using static Sledge2Resonite.ModLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -36,41 +37,20 @@ internal static class ParticleImporter
         string name = Path.GetFileNameWithoutExtension(path);
 
         progress.Report(ImportPhases.Load.Start, "Reading the particle file");
-        PcfFile file;
-        try
+        PcfFile file = await ReadPcfAsync(path, progress);
+        if (file == null)
         {
-            file = PcfFile.Read(File.ReadAllBytes(path));
-        }
-        catch (Exception ex) when (ex is DmxFormatException or IOException or UnauthorizedAccessException)
-        {
-            ModLog.Error($"Reading {path} failed: {ex.Message}");
-            progress.Fail("The particle file could not be read: " + ex.Message);
             return;
         }
 
         PcfSelectionResult selection = PcfSelection.Select(file, ModSettings.PcfNameFilter, ModSettings.PcfSystemLimit);
-        if (selection.Roots.Count == 0)
+        if (!ReportSelection(selection, file, name, progress))
         {
-            string reason = file.Systems.Count == 0 ? "The file has no particle systems" : "No particle system matches the name filter";
-            ModLog.Info($"{name}: {reason} ({file.Systems.Count} systems in the file)");
-            progress.Fail(reason);
             return;
         }
 
-        if (selection.LeftOut > 0)
-        {
-            ModLog.Info($"{name}: {selection.LeftOut} more effects than the limit of {ModSettings.PcfSystemLimit}, not imported. Raise 'pcfSystemLimit' or set 'pcfNameFilter' to choose.");
-        }
-
         List<ParticlePlan> plans = selection.Roots.Select(root => ParticlePlanner.PlanEffect(file, root)).ToList();
-        foreach (ParticlePlan plan in plans)
-        {
-            foreach (string line in ParticleReport.DescribeAll(plan))
-            {
-                ModLog.Info(line);
-            }
-        }
-
+        ReportPlans(plans);
         progress.Report(ImportPhases.Load.End, $"{plans.Count} effects read");
 
         await default(ToWorld);
@@ -84,16 +64,78 @@ internal static class ParticleImporter
         grid.Place(root);
         await progress.AttachAsync(root);
 
-        // The materials before the effects, because the renderers refer to them. They go straight onto slots of their own
-        // below the effect, without material orbs.
+        (var materials, var sheets, var materialPaths) = await ConvertMaterialsAsync(plans, path, root, progress);
+
+        await default(ToWorld);
+        progress.Report(ImportPhases.Maps.Start, "Building the particle systems");
+
+        int built = BuildEffects(root, plans, materials, sheets);
+        if (built == 0)
+        {
+            progress.Fail("No particle effect could be built, see the log");
+            return;
+        }
+
+        ModLog.Info($"{name}: {built} of {plans.Count} effects built with {materials.Count} of {materialPaths.Count} materials");
+        progress.Done($"Imported {built} particle effects from {name}");
+    }
+
+    private static async Task<PcfFile> ReadPcfAsync(string path, ImportProgress progress)
+    {
+        try
+        {
+            return PcfFile.Read(await File.ReadAllBytesAsync(path));
+        }
+        catch (Exception ex) when (ex is DmxFormatException or IOException or UnauthorizedAccessException)
+        {
+            ModLog.Error($"Reading {path} failed: {ex.Message}");
+            progress.Fail("The particle file could not be read: " + ex.Message);
+            return null;
+        }
+    }
+
+    private static bool ReportSelection(PcfSelectionResult selection, PcfFile file, string name, ImportProgress progress)
+    {
+        if (selection.Roots.Count == 0)
+        {
+            string reason = file.Systems.Count == 0 ? "The file has no particle systems" : "No particle system matches the name filter";
+            ModLog.Info($"{name}: {reason} ({file.Systems.Count} systems in the file)");
+            progress.Fail(reason);
+            return false;
+        }
+
+        if (selection.LeftOut > 0)
+        {
+            ModLog.Info($"{name}: {selection.LeftOut} more effects than the limit of {ModSettings.PcfSystemLimit}, not imported. Raise 'pcfSystemLimit' or set 'pcfNameFilter' to choose.");
+        }
+
+        return true;
+    }
+
+    private static void ReportPlans(List<ParticlePlan> plans)
+    {
+        foreach (ParticlePlan plan in plans)
+        {
+            foreach (string line in ParticleReport.DescribeAll(plan).Concat(ParticleReport.DescribeNotes(plan)))
+            {
+                ModLog.Info(line);
+            }
+        }
+    }
+
+    private static async Task<(Dictionary<string, IAssetProvider<Material>> Materials,
+        Dictionary<string, SpriteSheet> Sheets, List<string> Paths)> ConvertMaterialsAsync(
+        List<ParticlePlan> plans, string path, Slot root, ImportProgress progress)
+    {
         Slot materialsRoot = root.AddSlot("Materials", true);
         ContentManager content = ContentManager.ForImportedFile(PcfSelection.ContentAnchor(path), ModSettings.ContentSearchPaths, ModSettings.SearchSteamLibraries, ModSettings.SteamPath);
         List<string> materialPaths = plans.SelectMany(MaterialPaths).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var materials = new Dictionary<string, IAssetProvider<Material>>(StringComparer.OrdinalIgnoreCase);
         var sheets = new Dictionary<string, SpriteSheet>(StringComparer.OrdinalIgnoreCase);
+
         for (int i = 0; i < materialPaths.Count; i++)
         {
-            float fraction = ImportPhases.Textures.Start + (ImportPhases.Textures.End - ImportPhases.Textures.Start) * i / materialPaths.Count;
+            float fraction = ImportPhases.Textures.Start + ((ImportPhases.Textures.End - ImportPhases.Textures.Start) * i / materialPaths.Count);
             progress.Report(fraction, $"Converting material {materialPaths[i]}");
             (IAssetProvider<Material> material, SpriteSheet sheet) = await ConvertMaterialAsync(materialPaths[i], content, materialsRoot);
             if (material != null)
@@ -106,11 +148,15 @@ internal static class ParticleImporter
             }
         }
 
-        await default(ToWorld);
-        progress.Report(ImportPhases.Maps.Start, "Building the particle systems");
+        return (materials, sheets, materialPaths);
+    }
 
+    private static int BuildEffects(Slot root, List<ParticlePlan> plans,
+        Dictionary<string, IAssetProvider<Material>> materials, Dictionary<string, SpriteSheet> sheets)
+    {
         Func<string, IAssetProvider<Material>> materialFor = path => materials.GetValueOrDefault(path);
         int built = 0;
+
         foreach (ParticlePlan plan in plans)
         {
             try
@@ -126,19 +172,11 @@ internal static class ParticleImporter
             }
             catch (Exception ex)
             {
-                // An effect that fails does not stop the ones after it.
                 ModLog.Error($"Building the particle effect '{plan.Name}' failed: {ex}");
             }
         }
 
-        if (built == 0)
-        {
-            progress.Fail("No particle effect could be built, see the log");
-            return;
-        }
-
-        ModLog.Info($"{name}: {built} of {plans.Count} effects built with {materials.Count} of {materialPaths.Count} materials");
-        progress.Done($"Imported {built} particle effects from {name}");
+        return built;
     }
 
     /// <summary>The material paths an effect and its children use, as the file has them ("particle/smoke1/smoke1").</summary>

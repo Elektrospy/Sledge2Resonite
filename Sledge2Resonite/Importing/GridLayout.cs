@@ -43,8 +43,8 @@ internal static class GridLayout
         int column = index % perRow;
         int row = index / perRow;
 
-        float x = (column - (columns - 1) / 2f) * spacing;
-        float y = (row - (rows - 1) / 2f) * spacing;
+        float x = (column - ((columns - 1) / 2f)) * spacing;
+        float y = (row - ((rows - 1) / 2f)) * spacing;
         return (x, y);
     }
 

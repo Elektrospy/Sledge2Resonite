@@ -16,6 +16,8 @@ internal readonly record struct SteamGame(string Name, string GameInfoPath);
 /// </summary>
 internal static class SteamLibraries
 {
+    private const string SteamFolderName = "Steam";
+
     private static readonly Regex PathLine = new("\"path\"\\s+\"((?:[^\"\\\\]|\\\\.)*)\"", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>The places Steam is usually installed on this system. Only the ones that exist are returned.</summary>
@@ -25,18 +27,27 @@ internal static class SteamLibraries
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (OperatingSystem.IsWindows())
         {
-            candidates.Add(Path.Combine(Environment.GetEnvironmentVariable("ProgramFiles(x86)") ?? @"C:\Program Files (x86)", "Steam"));
-            candidates.Add(Path.Combine(Environment.GetEnvironmentVariable("ProgramFiles") ?? @"C:\Program Files", "Steam"));
+            string programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            if (!string.IsNullOrEmpty(programFilesX86))
+            {
+                candidates.Add(Path.Combine(programFilesX86, SteamFolderName));
+            }
+
+            string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            if (!string.IsNullOrEmpty(programFiles))
+            {
+                candidates.Add(Path.Combine(programFiles, SteamFolderName));
+            }
         }
         else if (OperatingSystem.IsMacOS())
         {
-            candidates.Add(Path.Combine(home, "Library", "Application Support", "Steam"));
+            candidates.Add(Path.Combine(home, "Library", "Application Support", SteamFolderName));
         }
         else
         {
             candidates.Add(Path.Combine(home, ".steam", "steam"));
-            candidates.Add(Path.Combine(home, ".local", "share", "Steam"));
-            candidates.Add(Path.Combine(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"));
+            candidates.Add(Path.Combine(home, ".local", "share", SteamFolderName));
+            candidates.Add(Path.Combine(home, ".var", "app", "com.valvesoftware.Steam", ".local", "share", SteamFolderName));
         }
 
         return candidates.Where(Directory.Exists).ToList();

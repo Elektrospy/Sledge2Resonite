@@ -14,6 +14,34 @@ namespace Sledge2Resonite.Tests;
 /// </summary>
 internal static class ParticlePlanTests
 {
+    private const string ChildText = "child";
+    private const string MaterialText = "material";
+    private const string Emitters = "emitters";
+    private const string EmitContinuously = "emit_continuously";
+    private const string EmitInstantaneously = "emit_instantaneously";
+    private const string NumToEmit = "num_to_emit";
+    private const string Initializers = "initializers";
+    private const string LifetimeRandom = "Lifetime Random";
+    private const string LifetimeMin = "lifetime_min";
+    private const string LifetimeMax = "lifetime_max";
+    private const string RadiusRandom = "Radius Random";
+    private const string RemapNoiseToScalar = "Remap Noise to Scalar";
+    private const string PositionWithinSphereRandom = "Position Within Sphere Random";
+    private const string Operators = "operators";
+    private const string RadiusScale = "Radius Scale";
+    private const string AlphaFadeAndDecay = "Alpha Fade and Decay";
+    private const string Renderers = "renderers";
+    private const string RenderAnimatedSprites = "render_animated_sprites";
+    private const string NoiseScalar = "Noise Scalar";
+    private const string Forces = "forces";
+    private const string OperatorStartFadein = "operator start fadein";
+    private const string Smoke = "smoke";
+    private const string Spark = "spark";
+    private const string NumToEmitMinimum = "num_to_emit_minimum";
+    private const string AlphaFadeInRandom = "Alpha Fade In Random";
+    private const string ProportionalParameter = "proportional 0/1";
+    private const string ControlPoints = "control points";
+
     private const float U = SourceSpace.MetersPerUnit;
 
     /// <summary>Builds a file with systems and their functions.</summary>
@@ -80,8 +108,8 @@ internal static class ParticlePlanTests
                     var entries = new List<DmxTestWriter.WElement>();
                     foreach (var (_, child, delay) in mine)
                     {
-                        DmxTestWriter.WElement entry = w.Add("DmeParticleChild", child == null ? "x" : "child");
-                        w.Element(entry, "child", child);
+                        DmxTestWriter.WElement entry = w.Add("DmeParticleChild", child == null ? "x" : ChildText);
+                        w.Element(entry, ChildText, child);
                         DmxTestWriter.Float(entry, "delay", delay);
                         entries.Add(entry);
                     }
@@ -122,7 +150,7 @@ internal static class ParticlePlanTests
                 DmxTestWriter.Color(s, "color", 255, 128, 0, 51);
                 DmxTestWriter.Int(s, "max_particles", 40);
                 DmxTestWriter.Int(s, "initial_particles", 5);
-                DmxTestWriter.Str(s, "material", "particle/fire/fire");
+                DmxTestWriter.Str(s, MaterialText, "particle/fire/fire");
             });
             Near(10f * 2f * U, plan.Size.Min, "size");
             Near(1f, plan.Color.X, "red");
@@ -138,14 +166,14 @@ internal static class ParticlePlanTests
         {
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "emitters", "emit_continuously", e =>
+                b.Fn(s, Emitters, EmitContinuously, e =>
                 {
                     DmxTestWriter.Float(e, "emission_rate", 30f);
                     DmxTestWriter.Float(e, "emission_start_time", 0.5f);
                     DmxTestWriter.Float(e, "emission_duration", 2f);
                 });
-                b.Fn(s, "emitters", "emit_continuously");
-                b.Fn(s, "emitters", "emit_instantaneously", e => DmxTestWriter.Int(e, "num_to_emit", 12));
+                b.Fn(s, Emitters, EmitContinuously);
+                b.Fn(s, Emitters, EmitInstantaneously, e => DmxTestWriter.Int(e, NumToEmit, 12));
             });
             Assert.Equal(2, plan.Rates.Count);
             Assert.Equal(new EmissionRate(30f, 0.5f, 2f), plan.Rates[0]);
@@ -165,24 +193,24 @@ internal static class ParticlePlanTests
 
         TestRunner.Add("Particles: lifetime random keeps min below max and a missing renderer parameter keeps its default", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "initializers", "Lifetime Random", e =>
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Initializers, LifetimeRandom, e =>
             {
-                DmxTestWriter.Float(e, "lifetime_min", 3f);
-                DmxTestWriter.Float(e, "lifetime_max", 1f);
+                DmxTestWriter.Float(e, LifetimeMin, 3f);
+                DmxTestWriter.Float(e, LifetimeMax, 1f);
             }));
             Assert.Equal(new FloatRange(1f, 3f), plan.Lifetime.Value);
         });
 
         TestRunner.Add("Particles: function names are found without regard to case", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "initializers", "lifetime random", e => DmxTestWriter.Float(e, "lifetime_max", 2f)));
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Initializers, "lifetime random", e => DmxTestWriter.Float(e, LifetimeMax, 2f)));
             Assert.Equal(2f, plan.Lifetime.Value.Max);
             Assert.Equal(0, plan.Unsupported.Count);
         });
 
         TestRunner.Add("Particles: radius random becomes a full size in metres, with the Source defaults 1 to 20", () =>
         {
-            ParticlePlan set = PlanOf((b, s) => b.Fn(s, "initializers", "Radius Random", e =>
+            ParticlePlan set = PlanOf((b, s) => b.Fn(s, Initializers, RadiusRandom, e =>
             {
                 DmxTestWriter.Float(e, "radius_min", 4f);
                 DmxTestWriter.Float(e, "radius_max", 8f);
@@ -190,16 +218,16 @@ internal static class ParticlePlanTests
             Near(8f * U, set.Size.Min, "min");
             Near(16f * U, set.Size.Max, "max");
 
-            ParticlePlan defaults = PlanOf((b, s) => b.Fn(s, "initializers", "Radius Random"));
+            ParticlePlan defaults = PlanOf((b, s) => b.Fn(s, Initializers, RadiusRandom));
             Near(2f * U, defaults.Size.Min, "default min");
             Near(40f * U, defaults.Size.Max, "default max");
         });
 
         TestRunner.Add("Particles: a random exponent other than 1 is noted, not applied", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "initializers", "Radius Random", e => DmxTestWriter.Float(e, "radius_random_exponent", 2f)));
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Initializers, RadiusRandom, e => DmxTestWriter.Float(e, "radius_random_exponent", 2f)));
             Assert.True(plan.Notes.Any(n => n.Contains("random exponent")));
-            ParticlePlan plain = PlanOf((b, s) => b.Fn(s, "initializers", "Radius Random"));
+            ParticlePlan plain = PlanOf((b, s) => b.Fn(s, Initializers, RadiusRandom));
             Assert.False(plain.Notes.Any(n => n.Contains("random exponent")));
         });
 
@@ -207,12 +235,12 @@ internal static class ParticlePlanTests
         {
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "initializers", "Alpha Random", e =>
+                b.Fn(s, Initializers, "Alpha Random", e =>
                 {
                     DmxTestWriter.Int(e, "alpha_min", 51);
                     DmxTestWriter.Int(e, "alpha_max", 255);
                 });
-                b.Fn(s, "initializers", "Color Random", e =>
+                b.Fn(s, Initializers, "Color Random", e =>
                 {
                     DmxTestWriter.Color(e, "color1", 255, 0, 0, 255);
                     DmxTestWriter.Color(e, "color2", 0, 0, 255, 255);
@@ -223,7 +251,7 @@ internal static class ParticlePlanTests
             Near(new Vector3(1, 0, 0), plan.Color, "colour");
             Near(new Vector3(0, 0, 1), plan.ColorRandomTo.Value, "second colour");
 
-            ParticlePlan same = PlanOf((b, s) => b.Fn(s, "initializers", "Color Random"));
+            ParticlePlan same = PlanOf((b, s) => b.Fn(s, Initializers, "Color Random"));
             Assert.True(same.ColorRandomTo == null, "equal colours need no second colour");
         });
 
@@ -231,13 +259,13 @@ internal static class ParticlePlanTests
         {
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "initializers", "Remap Noise to Scalar", e =>
+                b.Fn(s, Initializers, RemapNoiseToScalar, e =>
                 {
                     DmxTestWriter.Int(e, "output field", 7);
                     DmxTestWriter.Float(e, "output minimum", 0f);
                     DmxTestWriter.Float(e, "output maximum", 20f);
                 });
-                b.Fn(s, "initializers", "Alpha Random", e =>
+                b.Fn(s, Initializers, "Alpha Random", e =>
                 {
                     DmxTestWriter.Int(e, "alpha_min", 5);
                     DmxTestWriter.Int(e, "alpha_max", 10);
@@ -245,21 +273,21 @@ internal static class ParticlePlanTests
             });
             Assert.Equal(new FloatRange(1f, 1f), plan.Alpha);
 
-            ParticlePlan radius = PlanOf((b, s) => b.Fn(s, "initializers", "Remap Noise to Scalar", e => DmxTestWriter.Int(e, "output field", 3)));
-            Assert.True(radius.Unsupported.Any(u => u.Name == "Remap Noise to Scalar"));
+            ParticlePlan radius = PlanOf((b, s) => b.Fn(s, Initializers, RemapNoiseToScalar, e => DmxTestWriter.Int(e, "output field", 3)));
+            Assert.True(radius.Unsupported.Any(u => u.Name == RemapNoiseToScalar));
         });
 
         TestRunner.Add("Particles: rotation random and rotation speed random", () =>
         {
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "initializers", "Rotation Random", e =>
+                b.Fn(s, Initializers, "Rotation Random", e =>
                 {
                     DmxTestWriter.Float(e, "rotation_initial", 10f);
                     DmxTestWriter.Float(e, "rotation_offset_min", -5f);
                     DmxTestWriter.Float(e, "rotation_offset_max", 5f);
                 });
-                b.Fn(s, "initializers", "Rotation Speed Random", e =>
+                b.Fn(s, Initializers, "Rotation Speed Random", e =>
                 {
                     DmxTestWriter.Float(e, "rotation_speed_constant", 20f);
                     DmxTestWriter.Float(e, "rotation_speed_random_min", -10f);
@@ -271,13 +299,13 @@ internal static class ParticlePlanTests
             Assert.Equal(new FloatRange(10f, 30f), plan.Spin);
             Assert.False(plan.SpinFlipsDirection);
 
-            ParticlePlan wide = PlanOf((b, s) => b.Fn(s, "initializers", "Rotation Random"));
+            ParticlePlan wide = PlanOf((b, s) => b.Fn(s, Initializers, "Rotation Random"));
             Assert.Equal(new FloatRange(0f, 360f), wide.Roll);
         });
 
         TestRunner.Add("Particles: sequence random is the range of sprite sheet frames", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "initializers", "Sequence Random", e =>
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Initializers, "Sequence Random", e =>
             {
                 DmxTestWriter.Int(e, "sequence_min", 2);
                 DmxTestWriter.Int(e, "sequence_max", 5);
@@ -287,7 +315,7 @@ internal static class ParticlePlanTests
 
         TestRunner.Add("Particles: position within sphere gives radius, speed and local velocity in Resonite axes", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "initializers", "Position Within Sphere Random", e =>
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Initializers, PositionWithinSphereRandom, e =>
             {
                 DmxTestWriter.Float(e, "distance_min", 10f);
                 DmxTestWriter.Float(e, "distance_max", 20f);
@@ -310,8 +338,8 @@ internal static class ParticlePlanTests
         {
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "initializers", "Position Within Sphere Random", e => DmxTestWriter.Vector3(e, "distance_bias", 1, 1, 0));
-                b.Fn(s, "initializers", "Position Within Box Random", e =>
+                b.Fn(s, Initializers, PositionWithinSphereRandom, e => DmxTestWriter.Vector3(e, "distance_bias", 1, 1, 0));
+                b.Fn(s, Initializers, "Position Within Box Random", e =>
                 {
                     DmxTestWriter.Vector3(e, "min", -10, -20, 0);
                     DmxTestWriter.Vector3(e, "max", 10, 20, 30);
@@ -324,7 +352,7 @@ internal static class ParticlePlanTests
 
         TestRunner.Add("Particles: a box is turned into Resonite axes and min stays below max after the sign change", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "initializers", "Position Within Box Random", e =>
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Initializers, "Position Within Box Random", e =>
             {
                 DmxTestWriter.Vector3(e, "min", -10, -20, 0);
                 DmxTestWriter.Vector3(e, "max", 10, 20, 30);
@@ -336,7 +364,7 @@ internal static class ParticlePlanTests
 
         TestRunner.Add("Particles: movement basic gives gravity in metres a second squared with Resonite up", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "operators", "Movement Basic", e =>
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Operators, "Movement Basic", e =>
             {
                 DmxTestWriter.Vector3(e, "gravity", 0, 0, -800);
                 DmxTestWriter.Float(e, "drag", 0.25f);
@@ -349,14 +377,14 @@ internal static class ParticlePlanTests
         {
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "operators", "Radius Scale", e =>
+                b.Fn(s, Operators, RadiusScale, e =>
                 {
                     DmxTestWriter.Float(e, "start_time", 0f);
                     DmxTestWriter.Float(e, "end_time", 1f);
                     DmxTestWriter.Float(e, "radius_start_scale", 1f);
                     DmxTestWriter.Float(e, "radius_end_scale", 3f);
                 });
-                b.Fn(s, "operators", "Radius Scale", e =>
+                b.Fn(s, Operators, RadiusScale, e =>
                 {
                     DmxTestWriter.Float(e, "start_time", 0.5f);
                     DmxTestWriter.Float(e, "end_time", 1f);
@@ -371,7 +399,7 @@ internal static class ParticlePlanTests
 
         TestRunner.Add("Particles: alpha fade and decay fades in, holds, fades out", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "operators", "Alpha Fade and Decay", e =>
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Operators, AlphaFadeAndDecay, e =>
             {
                 DmxTestWriter.Float(e, "start_alpha", 0f);
                 DmxTestWriter.Float(e, "end_alpha", 0f);
@@ -390,13 +418,13 @@ internal static class ParticlePlanTests
 
         TestRunner.Add("Particles: a fade that ends before the end of life is noted", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "operators", "Alpha Fade and Decay", e => DmxTestWriter.Float(e, "end_fade_out_time", 0.8f)));
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Operators, AlphaFadeAndDecay, e => DmxTestWriter.Float(e, "end_fade_out_time", 0.8f)));
             Assert.True(plan.Notes.Any(n => n.Contains("kills particles")));
         });
 
         TestRunner.Add("Particles: colour fade keeps its target and times", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "operators", "Color Fade", e =>
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Operators, "Color Fade", e =>
             {
                 DmxTestWriter.Color(e, "color_fade", 0, 255, 0, 255);
                 DmxTestWriter.Float(e, "fade_start_time", 0.25f);
@@ -411,7 +439,7 @@ internal static class ParticlePlanTests
 
         TestRunner.Add("Particles: the sprite renderer gives the kind, the sheet rate and the alignment note", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "renderers", "render_animated_sprites", e =>
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Renderers, RenderAnimatedSprites, e =>
             {
                 DmxTestWriter.Float(e, "animation rate", 12f);
                 DmxTestWriter.Bool(e, "use animation rate as FPS", true);
@@ -423,29 +451,29 @@ internal static class ParticlePlanTests
             Assert.False(plan.SheetFitsLifetime);
             Assert.True(plan.Notes.Any(n => n.Contains("orientation_type")));
 
-            ParticlePlan defaults = PlanOf((b, s) => b.Fn(s, "renderers", "render_animated_sprites"));
+            ParticlePlan defaults = PlanOf((b, s) => b.Fn(s, Renderers, RenderAnimatedSprites));
             Near(0.1f, defaults.SheetRate.Value, "default rate");
             Assert.False(defaults.SheetRateIsFps);
         });
 
         TestRunner.Add("Particles: trail, rope and model renderers", () =>
         {
-            Assert.Equal(ParticleRendererKind.Trail, PlanOf((b, s) => b.Fn(s, "renderers", "render_sprite_trail")).Renderer);
-            Assert.Equal(ParticleRendererKind.Rope, PlanOf((b, s) => b.Fn(s, "renderers", "render_rope")).Renderer);
-            Assert.Equal(ParticleRendererKind.ModelPlaceholder, PlanOf((b, s) => b.Fn(s, "renderers", "render_models")).Renderer);
+            Assert.Equal(ParticleRendererKind.Trail, PlanOf((b, s) => b.Fn(s, Renderers, "render_sprite_trail")).Renderer);
+            Assert.Equal(ParticleRendererKind.Rope, PlanOf((b, s) => b.Fn(s, Renderers, "render_rope")).Renderer);
+            Assert.Equal(ParticleRendererKind.ModelPlaceholder, PlanOf((b, s) => b.Fn(s, Renderers, "render_models")).Renderer);
         });
 
         TestRunner.Add("Particles: functions without a rule are listed with their list and a reason, forces and constraints too", () =>
         {
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "operators", "Noise Scalar");
-                b.Fn(s, "forces", "Turbulence Force");
+                b.Fn(s, Operators, NoiseScalar);
+                b.Fn(s, Forces, "Turbulence Force");
                 b.Fn(s, "constraints", "Collision via traces");
             });
             Assert.Equal(3, plan.Unsupported.Count);
-            Assert.Equal("operators", plan.Unsupported[0].List);
-            Assert.Equal("Noise Scalar", plan.Unsupported[0].Name);
+            Assert.Equal(Operators, plan.Unsupported[0].List);
+            Assert.Equal(NoiseScalar, plan.Unsupported[0].Name);
             Assert.True(plan.Unsupported[1].Reason.Contains("17e"));
             Assert.True(plan.Unsupported[2].Reason.Contains("world"));
         });
@@ -454,8 +482,8 @@ internal static class ParticlePlanTests
         {
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "operators", "Lifespan Decay");
-                b.Fn(s, "operators", "Rotation Basic");
+                b.Fn(s, Operators, "Lifespan Decay");
+                b.Fn(s, Operators, "Rotation Basic");
             });
             Assert.Equal(0, plan.Unsupported.Count);
             Assert.Equal(0, plan.Unread.Count);
@@ -463,28 +491,28 @@ internal static class ParticlePlanTests
 
         TestRunner.Add("Particles: parameters nothing read are reported per function", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "initializers", "Lifetime Random", e =>
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Initializers, LifetimeRandom, e =>
             {
-                DmxTestWriter.Float(e, "lifetime_min", 1f);
-                DmxTestWriter.Float(e, "lifetime_max", 2f);
-                DmxTestWriter.Float(e, "operator start fadein", 0.5f);
+                DmxTestWriter.Float(e, LifetimeMin, 1f);
+                DmxTestWriter.Float(e, LifetimeMax, 2f);
+                DmxTestWriter.Float(e, OperatorStartFadein, 0.5f);
                 DmxTestWriter.Float(e, "operator end fadeout", 0.7f);
             }));
             Assert.Equal(1, plan.Unread.Count);
-            Assert.Equal("Lifetime Random", plan.Unread[0].Function);
+            Assert.Equal(LifetimeRandom, plan.Unread[0].Function);
             Assert.Equal("operator start fadein,operator end fadeout", string.Join(",", plan.Unread[0].Names));
         });
 
         TestRunner.Add("Particles: the report line names unsupported functions and unread parameters, or is null", () =>
         {
-            ParticlePlan clean = PlanOf((b, s) => b.Fn(s, "initializers", "Lifetime Random"));
+            ParticlePlan clean = PlanOf((b, s) => b.Fn(s, Initializers, LifetimeRandom));
             Assert.True(ParticleReport.Describe(clean) == null);
 
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "operators", "Noise Scalar");
-                b.Fn(s, "forces", "Random Force");
-                b.Fn(s, "initializers", "Lifetime Random", e => DmxTestWriter.Float(e, "odd", 1f));
+                b.Fn(s, Operators, NoiseScalar);
+                b.Fn(s, Forces, "Random Force");
+                b.Fn(s, Initializers, LifetimeRandom, e => DmxTestWriter.Float(e, "odd", 1f));
             });
             string line = ParticleReport.Describe(plan);
             Assert.True(line.StartsWith("Particle system 'test': 2 functions not converted: Noise Scalar (operators), Random Force (forces)"), line);
@@ -494,17 +522,17 @@ internal static class ParticlePlanTests
         TestRunner.Add("Particles: children come with their delays, parents first, in a tree", () =>
         {
             var b = new FileBuilder();
-            var smoke = b.System("smoke");
-            var spark = b.System("spark");
+            var smoke = b.System(Smoke);
+            var spark = b.System(Spark);
             var ember = b.System("ember");
             b.Child(smoke, spark, 0.25f);
             b.Child(spark, ember, 1f);
             PcfFile file = b.Build();
 
-            ParticlePlan plan = ParticlePlanner.PlanEffect(file, file.Find("smoke"));
+            ParticlePlan plan = ParticlePlanner.PlanEffect(file, file.Find(Smoke));
             Assert.Equal(1, plan.Children.Count);
             Assert.Equal(0.25f, plan.Children[0].Delay);
-            Assert.Equal("spark", plan.Children[0].Plan.Name);
+            Assert.Equal(Spark, plan.Children[0].Plan.Name);
             Assert.Equal("ember", plan.Children[0].Plan.Children[0].Plan.Name);
             Assert.Equal(1f, plan.Children[0].Plan.Children[0].Delay);
         });
@@ -546,14 +574,28 @@ internal static class ParticlePlanTests
         {
             var b = new FileBuilder();
             var parent = b.System("parent");
-            var child = b.System("child");
-            b.Fn(parent, "operators", "Noise Scalar");
-            b.Fn(child, "forces", "Random Force");
+            var child = b.System(ChildText);
+            b.Fn(parent, Operators, NoiseScalar);
+            b.Fn(child, Forces, "Random Force");
             b.Child(parent, child, 0f);
             PcfFile file = b.Build();
             IReadOnlyList<string> lines = ParticleReport.DescribeAll(ParticlePlanner.PlanEffect(file, file.Find("parent")));
             Assert.Equal(2, lines.Count);
             Assert.True(lines[0].Contains("'parent'") && lines[1].Contains("'child'"));
+        });
+
+        TestRunner.Add("Particles: the notes of an effect are listed for parents and children", () =>
+        {
+            var b = new FileBuilder();
+            var parent = b.System("parent");
+            var child = b.System(ChildText);
+            b.Child(parent, child, 0f);
+            PcfFile file = b.Build();
+            ParticlePlan plan = ParticlePlanner.PlanEffect(file, file.Find("parent"));
+            IReadOnlyList<string> lines = ParticleReport.DescribeNotes(plan);
+            Assert.Equal(plan.Notes.Count + plan.Children[0].Plan.Notes.Count, lines.Count);
+            Assert.True(lines[0].StartsWith("Particle system 'parent': "), lines[0]);
+            Assert.True(lines[^1].StartsWith("Particle system 'child': "), lines[^1]);
         });
 
         TestRunner.Add("Particles: curves evaluate, clamp at the ends and multiply at the union of their points", () =>
@@ -577,7 +619,7 @@ internal static class ParticlePlanTests
         TestRunner.Add("Particles: equal fade times leave no duplicate points in the curve (as in real Black Mesa effects)", () =>
         {
             // start_fade_in_time 0.5 with the defaults end_fade_in 0.5 and start_fade_out 0.5: one second half fade out
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "operators", "Alpha Fade and Decay", e => DmxTestWriter.Float(e, "start_fade_in_time", 0.5f)));
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Operators, AlphaFadeAndDecay, e => DmxTestWriter.Float(e, "start_fade_in_time", 0.5f)));
             Assert.Equal(2, plan.AlphaOverLife.Count);
             Near(1f, CurveMath.Evaluate(plan.AlphaOverLife, 0.25f), "full until half way");
             Near(0.5f, CurveMath.Evaluate(plan.AlphaOverLife, 0.75f), "fading");
@@ -589,16 +631,16 @@ internal static class ParticlePlanTests
         TestRunner.Add("Particles: statistics count functions and parameters over files and measure the coverage", () =>
         {
             var one = new FileBuilder();
-            var s1 = one.System("a", s => DmxTestWriter.Str(s, "material", "particle/a"));
-            one.Fn(s1, "initializers", "Lifetime Random", e => DmxTestWriter.Float(e, "lifetime_min", 1f));
-            one.Fn(s1, "operators", "Noise Scalar", e => DmxTestWriter.Float(e, "x", 1f));
-            var s2 = one.System("b", s => DmxTestWriter.Str(s, "material", "Particle/A"));
-            one.Fn(s2, "initializers", "Lifetime Random", e => DmxTestWriter.Float(e, "lifetime_max", 1f));
+            var s1 = one.System("a", s => DmxTestWriter.Str(s, MaterialText, "particle/a"));
+            one.Fn(s1, Initializers, LifetimeRandom, e => DmxTestWriter.Float(e, LifetimeMin, 1f));
+            one.Fn(s1, Operators, NoiseScalar, e => DmxTestWriter.Float(e, "x", 1f));
+            var s2 = one.System("b", s => DmxTestWriter.Str(s, MaterialText, "Particle/A"));
+            one.Fn(s2, Initializers, LifetimeRandom, e => DmxTestWriter.Float(e, LifetimeMax, 1f));
 
             var two = new FileBuilder();
             var s3 = two.System("c");
-            two.Fn(s3, "initializers", "Lifetime Random");
-            two.Fn(s3, "operators", "Noise Scalar");
+            two.Fn(s3, Initializers, LifetimeRandom);
+            two.Fn(s3, Operators, NoiseScalar);
 
             var stats = new PcfStatistics(ParticlePlanner.IsSupported);
             stats.Add("one.pcf", one.Build());
@@ -609,11 +651,11 @@ internal static class ParticlePlanTests
             Assert.Equal(3, stats.Systems);
             Assert.Equal(1, stats.Materials);
             IReadOnlyList<PcfStatistics.FunctionUse> uses = stats.ByCount();
-            Assert.Equal("Lifetime Random", uses[0].Name);
+            Assert.Equal(LifetimeRandom, uses[0].Name);
             Assert.Equal(3, uses[0].Count);
             Assert.Equal(2, uses[0].Files.Count);
             Assert.Equal(2, uses[0].Parameters.Count);
-            Assert.Equal("Noise Scalar", uses[1].Name);
+            Assert.Equal(NoiseScalar, uses[1].Name);
             Near(0.6f, (float)stats.Coverage(), "3 of 5 uses are mapped");
 
             string text = stats.Describe();
@@ -626,9 +668,9 @@ internal static class ParticlePlanTests
         TestRunner.Add("Particles: statistics of nothing are fully covered, and the support table knows its own functions", () =>
         {
             Assert.Equal(1d, new PcfStatistics().Coverage());
-            Assert.True(ParticlePlanner.IsSupported("emitters", "emit_continuously"));
-            Assert.True(ParticlePlanner.IsSupported("operators", "movement basic"));
-            Assert.False(ParticlePlanner.IsSupported("forces", "emit_continuously"));
+            Assert.True(ParticlePlanner.IsSupported(Emitters, EmitContinuously));
+            Assert.True(ParticlePlanner.IsSupported(Operators, "movement basic"));
+            Assert.False(ParticlePlanner.IsSupported(Forces, EmitContinuously));
         });
 
         TestRunner.Add("Particles: scanning a folder reads every .pcf below it, records the bad ones and goes on", () =>
@@ -639,7 +681,7 @@ internal static class ParticlePlanTests
                 System.IO.Directory.CreateDirectory(System.IO.Path.Combine(folder, "sub"));
                 var b = new FileBuilder();
                 var s = b.System("a");
-                b.Fn(s, "initializers", "Lifetime Random");
+                b.Fn(s, Initializers, LifetimeRandom);
                 System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, "a.pcf"), b.BuildBytes());
                 System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, "sub", "b.pcf"), b.BuildBytes());
                 System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, "broken.pcf"), new byte[] { 1, 2, 3 });
@@ -674,11 +716,11 @@ internal static class ParticlePlanTests
             string[] stored = { "particle\\water\\watersplash_001a.vmt", "particle/water/watersplash_001a.VMT", "particle/water/watersplash_001a" };
             foreach (string value in stored)
             {
-                ParticlePlan plan = PlanOf((_, _) => { }, s => DmxTestWriter.Str(s, "material", value));
+                ParticlePlan plan = PlanOf((_, _) => { }, s => DmxTestWriter.Str(s, MaterialText, value));
                 Assert.Equal("particle/water/watersplash_001a", plan.Material, value);
             }
 
-            Assert.Null(PlanOf((_, _) => { }, s => DmxTestWriter.Str(s, "material", "")).Material);
+            Assert.Null(PlanOf((_, _) => { }, s => DmxTestWriter.Str(s, MaterialText, "")).Material);
             Assert.Null(PlanOf((_, _) => { }).Material);
         });
 
@@ -686,9 +728,9 @@ internal static class ParticlePlanTests
         {
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "emitters", "emit_instantaneously", e => { DmxTestWriter.Int(e, "num_to_emit", 20); DmxTestWriter.Int(e, "num_to_emit_minimum", 10); });
-                b.Fn(s, "emitters", "emit_instantaneously", e => { DmxTestWriter.Int(e, "num_to_emit", 20); DmxTestWriter.Int(e, "num_to_emit_minimum", -1); });
-                b.Fn(s, "emitters", "emit_instantaneously", e => { DmxTestWriter.Int(e, "num_to_emit", 5); DmxTestWriter.Int(e, "num_to_emit_minimum", 9); });
+                b.Fn(s, Emitters, EmitInstantaneously, e => { DmxTestWriter.Int(e, NumToEmit, 20); DmxTestWriter.Int(e, NumToEmitMinimum, 10); });
+                b.Fn(s, Emitters, EmitInstantaneously, e => { DmxTestWriter.Int(e, NumToEmit, 20); DmxTestWriter.Int(e, NumToEmitMinimum, -1); });
+                b.Fn(s, Emitters, EmitInstantaneously, e => { DmxTestWriter.Int(e, NumToEmit, 5); DmxTestWriter.Int(e, NumToEmitMinimum, 9); });
             });
             Assert.Equal(new Burst(20, 0f, 10), plan.Bursts[0]);
             Assert.Equal(new Burst(20, 0f, -1), plan.Bursts[1]);
@@ -699,21 +741,21 @@ internal static class ParticlePlanTests
         {
             ParticlePlan quiet = PlanOf((b, s) =>
             {
-                b.Fn(s, "initializers", "Lifetime Random", e =>
+                b.Fn(s, Initializers, LifetimeRandom, e =>
                 {
-                    DmxTestWriter.Float(e, "operator start fadein", 0f);
+                    DmxTestWriter.Float(e, OperatorStartFadein, 0f);
                     DmxTestWriter.Float(e, "operator fade oscillate", 0f);
                 });
-                b.Fn(s, "renderers", "render_animated_sprites", e =>
+                b.Fn(s, Renderers, RenderAnimatedSprites, e =>
                 {
                     DmxTestWriter.Float(e, "Visibility Alpha Scale maximum", 1f);
                     DmxTestWriter.Int(e, "Visibility Proxy Input Control Point Number", -1);
                 });
-                b.Fn(s, "operators", "Movement Basic", e => DmxTestWriter.Int(e, "max constraint passes", 3));
+                b.Fn(s, Operators, "Movement Basic", e => DmxTestWriter.Int(e, "max constraint passes", 3));
             });
             Assert.Equal(0, quiet.Unread.Count);
 
-            ParticlePlan loud = PlanOf((b, s) => b.Fn(s, "initializers", "Lifetime Random", e => DmxTestWriter.Float(e, "operator start fadein", 0.5f)));
+            ParticlePlan loud = PlanOf((b, s) => b.Fn(s, Initializers, LifetimeRandom, e => DmxTestWriter.Float(e, OperatorStartFadein, 0.5f)));
             Assert.Equal(1, loud.Unread.Count);
         });
 
@@ -721,15 +763,15 @@ internal static class ParticlePlanTests
         {
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "operators", "Radius Scale", e => DmxTestWriter.Float(e, "scale_bias", 0.5f));
-                b.Fn(s, "initializers", "Position Within Sphere Random", e => DmxTestWriter.Int(e, "control_point_number", 0));
+                b.Fn(s, Operators, RadiusScale, e => DmxTestWriter.Float(e, "scale_bias", 0.5f));
+                b.Fn(s, Initializers, PositionWithinSphereRandom, e => DmxTestWriter.Int(e, "control_point_number", 0));
             });
             Assert.Equal(0, plan.Notes.Count(n => n.Contains("scale bias") || n.Contains("control point")));
 
             ParticlePlan biased = PlanOf((b, s) =>
             {
-                b.Fn(s, "operators", "Radius Scale", e => DmxTestWriter.Float(e, "scale_bias", 0.8f));
-                b.Fn(s, "initializers", "Position Within Sphere Random", e => DmxTestWriter.Int(e, "control_point_number", 1));
+                b.Fn(s, Operators, RadiusScale, e => DmxTestWriter.Float(e, "scale_bias", 0.8f));
+                b.Fn(s, Initializers, PositionWithinSphereRandom, e => DmxTestWriter.Int(e, "control_point_number", 1));
             });
             Assert.True(biased.Notes.Any(n => n.Contains("scale bias")));
             Assert.True(biased.Notes.Any(n => n.Contains("control point 1")));
@@ -738,7 +780,7 @@ internal static class ParticlePlanTests
 
         TestRunner.Add("Particles: position modify offset random gives an offset range in Resonite axes", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "initializers", "Position Modify Offset Random", e =>
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Initializers, "Position Modify Offset Random", e =>
             {
                 DmxTestWriter.Vector3(e, "offset min", 0, -30, 0);
                 DmxTestWriter.Vector3(e, "offset max", 0, 30, 25);
@@ -748,7 +790,7 @@ internal static class ParticlePlanTests
             Near(new Vector3(30f * U, 25f * U, 0f), plan.PositionOffset.Value.Max, "max");
             Assert.Equal(0, plan.Unread.Count);
 
-            ParticlePlan proportional = PlanOf((b, s) => b.Fn(s, "initializers", "Position Modify Offset Random", e => DmxTestWriter.Bool(e, "offset proportional to radius 0/1", true)));
+            ParticlePlan proportional = PlanOf((b, s) => b.Fn(s, Initializers, "Position Modify Offset Random", e => DmxTestWriter.Bool(e, "offset proportional to radius 0/1", true)));
             Assert.True(proportional.Notes.Any(n => n.Contains("proportional to the radius")));
         });
 
@@ -756,13 +798,13 @@ internal static class ParticlePlanTests
         {
             ParticlePlan share = PlanOf((b, s) =>
             {
-                b.Fn(s, "operators", "Alpha Fade In Random", e =>
+                b.Fn(s, Operators, AlphaFadeInRandom, e =>
                 {
                     DmxTestWriter.Float(e, "fade in time min", 0.2f);
                     DmxTestWriter.Float(e, "fade in time max", 0.4f);
-                    DmxTestWriter.Bool(e, "proportional 0/1", true);
+                    DmxTestWriter.Bool(e, ProportionalParameter, true);
                 });
-                b.Fn(s, "operators", "Alpha Fade Out Random", e =>
+                b.Fn(s, Operators, "Alpha Fade Out Random", e =>
                 {
                     DmxTestWriter.Float(e, "fade out time min", 0.5f);
                     DmxTestWriter.Float(e, "fade out time max", 0.5f);
@@ -775,32 +817,32 @@ internal static class ParticlePlanTests
 
             ParticlePlan seconds = PlanOf((b, s) =>
             {
-                b.Fn(s, "initializers", "Lifetime Random", e => { DmxTestWriter.Float(e, "lifetime_min", 1f); DmxTestWriter.Float(e, "lifetime_max", 3f); });
-                b.Fn(s, "operators", "Alpha Fade In Random", e =>
+                b.Fn(s, Initializers, LifetimeRandom, e => { DmxTestWriter.Float(e, LifetimeMin, 1f); DmxTestWriter.Float(e, LifetimeMax, 3f); });
+                b.Fn(s, Operators, AlphaFadeInRandom, e =>
                 {
                     DmxTestWriter.Float(e, "fade in time min", 0.5f);
                     DmxTestWriter.Float(e, "fade in time max", 0.5f);
-                    DmxTestWriter.Bool(e, "proportional 0/1", false);
+                    DmxTestWriter.Bool(e, ProportionalParameter, false);
                 });
             });
             // 0.5 s of a 2 s average life is a quarter
             Near(1f, CurveMath.Evaluate(seconds.AlphaOverLife, 0.25f), "faded in at a quarter");
             Near(0.5f, CurveMath.Evaluate(seconds.AlphaOverLife, 0.125f), "half way");
 
-            ParticlePlan noLife = PlanOf((b, s) => b.Fn(s, "operators", "Alpha Fade In Random", e => DmxTestWriter.Bool(e, "proportional 0/1", false)));
+            ParticlePlan noLife = PlanOf((b, s) => b.Fn(s, Operators, AlphaFadeInRandom, e => DmxTestWriter.Bool(e, ProportionalParameter, false)));
             Assert.True(noLife.Notes.Any(n => n.Contains("no lifetime")));
         });
 
         TestRunner.Add("Particles: rotation spin roll adds to the spin and notes what it cannot apply", () =>
         {
-            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, "operators", "Rotation Spin Roll", e => DmxTestWriter.Int(e, "spin_rate_degrees", 4)));
+            ParticlePlan plan = PlanOf((b, s) => b.Fn(s, Operators, "Rotation Spin Roll", e => DmxTestWriter.Int(e, "spin_rate_degrees", 4)));
             Assert.Equal(new FloatRange(4f, 4f), plan.Spin);
             Assert.Equal(0, plan.Notes.Count(n => n.Contains("Spin Roll")));
 
             ParticlePlan stops = PlanOf((b, s) =>
             {
-                b.Fn(s, "initializers", "Rotation Speed Random", e => DmxTestWriter.Float(e, "rotation_speed_random_max", 10f));
-                b.Fn(s, "operators", "Rotation Spin Roll", e => { DmxTestWriter.Int(e, "spin_rate_degrees", 5); DmxTestWriter.Float(e, "spin_stop_time", 1f); });
+                b.Fn(s, Initializers, "Rotation Speed Random", e => DmxTestWriter.Float(e, "rotation_speed_random_max", 10f));
+                b.Fn(s, Operators, "Rotation Spin Roll", e => { DmxTestWriter.Int(e, "spin_rate_degrees", 5); DmxTestWriter.Float(e, "spin_stop_time", 1f); });
             });
             Assert.Equal(new FloatRange(5f, 15f), stops.Spin);
             Assert.True(stops.Notes.Any(n => n.Contains("stop time")));
@@ -810,29 +852,29 @@ internal static class ParticlePlanTests
         {
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "initializers", "Trail Length Random", e => { DmxTestWriter.Float(e, "length_min", 0.1f); DmxTestWriter.Float(e, "length_max", 0.3f); });
-                b.Fn(s, "renderers", "render_sprite_trail", e => { DmxTestWriter.Float(e, "max length", 100f); DmxTestWriter.Float(e, "min length", 0f); });
+                b.Fn(s, Initializers, "Trail Length Random", e => { DmxTestWriter.Float(e, "length_min", 0.1f); DmxTestWriter.Float(e, "length_max", 0.3f); });
+                b.Fn(s, Renderers, "render_sprite_trail", e => { DmxTestWriter.Float(e, "max length", 100f); DmxTestWriter.Float(e, "min length", 0f); });
             });
             Assert.Equal(new FloatRange(0.1f, 0.3f), plan.TrailLength.Value);
             Near(100f * U, plan.TrailLimits.Value.Max, "max length");
             Assert.Equal(ParticleRendererKind.Trail, plan.Renderer);
-            Assert.True(PlanOf((b, s) => b.Fn(s, "renderers", "render_animated_sprites")).TrailLimits == null);
+            Assert.True(PlanOf((b, s) => b.Fn(s, Renderers, RenderAnimatedSprites)).TrailLimits == null);
         });
 
         TestRunner.Add("Particles: functions driven by control points say so instead of 'no rule yet'", () =>
         {
             ParticlePlan plan = PlanOf((b, s) =>
             {
-                b.Fn(s, "initializers", "Remap Control Point to Vector");
-                b.Fn(s, "operators", "Movement Lock to Control Point");
-                b.Fn(s, "forces", "Pull towards control point");
-                b.Fn(s, "operators", "Noise Scalar");
+                b.Fn(s, Initializers, "Remap Control Point to Vector");
+                b.Fn(s, Operators, "Movement Lock to Control Point");
+                b.Fn(s, Forces, "Pull towards control point");
+                b.Fn(s, Operators, NoiseScalar);
             });
             string ReasonOf(string name) => plan.Unsupported.First(u => u.Name == name).Reason;
-            Assert.True(ReasonOf("Remap Control Point to Vector").Contains("control points"));
-            Assert.True(ReasonOf("Movement Lock to Control Point").Contains("control points"));
-            Assert.True(ReasonOf("Pull towards control point").Contains("control points"));
-            Assert.Equal("no mapping rule yet", ReasonOf("Noise Scalar"));
+            Assert.True(ReasonOf("Remap Control Point to Vector").Contains(ControlPoints));
+            Assert.True(ReasonOf("Movement Lock to Control Point").Contains(ControlPoints));
+            Assert.True(ReasonOf("Pull towards control point").Contains(ControlPoints));
+            Assert.Equal("no mapping rule yet", ReasonOf(NoiseScalar));
         });
 
         TestRunner.Add("Particles: without a filter the effects are the roots, with a filter every system that matches, limited", () =>
@@ -870,9 +912,9 @@ internal static class ParticlePlanTests
         TestRunner.Add("Particles: the dump lists systems, functions with their parameters and children", () =>
         {
             var b = new FileBuilder();
-            var smoke = b.System("smoke", s => DmxTestWriter.Str(s, "material", "particle/smoke"));
-            var spark = b.System("spark");
-            b.Fn(smoke, "initializers", "Lifetime Random", e => DmxTestWriter.Float(e, "lifetime_min", 1f));
+            var smoke = b.System(Smoke, s => DmxTestWriter.Str(s, MaterialText, "particle/smoke"));
+            var spark = b.System(Spark);
+            b.Fn(smoke, Initializers, LifetimeRandom, e => DmxTestWriter.Float(e, LifetimeMin, 1f));
             b.Child(smoke, spark, 0.5f);
             string text = PcfDump.Describe(b.Build());
             Assert.True(text.Contains("2 systems, 1 of them roots"), text);

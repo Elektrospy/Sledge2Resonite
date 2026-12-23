@@ -36,6 +36,7 @@ internal static class PcfSelection
         return (index < 0 ? "." : path[..index]) + "/materials/particle.vmt";
     }
 
+    /// <summary>Selects the systems to import as particle effects, optionally narrowed by name and limited in count.</summary>
     /// <param name="filter">Names or parts of names, separated by commas or semicolons, compared without regard to case. Empty: all roots.</param>
     /// <param name="limit">The most effects imported; 0 or less is no limit.</param>
     public static PcfSelectionResult Select(PcfFile file, string filter, int limit)

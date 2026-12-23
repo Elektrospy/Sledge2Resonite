@@ -12,12 +12,13 @@ namespace Sledge2Resonite.Pcf;
 internal sealed class PcfStatistics
 {
     private readonly Dictionary<(string List, string Name), FunctionUse> uses = new();
-    private readonly Func<string, string, bool> isSupported;
+    private readonly Func<string, string, bool> mappedPredicate;
 
+    /// <summary>Initializes function-usage statistics with a predicate for mapped functions.</summary>
     /// <param name="isSupported">Whether a rule exists for a function of a list (list, name); null counts everything as unsupported.</param>
     public PcfStatistics(Func<string, string, bool> isSupported = null)
     {
-        this.isSupported = isSupported ?? ((_, _) => false);
+        this.mappedPredicate = isSupported ?? ((_, _) => false);
     }
 
     public sealed class FunctionUse
@@ -28,9 +29,11 @@ internal sealed class PcfStatistics
 
         public int Count { get; internal set; }
 
-        public HashSet<string> Files { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> Files { get; } = [];
 
+#pragma warning disable IDE0028 // A collection expression would lose the case-insensitive comparer.
         public Dictionary<string, int> Parameters { get; } = new(StringComparer.OrdinalIgnoreCase);
+#pragma warning restore IDE0028
     }
 
     public int Files { get; private set; }
@@ -39,10 +42,12 @@ internal sealed class PcfStatistics
 
     public int Materials => materials.Count;
 
+#pragma warning disable IDE0028 // A collection expression would lose the case-insensitive comparer.
     private readonly HashSet<string> materials = new(StringComparer.OrdinalIgnoreCase);
+#pragma warning restore IDE0028
 
     /// <summary>The names of the files that could not be read, with the reason, as given to <see cref="AddFailure"/>.</summary>
-    public List<string> Failures { get; } = new();
+    public List<string> Failures { get; } = [];
 
     public void Add(string fileName, PcfFile file)
     {
@@ -98,7 +103,7 @@ internal sealed class PcfStatistics
             return 1d;
         }
 
-        return uses.Values.Where(u => isSupported(u.List, u.Name)).Sum(u => u.Count) / (double)total;
+        return uses.Values.Where(u => mappedPredicate(u.List, u.Name)).Sum(u => u.Count) / (double)total;
     }
 
     /// <summary>A text report: totals, coverage, then every function with its count, files, support and parameters.</summary>
@@ -109,7 +114,7 @@ internal sealed class PcfStatistics
         text.AppendLine($"Covered by a mapping rule: {Coverage():P0} of the function uses");
         foreach (FunctionUse use in ByCount().Take(maxFunctions))
         {
-            string state = isSupported(use.List, use.Name) ? "mapped" : "no rule";
+            string state = mappedPredicate(use.List, use.Name) ? "mapped" : "no rule";
             text.AppendLine($"{use.Count,6}  {use.List}/{use.Name}  [{state}, {use.Files.Count} files]");
             if (use.Parameters.Count > 0)
             {

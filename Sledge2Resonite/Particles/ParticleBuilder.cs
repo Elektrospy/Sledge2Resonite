@@ -17,7 +17,7 @@ internal sealed class ParticleBuildResult
     public Slot Root { get; init; }
 
     /// <summary>One sentence for everything the builder approximated or left out, children included, parents first.</summary>
-    public List<string> Notes { get; } = new();
+    public List<string> Notes { get; } = [];
 }
 
 /// <summary>
@@ -65,7 +65,7 @@ internal static class ParticleBuilder
 
         // The engine's own set up: system, style, billboard renderer, material, lifetime, colour, size and speed initializers,
         // position and rotation simulators. The emitter and gravity are added below, from the plan.
-        var c = ParticleSystemHelper.SetupParticleSystem<UnlitMaterial>(slot, true, false, true, false);
+        var c = slot.SetupParticleSystem<UnlitMaterial>(true, false, true, false);
         if (plan.MaxParticles > 0)
         {
             c.System.MaxParticleCount.Value = plan.MaxParticles;
@@ -75,20 +75,37 @@ internal static class ParticleBuilder
         ParticleEmitter emitter = AddEmitter(slot, c.System, plan, who, notes);
         SetEmission(emitter, plan, who, notes);
 
-        // Initializers
+        FloatRange lifetime = SetInitializers(c, slot, plan, who, notes);
+        SetOverLifetime(c, slot, plan, who, notes);
+        SetForces(c, slot, plan, who, notes);
+
+        SetRenderer(c.Style, slot, plan, materialFor, sheetFor, lifetime, who, notes);
+        if (plan.PositionOffset != null && plan.Shape.Kind == EmissionShapeKind.Sphere)
+        {
+            notes.Add($"{who}: the random start offset is replaced by its middle (the sphere is moved, not blurred).");
+        }
+
+        SetChildren(slot, plan, materialFor, sheetFor, notes);
+    }
+
+    private static FloatRange SetInitializers(ParticleSystemHelper.BaseParticleSystemComponents<UnlitMaterial> c, Slot slot, ParticlePlan plan, string who, List<string> notes)
+    {
         FloatRange lifetime = plan.Lifetime ?? FloatRange.Constant(DefaultLifetimeCap);
         if (plan.Lifetime == null)
         {
             notes.Add($"{who}: no lifetime in the file, {DefaultLifetimeCap:0.#} s used.");
         }
 
-        c.Lifetime.MinValue.Value = lifetime.Min;
-        c.Lifetime.MaxValue.Value = lifetime.Max;
-        c.Size.MinValue.Value = plan.Size.Min;
-        c.Size.MaxValue.Value = plan.Size.Max;
-        SetSpeed(c.Speed, plan, who, notes);
-        c.AngularSpeed.MinValue.Value = plan.Spin.Min;
-        c.AngularSpeed.MaxValue.Value = plan.Spin.Max;
+        var lifetimeInitializer = c.Style.AddModule<LifetimeRangeInitializer>(slot);
+        lifetimeInitializer.MinValue.Value = lifetime.Min;
+        lifetimeInitializer.MaxValue.Value = lifetime.Max;
+        var sizeInitializer = c.Style.AddModule<SizeRangeInitializer>(slot);
+        sizeInitializer.MinValue.Value = new float3(plan.Size.Min);
+        sizeInitializer.MaxValue.Value = new float3(plan.Size.Max);
+        SetSpeed(c.Style.AddModule<SpeedRangeInitializer>(slot), plan, who, notes);
+        var angularSpeed = c.Style.AddModule<AngularVelocityRangeInitializer>(slot);
+        angularSpeed.MinValue.Value = plan.Spin.Min;
+        angularSpeed.MaxValue.Value = plan.Spin.Max;
         if (plan.SpinFlipsDirection)
         {
             notes.Add($"{who}: the spin flips direction at random in Source, which PhotonDust cannot do; it always turns one way.");
@@ -101,9 +118,12 @@ internal static class ParticleBuilder
             roll.MaxValue.Value = plan.Roll.Max;
         }
 
-        SetColors(c.Colors, plan);
+        SetColors(c.Style.AddModule<ColorRangeInitializer>(slot), plan);
+        return lifetime;
+    }
 
-        // Over the life of a particle
+    private static void SetOverLifetime(ParticleSystemHelper.BaseParticleSystemComponents<UnlitMaterial> c, Slot slot, ParticlePlan plan, string who, List<string> notes)
+    {
         if (plan.AlphaOverLife.Count > 0)
         {
             var alpha = c.Style.AddModule<AlphaOverLifetimeLinearGradient>(slot);
@@ -131,13 +151,15 @@ internal static class ParticleBuilder
             var module = c.Style.AddModule<ColorOverLifetimeStartEnd>(slot);
             module.StartColor.Value = Color(Vector3.One, 1f);
             module.EndColor.Value = Color(fade.Target, 1f);
-            if (plan.ColorFades.Count > 1 || fade.Start != 0f || fade.End != 1f)
+            if (plan.ColorFades.Count > 1 || fade.Start != 0f || fade.End is not 1f)
             {
                 notes.Add($"{who}: the colour fade runs over the whole life from white to its colour; the first of {plan.ColorFades.Count} fades is used, its times are not.");
             }
         }
+    }
 
-        // Forces
+    private static void SetForces(ParticleSystemHelper.BaseParticleSystemComponents<UnlitMaterial> c, Slot slot, ParticlePlan plan, string who, List<string> notes)
+    {
         if (plan.Gravity != Vector3.Zero)
         {
             var gravity = c.Style.AddModule<LinearForce>(slot);
@@ -149,14 +171,10 @@ internal static class ParticleBuilder
         {
             c.Style.AddModule<VelocityDrag>(slot).Drag.Value = plan.Drag;
         }
+    }
 
-        SetRenderer(c.Style, slot, plan, materialFor, sheetFor, lifetime, who, notes);
-        if (plan.PositionOffset != null && plan.Shape.Kind == EmissionShapeKind.Sphere)
-        {
-            notes.Add($"{who}: the random start offset is replaced by its middle (the sphere is moved, not blurred).");
-        }
-
-        // Children: built at once, since the particle system has no start delay.
+    private static void SetChildren(Slot slot, ParticlePlan plan, Func<string, IAssetProvider<Material>> materialFor, Func<string, SpriteSheet> sheetFor, List<string> notes)
+    {
         foreach (ChildPlan child in plan.Children)
         {
             Slot childSlot = slot.AddSlot(child.Plan.Name ?? "Child", true);
@@ -200,7 +218,7 @@ internal static class ParticleBuilder
 
         if (shape.Kind == EmissionShapeKind.Box)
         {
-            Vector3 boxCentre = (shape.BoxMin + shape.BoxMax) / 2f + centre;
+            Vector3 boxCentre = ((shape.BoxMin + shape.BoxMax) / 2f) + centre;
             Vector3 size = shape.BoxMax - shape.BoxMin + spread;
             Slot emitterSlot = OffsetSlot(slot, boxCentre);
             var box = system.AddEmitter<BoxEmitter>(emitterSlot);

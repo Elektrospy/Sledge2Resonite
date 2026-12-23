@@ -25,7 +25,7 @@ internal static class UnlitTests
             UnlitSettings settings = Settings("\"$basetexture\" \"effects/lensflare/animatedflare_1\" \"$additive\" 1");
 
             Assert.Equal(UnlitBlend.Additive, settings.Blend);
-            Assert.Floats(new[] { 1f, 1f, 1f }, settings.TintRgb);
+            Assert.Floats([1f, 1f, 1f], settings.TintRgb);
             Assert.Equal(1f, settings.TintAlpha);
             Assert.False(settings.DoubleSided);
             Assert.False(settings.UseVertexColors);
@@ -44,9 +44,7 @@ internal static class UnlitTests
         });
 
         TestRunner.Add("Unlit: no blend parameters means opaque", () =>
-        {
-            Assert.Equal(UnlitBlend.Opaque, Settings("\"$basetexture\" \"x\"").Blend);
-        });
+            Assert.Equal(UnlitBlend.Opaque, Settings("\"$basetexture\" \"x\"").Blend));
 
         TestRunner.Add("Unlit: $translucent blends, $alphatest cuts out", () =>
         {
@@ -61,14 +59,12 @@ internal static class UnlitTests
         });
 
         TestRunner.Add("Unlit: a forced blend (Modulate) ignores the parameters", () =>
-        {
-            Assert.Equal(UnlitBlend.Multiply, Settings("\"$additive\" 1 \"$translucent\" 1", UnlitBlend.Multiply).Blend);
-        });
+            Assert.Equal(UnlitBlend.Multiply, Settings("\"$additive\" 1 \"$translucent\" 1", UnlitBlend.Multiply).Blend));
 
         // --- cutoff, tint and alpha --------------------------------------------------------------
         TestRunner.Add("Unlit: alpha test reference only counts with $alphatest", () =>
         {
-            Assert.Floats(new[] { 0.3f }, new[] { Settings("\"$alphatest\" 1 \"$alphatestreference\" .3").AlphaCutoff ?? -1f });
+            Assert.Floats([0.3f], [Settings("\"$alphatest\" 1 \"$alphatestreference\" .3").AlphaCutoff ?? -1f ]);
             Assert.Null(Settings("\"$alphatest\" 1").AlphaCutoff, "no reference given");
             Assert.Null(Settings("\"$alphatestreference\" .3").AlphaCutoff, "no $alphatest");
             Assert.Null(Settings("\"$translucent\" 1 \"$alphatest\" 1 \"$alphatestreference\" .3").AlphaCutoff, "translucent wins, no cutoff");
@@ -76,8 +72,8 @@ internal static class UnlitTests
 
         TestRunner.Add("Unlit: $color tints, byte colors are scaled, floats are not", () =>
         {
-            Assert.Floats(new[] { 1f, 128 / 255f, 0f }, Settings("\"$color\" \"{255 128 0}\"").TintRgb);
-            Assert.Floats(new[] { 0.5f, 0.25f, 1f }, Settings("\"$color\" \"[.5 .25 1]\"").TintRgb);
+            Assert.Floats([1f, 128 / 255f, 0f], Settings("\"$color\" \"{255 128 0}\"").TintRgb);
+            Assert.Floats([0.5f, 0.25f, 1f], Settings("\"$color\" \"[.5 .25 1]\"").TintRgb);
         });
 
         TestRunner.Add("Unlit: $alpha only applies while the material blends", () =>

@@ -11,18 +11,13 @@ namespace Sledge2Resonite.Content;
 /// lookup, and the games are opened one after another, the ones named like the dropped path first, so a game that
 /// has the file is the only one opened when it comes first. A game that had a file is asked first the next time.
 /// </summary>
-internal sealed class SteamFallbackProvider : IContentProvider
+internal sealed class SteamFallbackProvider(IEnumerable<SteamGame> games) : IContentProvider
 {
-    private readonly List<SteamGame> games;
+    private readonly List<SteamGame> games = games.ToList();
     private readonly Dictionary<int, ContentManager> opened = new();
     private readonly HashSet<string> missing = new(StringComparer.OrdinalIgnoreCase);
     private readonly object gate = new();
     private int lastHit = -1;
-
-    public SteamFallbackProvider(IEnumerable<SteamGame> games)
-    {
-        this.games = games.ToList();
-    }
 
     public string Description => $"Steam games ({games.Count})";
 
@@ -46,14 +41,14 @@ internal sealed class SteamFallbackProvider : IContentProvider
                 return -1;
             }
 
-            if (lastHit >= 0 && GetGame(lastHit)?.Exists(path) == true)
+            if (lastHit >= 0 && GetGame(lastHit)?.Exists(path) is true)
             {
                 return lastHit;
             }
 
             for (int i = 0; i < games.Count; i++)
             {
-                if (i != lastHit && GetGame(i)?.Exists(path) == true)
+                if (i != lastHit && GetGame(i)?.Exists(path) is true)
                 {
                     if (lastHit != i)
                     {

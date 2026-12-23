@@ -1,17 +1,20 @@
 ﻿using Elements.Core;
 using System.Globalization;
 
-public static class Float3Extensions
+namespace Sledge2Resonite.Extensions
 {
-    public static bool GetFloat3FromString(string str, out float3 float3)
+    public static class Float3Extensions
     {
-        if (!Utils.ParseValveNumberString(str, out string parsed))
+        public static bool GetFloat3FromString(this string str, out float3 float3)
         {
-            float3 = float3.Zero;
-            return false;
-        }
+            if (!Utils.ParseValveNumberString(str, out string parsed))
+            {
+                float3 = float3.Zero;
+                return false;
+            }
 
-        float3 = float3.Parse(parsed, CultureInfo.InvariantCulture);
-        return true;
+            float3 = float3.Parse(parsed, CultureInfo.InvariantCulture);
+            return true;
+        }
     }
 }

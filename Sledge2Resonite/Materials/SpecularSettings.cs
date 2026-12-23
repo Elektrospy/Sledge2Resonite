@@ -40,7 +40,7 @@ internal sealed record SpecularSettings
 
         (float R, float G, float B)? tint = ReadColor(material, "$phongtint") ?? envmap.Tint;
         float boost = Math.Max(0f, material.GetFloat("$phongboost", 1f));
-        if (boost != 1f)
+        if (boost is not 1f)
         {
             (float r, float g, float b) = tint ?? (1f, 1f, 1f);
             tint = (Math.Min(r * boost, 1f), Math.Min(g * boost, 1f), Math.Min(b * boost, 1f));

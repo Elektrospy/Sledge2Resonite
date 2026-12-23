@@ -1,25 +1,28 @@
 ﻿using Elements.Core;
 using System.Globalization;
 
-public static class Float2Extensions
+namespace Sledge2Resonite.Extensions
 {
-    public static bool GetFloat2FromString(string str, out float2 float2)
+    public static class Float2Extensions
     {
-        if (!Utils.ParseValveNumberString(str, out string parsed))
+        public static bool GetFloat2FromString(this string str, out float2 float2)
         {
-            float2 = float2.Zero;
-            return false;
-        }
+            if (!Utils.ParseValveNumberString(str, out string parsed))
+            {
+                float2 = float2.Zero;
+                return false;
+            }
 
-        if (parsed.Contains("."))
-        {
-            float2 = float2.Parse(parsed, CultureInfo.InvariantCulture);
-            return true;
-        }
-        else
-        {
-            float2 = float2.Parse(Utils.DivideNumbersBy255(parsed), CultureInfo.InvariantCulture);
-            return true;
+            if (parsed.Contains("."))
+            {
+                float2 = float2.Parse(parsed, CultureInfo.InvariantCulture);
+                return true;
+            }
+            else
+            {
+                float2 = float2.Parse(Utils.DivideNumbersBy255(parsed), CultureInfo.InvariantCulture);
+                return true;
+            }
         }
     }
 }

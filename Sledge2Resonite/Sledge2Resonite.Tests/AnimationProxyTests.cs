@@ -7,6 +7,8 @@ namespace Sledge2Resonite.Tests;
 
 internal static class AnimationProxyTests
 {
+    private const string BaseTextureKey = "$basetexture";
+
     // animatedflare_1.vmt as shipped, with Windows line endings, commented-out parameters and an unquoted value.
     private static readonly string AnimatedFlare = string.Join("\r\n", new[]
     {
@@ -49,7 +51,7 @@ internal static class AnimationProxyTests
             Dictionary<string, float> framerates = AnimatedTextureProxies.ParseFramerates(Vmt.Parse(AnimatedFlare, "animatedflare_1"));
 
             Assert.Equal(1, framerates.Count);
-            Assert.Equal(30f, framerates["$basetexture"]);
+            Assert.Equal(30f, framerates[BaseTextureKey]);
         });
 
         TestRunner.Add("Animation: the flare still parses as before (shader, texture, additive)", () =>
@@ -57,7 +59,7 @@ internal static class AnimationProxyTests
             var vmt = Vmt.Parse(AnimatedFlare, "animatedflare_1");
 
             Assert.Equal("unlitgeneric", vmt.Shader);
-            Assert.Equal("effects/lensFlare/animatedflare_1", vmt.GetString("$basetexture"));
+            Assert.Equal("effects/lensFlare/animatedflare_1", vmt.GetString(BaseTextureKey));
             Assert.True(vmt.GetBool("$additive"));
             Assert.False(vmt.Has("$translucent"), "commented out");
         });
@@ -68,7 +70,7 @@ internal static class AnimationProxyTests
                 "\"vertexlitgeneric\" { \"proxies\" { \"AnimatedTexture\" { \"animatedtexturevar\" \"$basetexture\" \"animatedtextureframenumvar\" \"$frame\" \"animatedtextureframerate\" \"12\" } } }",
                 "t");
 
-            Assert.Equal(12f, AnimatedTextureProxies.ParseFramerates(vmt)["$basetexture"]);
+            Assert.Equal(12f, AnimatedTextureProxies.ParseFramerates(vmt)[BaseTextureKey]);
         });
 
         TestRunner.Add("Animation: proxy and texture names are case-insensitive, fractional rates work", () =>
@@ -77,7 +79,7 @@ internal static class AnimationProxyTests
                 "\"unlitgeneric\" { \"Proxies\" { \"MATERIALMODIFYANIMATED\" { \"AnimatedTextureVar\" \"$BaseTexture\" \"AnimatedTextureFrameRate\" \"7.5\" } } }",
                 "t");
 
-            Assert.Equal(7.5f, AnimatedTextureProxies.ParseFramerates(vmt)["$basetexture"]);
+            Assert.Equal(7.5f, AnimatedTextureProxies.ParseFramerates(vmt)[BaseTextureKey]);
         });
 
         TestRunner.Add("Animation: a missing or invalid frame rate falls back to the default", () =>
@@ -85,8 +87,8 @@ internal static class AnimationProxyTests
             var missing = Vmt.Parse("\"unlitgeneric\" { \"proxies\" { \"materialmodifyanimated\" { \"animatedtexturevar\" \"$basetexture\" } } }", "t");
             var invalid = Vmt.Parse("\"unlitgeneric\" { \"proxies\" { \"animatedtexture\" { \"animatedtexturevar\" \"$basetexture\" \"animatedtextureframerate\" \"fast\" } } }", "t");
 
-            Assert.Equal(AnimatedTextureProxies.DefaultFramerate, AnimatedTextureProxies.ParseFramerates(missing)["$basetexture"]);
-            Assert.Equal(AnimatedTextureProxies.DefaultFramerate, AnimatedTextureProxies.ParseFramerates(invalid)["$basetexture"]);
+            Assert.Equal(AnimatedTextureProxies.DefaultFramerate, AnimatedTextureProxies.ParseFramerates(missing)[BaseTextureKey]);
+            Assert.Equal(AnimatedTextureProxies.DefaultFramerate, AnimatedTextureProxies.ParseFramerates(invalid)[BaseTextureKey]);
         });
 
         TestRunner.Add("Animation: a proxy without a texture variable is skipped", () =>
@@ -115,7 +117,7 @@ internal static class AnimationProxyTests
                 "t");
             Dictionary<string, float> framerates = AnimatedTextureProxies.ParseFramerates(vmt);
 
-            Assert.Equal(24f, framerates["$basetexture"]);
+            Assert.Equal(24f, framerates[BaseTextureKey]);
             Assert.Equal(10f, framerates["$detail"]);
         });
 

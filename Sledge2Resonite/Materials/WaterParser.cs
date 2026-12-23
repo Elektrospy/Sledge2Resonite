@@ -9,9 +9,9 @@ using System.Threading.Tasks;
 namespace Sledge2Resonite.Materials;
 
 /// <summary>
-/// Converter for the Water shader. Builds a transparent PBS metallic material from <see cref="WaterSettings"/>:
+/// <para>Converter for the Water shader. Builds a transparent PBS metallic material from <see cref="WaterSettings"/>:
 /// the normal map, the fog color as tint, a high smoothness. Animated normal maps (<c>$bumpframe</c> with an
-/// <c>AnimatedTexture</c> proxy) and scrolling work as for the other PBS conversions.
+/// <c>AnimatedTexture</c> proxy) and scrolling work as for the other PBS conversions.</para>
 ///
 /// Why not <c>RefractMaterial</c> or <c>FresnelMaterial</c> (both inspected in the supplied engine build):
 /// <c>RefractMaterial</c> has one normal map, no tint at all and its scale and offset fields are called
@@ -19,7 +19,7 @@ namespace Sledge2Resonite.Materials;
 /// refract and its fields are <c>FarTextureScale</c> and friends. Neither has the <c>TextureScale</c> and
 /// <c>TextureOffset</c> pair that the animation, scroll and transform helpers drive (found by name), so water with
 /// them would lose its animated ripples, which are the main thing about Source water. The PBS material keeps them.
-/// Refraction and the depth fade are not reproduced.
+/// <para>Refraction and the depth fade are not reproduced.</para>
 /// </summary>
 internal sealed class WaterParser : SourceMaterialConverter
 {

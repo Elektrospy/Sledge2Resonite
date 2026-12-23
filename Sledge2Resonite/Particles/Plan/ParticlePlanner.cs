@@ -8,16 +8,11 @@ using System.Numerics;
 namespace Sledge2Resonite.Particles.Plan;
 
 /// <summary>Reads the parameters of one function and remembers which ones were asked for, for the unread report.</summary>
-internal sealed class FunctionReader
+internal sealed class FunctionReader(PcfFunction function)
 {
-    private readonly HashSet<string> read = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> read = [];
 
-    public FunctionReader(PcfFunction function)
-    {
-        Function = function;
-    }
-
-    public PcfFunction Function { get; }
+    public PcfFunction Function { get; } = function;
 
     public float Float(string name, float fallback = 0f)
     {
@@ -53,7 +48,7 @@ internal sealed class FunctionReader
     }
 
     /// <summary>The parameters of the function nothing asked for and that do something, in file order.</summary>
-    public IReadOnlyList<string> Unread => Function.ParameterNames.Where(n => !read.Contains(n) && !IsInert(n)).ToList();
+    public IReadOnlyList<string> GetUnread() => Function.ParameterNames.Where(n => !read.Contains(n) && !IsInert(n)).ToList();
 
     /// <summary>
     /// Source writes every attribute of a function whether it is used or not. The generic fade modifiers every function has
@@ -141,7 +136,7 @@ internal static class ParticlePlanner
     }
 
     /// <summary>The plan of an effect: the system and, below it, its children with their delays. Cycles and absurd depth are cut with a note.</summary>
-    public static ParticlePlan PlanEffect(PcfFile file, PcfSystem root) => PlanTree(file, root, new HashSet<PcfSystem>(), 0);
+    public static ParticlePlan PlanEffect(PcfFile file, PcfSystem root) => PlanTree(file, root, [], 0);
 
     private static ParticlePlan PlanTree(PcfFile file, PcfSystem system, HashSet<PcfSystem> path, int depth)
     {
@@ -187,7 +182,7 @@ internal static class ParticlePlanner
 
             var reader = new FunctionReader(function);
             rule(plan, reader);
-            IReadOnlyList<string> unread = reader.Unread;
+            IReadOnlyList<string> unread = reader.GetUnread();
             if (unread.Count > 0)
             {
                 plan.Unread.Add(new UnreadParameters(list, function.Name, unread));
@@ -210,11 +205,85 @@ internal static class ParticlePlanner
         || name.StartsWith("remap dot product", StringComparison.OrdinalIgnoreCase)
         || name.Contains("towards control point", StringComparison.OrdinalIgnoreCase);
 
+    private sealed class ListNameComparer : IEqualityComparer<(string List, string Name)>
+    {
+        public bool Equals((string List, string Name) x, (string List, string Name) y) =>
+            StringComparer.OrdinalIgnoreCase.Equals(x.List, y.List)
+            && StringComparer.OrdinalIgnoreCase.Equals(x.Name, y.Name);
+
+        public int GetHashCode((string List, string Name) value)
+        {
+            unchecked
+            {
+                return (StringComparer.OrdinalIgnoreCase.GetHashCode(value.List) * 397)
+                    ^ StringComparer.OrdinalIgnoreCase.GetHashCode(value.Name);
+            }
+        }
+    }
+
     private static Dictionary<(string, string), Rule> BuildRules()
     {
         var rules = new Dictionary<(string, string), Rule>(new ListNameComparer());
 
-        // Emitters
+        AddEmitterRules(rules);
+        AddInitializerRules(rules);
+        AddOperatorRules(rules);
+        AddRendererRules(rules);
+
+        return rules;
+    }
+
+    /// <summary>A random value with an exponent is not spread evenly in Source; the plan only has a range, so say so.</summary>
+    private static void NoteExponent(ParticlePlan p, FunctionReader f, string parameter, string function)
+    {
+        float exponent = f.Float(parameter, 1f);
+        if (exponent != 1f)
+        {
+            p.Notes.Add($"{function} has a random exponent of {exponent:0.##}, which is not applied (the values are spread evenly).");
+        }
+    }
+
+    /// <summary>Records the control point of an emission shape or offset. Only control point 0, the effect root, exists.</summary>
+    private static void NoteControlPoint(ParticlePlan p, FunctionReader f)
+    {
+        int controlPoint = f.Int("control_point_number");
+        if (controlPoint != 0)
+        {
+            p.EmissionControlPoint = controlPoint;
+            p.Notes.Add($"{f.Function.Name} is relative to control point {controlPoint}; it is placed at the effect root.");
+        }
+    }
+
+    /// <summary>A factor that goes in a straight line from one value to another and holds before and after.</summary>
+    private static List<CurvePoint> RampCurve(float start, float from, float end, float to) =>
+        CurveMath.Normalize(new[] { new CurvePoint(start, from), new CurvePoint(end, to) });
+
+    /// <summary>
+    /// The fade time of "Alpha Fade In/Out Random" as a share of the life: the middle of its random range. Without
+    /// "proportional 0/1" the file gives seconds, which are divided by the mean lifetime.
+    /// </summary>
+    private static float FadeTime(ParticlePlan p, FunctionReader f, string minName, string maxName, string exponentName)
+    {
+        float time = (f.Float(minName, 0.25f) + f.Float(maxName, 0.25f)) / 2f;
+        NoteExponent(p, f, exponentName, f.Function.Name);
+        if (!f.Bool("proportional 0/1", true))
+        {
+            float lifetime = p.Lifetime is { } range ? (range.Min + range.Max) / 2f : 0f;
+            if (lifetime > 0f)
+            {
+                time /= lifetime;
+            }
+            else
+            {
+                p.Notes.Add($"{f.Function.Name} gives its time in seconds, but the system has no lifetime; a life of 1 s is assumed.");
+            }
+        }
+
+        return Math.Clamp(time, 0f, 1f);
+    }
+
+    private static void AddEmitterRules(Dictionary<(string, string), Rule> rules)
+    {
         rules[(Emitters, "emit_continuously")] = (p, f) =>
             p.Rates.Add(new EmissionRate(f.Float("emission_rate", 100f), f.Float("emission_start_time"), f.Float("emission_duration")));
         rules[(Emitters, "emit_instantaneously")] = (p, f) =>
@@ -223,8 +292,10 @@ internal static class ParticlePlanner
             int count = f.Int("num_to_emit", 100), min = f.Int("num_to_emit_minimum", -1);
             p.Bursts.Add(new Burst(count, f.Float("emission_start_time"), min >= 0 && min < count ? min : -1));
         };
+    }
 
-        // Initializers
+    private static void AddInitializerRules(Dictionary<(string, string), Rule> rules)
+    {
         rules[(Initializers, "Lifetime Random")] = (p, f) =>
         {
             float min = f.Float("lifetime_min"), max = f.Float("lifetime_max");
@@ -250,28 +321,7 @@ internal static class ParticlePlanner
             p.Alpha = new FloatRange(MathF.Min(min, max), MathF.Max(min, max));
             p.AlphaInitialized = true;
         };
-        rules[(Initializers, "Remap Noise to Scalar")] = (p, f) =>
-        {
-            const int alphaField = 7; // PARTICLE_ATTRIBUTE_ALPHA; the function's default, 3, is the radius.
-            float min = f.Float("output minimum"), max = f.Float("output maximum", 1f);
-            if (f.Int("output field", 3) != alphaField)
-            {
-                p.Unsupported.Add(new UnsupportedFunction(Initializers, f.Function.Name, "only noise written to the alpha is mapped"));
-                return;
-            }
-
-            if (p.AlphaInitialized)
-            {
-                return;
-            }
-
-            // The noise is mostly near the middle of its range, so the middle half is used, then cut to what alpha can be.
-            float quarter = (max - min) / 4f;
-            float a = Math.Clamp(min + quarter, 0f, 1f), b = Math.Clamp(max - quarter, 0f, 1f);
-            p.Alpha = new FloatRange(MathF.Min(a, b), MathF.Max(a, b));
-            p.AlphaInitialized = true;
-            p.Notes.Add("Remap Noise to Scalar sets the alpha from noise; here it is a random value in the middle half of its range.");
-        };
+        rules[(Initializers, "Remap Noise to Scalar")] = ApplyRemapNoiseToScalar;
         rules[(Initializers, "Color Random")] = (p, f) =>
         {
             Vector3 c1 = f.Color("color1", White).Rgb, c2 = f.Color("color2", White).Rgb;
@@ -295,32 +345,7 @@ internal static class ParticlePlanner
             int min = f.Int("sequence_min"), max = f.Int("sequence_max");
             p.Sequence = new IntRange(Math.Min(min, max), Math.Max(min, max));
         };
-        rules[(Initializers, "Position Within Sphere Random")] = (p, f) =>
-        {
-            if (p.Shape.Kind != EmissionShapeKind.Point)
-            {
-                p.Notes.Add("A second emission shape was found; the last one is used.");
-            }
-
-            float min = f.Float("distance_min"), max = f.Float("distance_max");
-            Vector3 bias = f.Vector("distance_bias", Vector3.One);
-            if (bias != Vector3.One)
-            {
-                p.Notes.Add("The sphere has a distance bias, which is not applied (the sphere stays round).");
-            }
-
-            NoteControlPoint(p, f);
-            p.Shape = new EmissionShape(EmissionShapeKind.Sphere, MathF.Min(min, max) * SourceSpace.MetersPerUnit,
-                MathF.Max(min, max) * SourceSpace.MetersPerUnit, Vector3.Zero, Vector3.Zero);
-            p.Speed = new FloatRange(f.Float("speed_min") * SourceSpace.MetersPerUnit, f.Float("speed_max") * SourceSpace.MetersPerUnit);
-            Vector3 localMin = f.Vector("speed_in_local_coordinate_system_min", Vector3.Zero);
-            Vector3 localMax = f.Vector("speed_in_local_coordinate_system_max", Vector3.Zero);
-            if (localMin != Vector3.Zero || localMax != Vector3.Zero)
-            {
-                Vector3 a = SourceSpace.ToResonite(localMin), b = SourceSpace.ToResonite(localMax);
-                p.LocalVelocity = (Vector3.Min(a, b), Vector3.Max(a, b));
-            }
-        };
+        rules[(Initializers, "Position Within Sphere Random")] = ApplyPositionWithinSphereRandom;
         rules[(Initializers, "Position Within Box Random")] = (p, f) =>
         {
             if (p.Shape.Kind != EmissionShapeKind.Point)
@@ -332,8 +357,79 @@ internal static class ParticlePlanner
             Vector3 a = SourceSpace.ToResonite(f.Vector("min", Vector3.Zero)), b = SourceSpace.ToResonite(f.Vector("max", Vector3.Zero));
             p.Shape = new EmissionShape(EmissionShapeKind.Box, 0, 0, Vector3.Min(a, b), Vector3.Max(a, b));
         };
+        rules[(Initializers, "Position Modify Offset Random")] = (p, f) =>
+        {
+            NoteControlPoint(p, f);
+            Vector3 a = SourceSpace.ToResonite(f.Vector("offset min", Vector3.Zero)), b = SourceSpace.ToResonite(f.Vector("offset max", Vector3.Zero));
+            if (f.Bool("offset proportional to radius 0/1"))
+            {
+                p.Notes.Add("Position Modify Offset Random is proportional to the radius, which is not applied (the offset is in fixed units).");
+            }
 
-        // Operators
+            // "offset in local space" turns the offset with the control point; here the effect root is the only one, so both agree.
+            f.Bool("offset in local space 0/1");
+            p.PositionOffset = (Vector3.Min(a, b), Vector3.Max(a, b));
+        };
+        rules[(Initializers, "Trail Length Random")] = (p, f) =>
+        {
+            float min = f.Float("length_min"), max = f.Float("length_max");
+            NoteExponent(p, f, "length_random_exponent", f.Function.Name);
+            p.TrailLength = new FloatRange(MathF.Min(min, max), MathF.Max(min, max));
+        };
+    }
+
+    private static void ApplyRemapNoiseToScalar(ParticlePlan p, FunctionReader f)
+    {
+        const int alphaField = 7; // PARTICLE_ATTRIBUTE_ALPHA; the function's default, 3, is the radius.
+        float min = f.Float("output minimum"), max = f.Float("output maximum", 1f);
+        if (f.Int("output field", 3) != alphaField)
+        {
+            p.Unsupported.Add(new UnsupportedFunction(Initializers, f.Function.Name, "only noise written to the alpha is mapped"));
+            return;
+        }
+
+        if (p.AlphaInitialized)
+        {
+            return;
+        }
+
+        // The noise is mostly near the middle of its range, so the middle half is used, then cut to what alpha can be.
+        float quarter = (max - min) / 4f;
+        float a = Math.Clamp(min + quarter, 0f, 1f), b = Math.Clamp(max - quarter, 0f, 1f);
+        p.Alpha = new FloatRange(MathF.Min(a, b), MathF.Max(a, b));
+        p.AlphaInitialized = true;
+        p.Notes.Add("Remap Noise to Scalar sets the alpha from noise; here it is a random value in the middle half of its range.");
+    }
+
+    private static void ApplyPositionWithinSphereRandom(ParticlePlan p, FunctionReader f)
+    {
+        if (p.Shape.Kind != EmissionShapeKind.Point)
+        {
+            p.Notes.Add("A second emission shape was found; the last one is used.");
+        }
+
+        float min = f.Float("distance_min"), max = f.Float("distance_max");
+        Vector3 bias = f.Vector("distance_bias", Vector3.One);
+        if (bias != Vector3.One)
+        {
+            p.Notes.Add("The sphere has a distance bias, which is not applied (the sphere stays round).");
+        }
+
+        NoteControlPoint(p, f);
+        p.Shape = new EmissionShape(EmissionShapeKind.Sphere, MathF.Min(min, max) * SourceSpace.MetersPerUnit,
+            MathF.Max(min, max) * SourceSpace.MetersPerUnit, Vector3.Zero, Vector3.Zero);
+        p.Speed = new FloatRange(f.Float("speed_min") * SourceSpace.MetersPerUnit, f.Float("speed_max") * SourceSpace.MetersPerUnit);
+        Vector3 localMin = f.Vector("speed_in_local_coordinate_system_min", Vector3.Zero);
+        Vector3 localMax = f.Vector("speed_in_local_coordinate_system_max", Vector3.Zero);
+        if (localMin != Vector3.Zero || localMax != Vector3.Zero)
+        {
+            Vector3 a = SourceSpace.ToResonite(localMin), b = SourceSpace.ToResonite(localMax);
+            p.LocalVelocity = (Vector3.Min(a, b), Vector3.Max(a, b));
+        }
+    }
+
+    private static void AddOperatorRules(Dictionary<(string, string), Rule> rules)
+    {
         rules[(Operators, "Movement Basic")] = (p, f) =>
         {
             p.Gravity = SourceSpace.ToResonite(f.Vector("gravity", Vector3.Zero));
@@ -379,7 +475,6 @@ internal static class ParticlePlanner
 
             p.ColorFades.Add(new ColorFade(target, start, end));
         };
-
         rules[(Operators, "Alpha Fade In Random")] = (p, f) =>
         {
             float t = FadeTime(p, f, "fade in time min", "fade in time max", "fade in time exponent");
@@ -402,31 +497,13 @@ internal static class ParticlePlanner
                 p.Notes.Add("Rotation Spin Roll has a minimum rate or a stop time, which are not applied (the spin keeps its full rate).");
             }
         };
-        rules[(Initializers, "Position Modify Offset Random")] = (p, f) =>
-        {
-            NoteControlPoint(p, f);
-            Vector3 a = SourceSpace.ToResonite(f.Vector("offset min", Vector3.Zero)), b = SourceSpace.ToResonite(f.Vector("offset max", Vector3.Zero));
-            if (f.Bool("offset proportional to radius 0/1"))
-            {
-                p.Notes.Add("Position Modify Offset Random is proportional to the radius, which is not applied (the offset is in fixed units).");
-            }
 
-            // "offset in local space" turns the offset with the control point; here the effect root is the only one, so both agree.
-            f.Bool("offset in local space 0/1");
-            p.PositionOffset = (Vector3.Min(a, b), Vector3.Max(a, b));
-        };
-        rules[(Initializers, "Trail Length Random")] = (p, f) =>
-        {
-            float min = f.Float("length_min"), max = f.Float("length_max");
-            NoteExponent(p, f, "length_random_exponent", f.Function.Name);
-            p.TrailLength = new FloatRange(MathF.Min(min, max), MathF.Max(min, max));
-        };
-
-        // Functions that need no rule of their own: the plan already covers what they do.
         rules[(Operators, "Lifespan Decay")] = (_, _) => { };
         rules[(Operators, "Rotation Basic")] = (_, _) => { };
+    }
 
-        // Renderers
+    private static void AddRendererRules(Dictionary<(string, string), Rule> rules)
+    {
         rules[(Renderers, "render_animated_sprites")] = (p, f) =>
         {
             p.Renderer = ParticleRendererKind.Billboard;
@@ -447,129 +524,55 @@ internal static class ParticlePlanner
         };
         rules[(Renderers, "render_rope")] = (p, _) => p.Renderer = ParticleRendererKind.Rope;
         rules[(Renderers, "render_models")] = (p, _) => p.Renderer = ParticleRendererKind.ModelPlaceholder;
-
-        return rules;
-    }
-
-    /// <summary>
-    /// The fade time of "Alpha Fade In/Out Random" as a share of the life. Source picks it at random between min and max for every
-    /// particle; the plan takes the middle. A time in seconds ("proportional 0/1" is false) is turned into a share with the middle of
-    /// the lifetime, or 0.25 with a note when there is no lifetime yet.
-    /// </summary>
-    private static float FadeTime(ParticlePlan p, FunctionReader f, string min, string max, string exponent)
-    {
-        float lo = f.Float(min, 0.25f), hi = f.Float(max, 0.25f);
-        NoteExponent(p, f, exponent, f.Function.Name);
-        float middle = (lo + hi) / 2f;
-        if (f.Bool("proportional 0/1", true))
-        {
-            return Math.Clamp(middle, 0f, 1f);
-        }
-
-        if (p.Lifetime is { } life && life.Max > 0f)
-        {
-            return Math.Clamp(middle / ((life.Min + life.Max) / 2f), 0f, 1f);
-        }
-
-        p.Notes.Add($"{f.Function.Name} gives seconds but the system has no lifetime to compare them with; a quarter of the life is used.");
-        return 0.25f;
-    }
-
-    /// <summary>An emission shape or offset that is relative to a control point other than 0 is not placed there (the effect root is the only point).</summary>
-    private static void NoteControlPoint(ParticlePlan p, FunctionReader f)
-    {
-        int point = f.Int("control_point_number");
-        if (point != 0)
-        {
-            p.EmissionControlPoint = point;
-            p.Notes.Add($"{f.Function.Name} is relative to control point {point}, which the game moves at run time; it is placed at the effect root.");
-        }
-    }
-
-    private static List<CurvePoint> RampCurve(float start, float from, float end, float to)
-    {
-        var points = new List<CurvePoint>();
-        if (start > 0f)
-        {
-            points.Add(new CurvePoint(0f, from));
-        }
-
-        points.Add(new CurvePoint(start, from));
-        points.Add(new CurvePoint(end, to));
-        if (end < 1f)
-        {
-            points.Add(new CurvePoint(1f, to));
-        }
-
-        return CurveMath.Normalize(points);
-    }
-
-    private static void NoteExponent(ParticlePlan plan, FunctionReader f, string parameter, string function)
-    {
-        float exponent = f.Float(parameter, 1f);
-        if (exponent != 1f)
-        {
-            plan.Notes.Add($"{function} has a random exponent of {exponent:0.##}; the values are spread evenly instead.");
-        }
-    }
-
-    /// <summary>Function names compare without regard to case, as Source looks them up.</summary>
-    private sealed class ListNameComparer : IEqualityComparer<(string List, string Name)>
-    {
-        public bool Equals((string List, string Name) x, (string List, string Name) y) =>
-            string.Equals(x.List, y.List, StringComparison.OrdinalIgnoreCase) && string.Equals(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
-
-        public int GetHashCode((string List, string Name) value) =>
-            HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(value.List), StringComparer.OrdinalIgnoreCase.GetHashCode(value.Name ?? string.Empty));
     }
 }
 
-/// <summary>One log line per system about what the plan could not convert, in the style of <c>UnreadParameterReport</c>.</summary>
+/// <summary>The log lines about what a plan could not take over from the file. Engine free.</summary>
 internal static class ParticleReport
 {
-    public const int MaxListed = 20;
-
-    /// <summary>The line for one system (children not included), or null when everything was converted.</summary>
+    /// <summary>One line for the functions not converted and the parameters not read of a system, or null when there are none.</summary>
     public static string Describe(ParticlePlan plan)
     {
         var parts = new List<string>();
         if (plan.Unsupported.Count > 0)
         {
-            string listed = string.Join(", ", plan.Unsupported.Take(MaxListed).Select(u => $"{u.Name} ({u.List})"));
-            string more = plan.Unsupported.Count > MaxListed ? $" and {plan.Unsupported.Count - MaxListed} more" : string.Empty;
             string noun = plan.Unsupported.Count == 1 ? "function" : "functions";
-            parts.Add($"{plan.Unsupported.Count} {noun} not converted: {listed}{more}");
+            string names = string.Join(", ", plan.Unsupported.Select(u => $"{u.Name} ({u.List})"));
+            parts.Add($"{plan.Unsupported.Count} {noun} not converted: {names}");
         }
 
         if (plan.Unread.Count > 0)
         {
-            string listed = string.Join("; ", plan.Unread.Take(MaxListed).Select(u => $"{u.Function}: {string.Join(", ", u.Names)}"));
-            string more = plan.Unread.Count > MaxListed ? $" and {plan.Unread.Count - MaxListed} more functions" : string.Empty;
-            parts.Add($"parameters not read: {listed}{more}");
+            parts.Add("parameters not read: " + string.Join("; ", plan.Unread.Select(u => $"{u.Function}: {string.Join(", ", u.Names)}")));
         }
 
-        return parts.Count == 0 ? null : $"Particle system '{plan.Name}': {string.Join(". ", parts)}";
+        return parts.Count == 0 ? null : $"Particle system '{plan.Name}': {string.Join("; ", parts)}";
     }
 
-    /// <summary>The lines for a system and all its children, parents first.</summary>
+    /// <summary>The lines of a system and of all its children, parents first; systems with nothing to report are left out.</summary>
     public static IReadOnlyList<string> DescribeAll(ParticlePlan plan)
     {
         var lines = new List<string>();
-        Collect(plan, lines);
+        Add(plan, lines);
         return lines;
     }
 
-    private static void Collect(ParticlePlan plan, List<string> lines)
+    /// <summary>One line for every note of a system and of all its children, parents first.</summary>
+    public static IReadOnlyList<string> DescribeNotes(ParticlePlan plan) =>
+        plan.Notes.Select(note => $"Particle system '{plan.Name}': {note}")
+            .Concat(plan.Children.SelectMany(child => DescribeNotes(child.Plan)))
+            .ToList();
+
+    private static void Add(ParticlePlan plan, List<string> lines)
     {
-        string line = Describe(plan);
-        if (line != null)
+        if (Describe(plan) is { } line)
         {
             lines.Add(line);
         }
 
         foreach (ChildPlan child in plan.Children)
         {
-            Collect(child.Plan, lines);
+            Add(child.Plan, lines);
         }
     }
 }

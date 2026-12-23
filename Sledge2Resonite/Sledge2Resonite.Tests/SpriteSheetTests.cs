@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Sledge2Resonite.Particles.Plan;
+using static Sledge2Resonite.Tests.TestRunner;
 
 namespace Sledge2Resonite.Tests;
 
@@ -13,7 +14,7 @@ internal static class SpriteSheetTests
     {
         var stream = new MemoryStream();
         var w = new BinaryWriter(stream);
-        w.Write(new byte[] { (byte)'V', (byte)'T', (byte)'F', 0 });
+        w.Write([(byte)'V', (byte)'T', (byte)'F', 0]);
         w.Write(7u);
         w.Write(4u);
         w.Write(new byte[56]);
@@ -60,7 +61,7 @@ internal static class SpriteSheetTests
         {
             TestRunner.Add($"sprite sheet: the grid is read from a version {version} sheet", () =>
             {
-                SpriteSheet sheet = SpriteSheet.Read(Vtf(4, 2, version, new[] { 0, 1, 2, 3, 4, 5 }), out string problem);
+                SpriteSheet sheet = SpriteSheet.Read(Vtf(4, 2, version, [0, 1, 2, 3, 4, 5]), out string problem);
                 Assert.Null(problem);
                 Assert.Equal(4, sheet.Columns);
                 Assert.Equal(2, sheet.Rows);
@@ -70,7 +71,7 @@ internal static class SpriteSheetTests
 
         TestRunner.Add("sprite sheet: a cut off sheet is reported, not thrown", () =>
         {
-            byte[] data = Vtf(4, 4, 1, new[] { 0, 1 });
+            byte[] data = Vtf(4, 4, 1, [0, 1]);
             SpriteSheet sheet = SpriteSheet.Read(data.Take(data.Length - 20).ToArray(), out string problem);
             Assert.Null(sheet);
             Assert.Equal(true, problem != null);
@@ -93,7 +94,7 @@ internal static class SpriteSheetTests
 
         TestRunner.Add("sheet playback: a sequence that is a row plays that row", () =>
         {
-            SpriteSheet sheet = SpriteSheet.Read(Vtf(2, 2, 0, new[] { 0, 1 }, new[] { 2, 3 }), out _);
+            SpriteSheet sheet = SpriteSheet.Read(Vtf(2, 2, 0, [0, 1], [2, 3]), out _);
             SheetPlayback playback = SheetPlayback.For(sheet, Plan(0.5f, sequence: 1), 2f, new List<string>());
             Assert.Equal(true, playback.SingleRow);
             Assert.Equal(1, playback.Row);
@@ -102,7 +103,7 @@ internal static class SpriteSheetTests
 
         TestRunner.Add("sheet playback: still sprites get a random start cell and do not move", () =>
         {
-            SpriteSheet sheet = SpriteSheet.Read(Vtf(2, 1, 0, new[] { 0 }, new[] { 1 }), out _);
+            SpriteSheet sheet = SpriteSheet.Read(Vtf(2, 1, 0, [0], [1]), out _);
             ParticlePlan plan = Plan(0.1f);
             plan.Sequence = new IntRange(0, 1);
             SheetPlayback playback = SheetPlayback.For(sheet, plan, 2f, new List<string>());

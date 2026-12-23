@@ -2,6 +2,7 @@ using Elements.Core;
 using FrooxEngine;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Sledge2Resonite.Importing;
@@ -28,9 +29,8 @@ internal sealed class ImportGrid
     /// <summary>How long <see cref="FinishAsync"/> waits for meshes that are still loading, so their size is known.</summary>
     private const int BoundsWaitMilliseconds = 1500;
 
-    private readonly int count;
-    private readonly List<Slot> slots = new();
-    private readonly List<Measured> measured = new();
+    private readonly List<Slot> slots = [];
+    private readonly List<Measured> measured = [];
 
     private bool originKnown;
     private float3 originPosition;
@@ -39,12 +39,6 @@ internal sealed class ImportGrid
 
     /// <summary>The extent of an item in the plane of the grid, and where its middle is relative to the slot.</summary>
     private readonly record struct Measured(bool Known, float Width, float Height, float CentreX, float CentreY);
-
-    /// <param name="count">How many files the batch has, to centre the grid and to pick its shape.</param>
-    public ImportGrid(int count)
-    {
-        this.count = count;
-    }
 
     public void Place(Slot slot)
     {
@@ -113,7 +107,7 @@ internal sealed class ImportGrid
 
     private (float X, float Y)[] Pack()
     {
-        int items = Math.Max(count, slots.Count);
+        int items = slots.Count;
         var sizes = new GridLayout.ItemSize[items];
         for (int i = 0; i < slots.Count; i++)
         {
@@ -130,7 +124,7 @@ internal sealed class ImportGrid
     private void MoveToCell(int index, (float X, float Y)[] cells)
     {
         Slot slot = slots[index];
-        if (slot == null || slot.IsRemoved)
+        if (slot?.IsRemoved is not false)
         {
             return;
         }
@@ -139,20 +133,12 @@ internal sealed class ImportGrid
         float x = cells[index].X - measured[index].CentreX;
         float y = cells[index].Y - measured[index].CentreY;
         slot.GlobalRotation = originRotation;
-        slot.GlobalPosition = originPosition + originRotation * new float3(x, y, 0f);
+        slot.GlobalPosition = originPosition + (originRotation * new float3(x, y, 0f));
     }
 
     private bool AnyBoundsPending()
     {
-        foreach (Slot slot in slots)
-        {
-            if (slot != null && !slot.IsRemoved && !BoundsAvailable(slot))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return slots.Any(slot => slot?.IsRemoved is false && !BoundsAvailable(slot));
     }
 
     private static bool BoundsAvailable(Slot slot)
@@ -161,19 +147,13 @@ internal sealed class ImportGrid
         bool wasActive = progress?.ActiveSelf ?? false;
         try
         {
-            if (progress != null)
-            {
-                progress.ActiveSelf = false;
-            }
+            progress?.ActiveSelf = false;
 
             return slot.AreBoundingBoxesAvailable(false);
         }
         finally
         {
-            if (progress != null)
-            {
-                progress.ActiveSelf = wasActive;
-            }
+            progress?.ActiveSelf = wasActive;
         }
     }
 
@@ -181,9 +161,9 @@ internal sealed class ImportGrid
     /// The extent of the slot and its children in the plane of the grid. The slot faces the way of the grid, so its own axes
     /// are the axes of the grid. The progress indicator is left out: it is bigger than most items and goes away.
     /// </summary>
-    private Measured Measure(Slot slot)
+    private static Measured Measure(Slot slot)
     {
-        if (slot == null || slot.IsRemoved)
+        if (slot?.IsRemoved is not false)
         {
             return default;
         }
@@ -192,10 +172,7 @@ internal sealed class ImportGrid
         bool wasActive = progress?.ActiveSelf ?? false;
         try
         {
-            if (progress != null)
-            {
-                progress.ActiveSelf = false;
-            }
+            progress?.ActiveSelf = false;
 
             if (!slot.AreBoundingBoxesAvailable(false))
             {
@@ -220,10 +197,7 @@ internal sealed class ImportGrid
         }
         finally
         {
-            if (progress != null)
-            {
-                progress.ActiveSelf = wasActive;
-            }
+            progress?.ActiveSelf = wasActive;
         }
     }
 }

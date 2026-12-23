@@ -3,7 +3,7 @@ using System;
 
 namespace Sledge2Resonite;
 
-    public class VMTPreprocessor : Preprocessor
+    public class VmtPreprocessor : Preprocessor
     {
     public bool ParseVmt(string input, out string parsedFile)
         {

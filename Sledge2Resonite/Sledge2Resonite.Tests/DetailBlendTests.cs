@@ -6,6 +6,8 @@ namespace Sledge2Resonite.Tests;
 
 internal static class DetailBlendTests
 {
+    private const string ModeLabel = "mode ";
+
     private static readonly float[] White = { 1f, 1f, 1f };
 
     private static PbsSettings Pbs(string parameters)
@@ -30,9 +32,9 @@ internal static class DetailBlendTests
             foreach (int mode in new[] { 1, 2, 3, 4, 5, 6, 8, 9, 10, 11 })
             {
                 DetailPlan plan = DetailBlend.Plan(mode, 1f, null);
-                Assert.Equal(DetailSupport.Unsupported, plan.Support, "mode " + mode);
-                Assert.False(plan.UsesSlot, "mode " + mode);
-                Assert.Equal(1, plan.Notes.Count, "mode " + mode);
+                Assert.Equal(DetailSupport.Unsupported, plan.Support, ModeLabel + mode);
+                Assert.False(plan.UsesSlot, ModeLabel + mode);
+                Assert.Equal(1, plan.Notes.Count, ModeLabel + mode);
                 Assert.True(plan.Notes[0].Contains("$detailblendmode " + mode), "note names mode " + mode);
             }
         });

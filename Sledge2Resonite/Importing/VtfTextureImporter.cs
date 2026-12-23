@@ -45,11 +45,19 @@ internal static class VtfTextureImporter
         progress.Report(ImportPhases.Textures.Map(0f), "Converting");
         await default(ToBackground);
         bool hdr = vtf.GetBaseImage().TryGetHdrFormat(textureName, out HdrFormat hdrFormat);
-        Bitmap2D bitmap = hdr
-            ? CreateHdrBitmap(textureName, vtf, hdrFormat)
-            : ModSettings.GenerateFrameAtlas && vtf.GetFrameCount() > 1
-                ? CreateAtlasBitmap(vtf, role)
-                : CreateSingleBitmap(vtf, role);
+        Bitmap2D bitmap;
+        if (hdr)
+        {
+            bitmap = CreateHdrBitmap(textureName, vtf, hdrFormat);
+        }
+        else if (ModSettings.GenerateFrameAtlas && vtf.GetFrameCount() > 1)
+        {
+            bitmap = CreateAtlasBitmap(vtf, role);
+        }
+        else
+        {
+            bitmap = CreateSingleBitmap(vtf, role);
+        }
 
         progress.Report(ImportPhases.Textures.Map(0.5f), "Saving");
         ModLog.Info($"Saving asset {textureName} to local database");
@@ -170,7 +178,7 @@ internal static class VtfTextureImporter
                 for (int y = 0; y < frameHeight; y++)
                 {
                     int source = y * frameStride;
-                    int target = (cellY + y) * atlasStride + cellX * BytesPerPixel;
+                    int target = ((cellY + y) * atlasStride) + (cellX * BytesPerPixel);
                     Buffer.BlockCopy(frameData, source, atlasData, target, frameStride);
                 }
             }

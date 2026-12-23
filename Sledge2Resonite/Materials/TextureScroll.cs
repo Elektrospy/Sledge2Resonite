@@ -16,6 +16,9 @@ namespace Sledge2Resonite.Materials;
 /// </summary>
 internal static class TextureScroll
 {
+    /// <summary>
+    /// Applies texture scrolling proxies from the material to matching texture offsets.
+    /// </summary>
     /// <param name="target">The material to scroll. Any material with a texture offset works.</param>
     /// <returns>Whether the main and the detail offset are driven by a scroll now.</returns>
     public static async Task<(bool Main, bool Detail)> ApplyAsync(
@@ -36,28 +39,16 @@ internal static class TextureScroll
 
         foreach (Kv1Entry proxy in proxies.Entries)
         {
-            if (!proxy.IsBlock || proxy.Key != "texturescroll")
+            if (!TryGetTextureScroll(proxy, out Kv1Block block))
             {
                 continue;
             }
 
-            proxy.Block.TryGetValue("texturescrollvar", out string variable);
-            proxy.Block.TryGetValue("texturescrollrate", out string rateText);
-            proxy.Block.TryGetValue("texturescrollangle", out string angleText);
+            string variable = block.TryGetValue("texturescrollvar", out string value) ? value : null;
+            float2 speed = GetSpeed(block);
+            IField<float2> driven = GetDrivenOffset(variable, offset, detailOffset);
 
-            float rate = TryParse(rateText, out float parsedRate) ? parsedRate : 1f;
-            float angle = TryParse(angleText, out float parsedAngle) ? parsedAngle : 0f;
-            double radians = angle * Math.PI / 180.0;
-            var speed = new float2((float)(rate * Math.Cos(radians)), (float)(rate * Math.Sin(radians)));
-
-            IField<float2> driven = (variable ?? "").Trim().ToLowerInvariant() switch
-            {
-                "$bumptransform" or "$basetexturetransform" or "$texturetransform" => offset,
-                "$bumptransform2" or "$detailtexturetransform" => detailOffset,
-                _ => null,
-            };
-
-            if (driven != null && ((driven == offset && offsetInUse) || (driven == detailOffset && detailOffsetInUse)))
+            if (IsOffsetInUse(driven, offset, detailOffset, offsetInUse, detailOffsetInUse))
             {
                 ModLog.Info($"TextureScroll for '{variable}' skipped, the offset is already driven by an AnimatedTexture");
                 continue;
@@ -69,24 +60,71 @@ internal static class TextureScroll
                 continue;
             }
 
-            await default(ToWorld);
-            try
+            if (await TryAttachPannerAsync(slot, variable, driven, speed))
             {
-                Panner2D panner = slot.AttachComponent<Panner2D>();
-                ComponentReflection.SetValue(panner, "speed", speed);
-                ComponentReflection.SetTarget(panner, "target", driven);
                 mainScrolled |= driven == offset;
                 detailScrolled |= driven == detailOffset;
             }
-            catch (Exception ex)
-            {
-                ModLog.Error($"Creating the Panner2D for '{variable}' failed: {ex.Message}");
-            }
-
-            await default(ToBackground);
         }
 
         return (mainScrolled, detailScrolled);
+    }
+
+    private static bool TryGetTextureScroll(Kv1Entry proxy, out Kv1Block block)
+    {
+        block = proxy.IsBlock && proxy.Key == "texturescroll" ? proxy.Block : null;
+        return block != null;
+    }
+
+    private static float2 GetSpeed(Kv1Block proxy)
+    {
+        proxy.TryGetValue("texturescrollrate", out string rateText);
+        proxy.TryGetValue("texturescrollangle", out string angleText);
+
+        float rate = TryParse(rateText, out float parsedRate) ? parsedRate : 1f;
+        float angle = TryParse(angleText, out float parsedAngle) ? parsedAngle : 0f;
+        double radians = angle * Math.PI / 180.0;
+        return new float2((float)(rate * Math.Cos(radians)), (float)(rate * Math.Sin(radians)));
+    }
+
+    private static IField<float2> GetDrivenOffset(
+        string variable, IField<float2> offset, IField<float2> detailOffset)
+    {
+        return (variable ?? "").Trim().ToLowerInvariant() switch
+        {
+            "$bumptransform" or "$basetexturetransform" or "$texturetransform" => offset,
+            "$bumptransform2" or "$detailtexturetransform" => detailOffset,
+            _ => null,
+        };
+    }
+
+    private static bool IsOffsetInUse(IField<float2> driven, IField<float2> offset,
+        IField<float2> detailOffset, bool offsetInUse, bool detailOffsetInUse)
+    {
+        return driven != null
+            && ((driven == offset && offsetInUse) || (driven == detailOffset && detailOffsetInUse));
+    }
+
+    private static async Task<bool> TryAttachPannerAsync(
+        Slot slot, string variable, IField<float2> driven, float2 speed)
+    {
+        await default(ToWorld);
+        try
+        {
+            Panner2D panner = slot.AttachComponent<Panner2D>();
+            ComponentReflection.SetValue(panner, "speed", speed);
+            ComponentReflection.SetTarget(panner, "target", driven);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            ModLog.Error($"Creating the Panner2D for '{variable}' failed: {ex.Message}");
+            return false;
+        }
+        finally
+        {
+            await default(ToBackground);
+        }
     }
 
     private static bool TryParse(string text, out float value)

@@ -9,6 +9,8 @@ namespace Sledge2Resonite.Tests;
 
 internal static class MaterialTests
 {
+    private const string Normal = "normal";
+
     private sealed class FakeConverter : IMaterialConverter
     {
         public Task ConvertAsync(Vmt material, string materialName, IImportProgress progress, IMaterialDestination destination = null) => Task.CompletedTask;
@@ -114,7 +116,7 @@ internal static class MaterialTests
             Assert.False(baseAlpha.NormalAlphaIsSpecularMask, "base only");
 
             AlphaUsage normalAlpha = AlphaUsage.FromEnvmapMaskRules(Material("\"$normalmapalphaenvmapmask\" \"1\""));
-            Assert.True(normalAlpha.NormalAlphaIsSpecularMask, "normal");
+            Assert.True(normalAlpha.NormalAlphaIsSpecularMask, Normal);
             Assert.False(normalAlpha.BaseAlphaIsSpecularMask, "normal only");
 
             AlphaUsage typo = AlphaUsage.FromEnvmapMaskRules(Material("\"$normalalphaenvmapmask\" \"1\""));
@@ -137,7 +139,7 @@ internal static class MaterialTests
         TestRunner.Add("phong alpha rules: a bump mapped phong material masks with the normal map alpha", () =>
         {
             AlphaUsage usage = AlphaUsage.FromPhongRules(Material("\"$phong\" \"1\" \"$bumpmap\" \"n\""));
-            Assert.True(usage.NormalAlphaIsSpecularMask, "normal");
+            Assert.True(usage.NormalAlphaIsSpecularMask, Normal);
             Assert.False(usage.BaseAlphaIsSpecularMask, "base");
 
             AlphaUsage normalmapKey = AlphaUsage.FromPhongRules(Material("\"$phong\" \"1\" \"$normalmap\" \"n\""));
@@ -148,14 +150,14 @@ internal static class MaterialTests
         {
             AlphaUsage usage = AlphaUsage.FromPhongRules(Material("\"$phong\" \"1\" \"$bumpmap\" \"n\" \"$basemapalphaphongmask\" \"1\""));
             Assert.True(usage.BaseAlphaIsSpecularMask, "base");
-            Assert.False(usage.NormalAlphaIsSpecularMask, "normal");
+            Assert.False(usage.NormalAlphaIsSpecularMask, Normal);
         });
 
         TestRunner.Add("phong alpha rules: no normal map and no mask flag means no mask; opacity is kept", () =>
         {
             AlphaUsage usage = AlphaUsage.FromPhongRules(Material("\"$phong\" \"1\" \"$translucent\" \"1\""));
             Assert.False(usage.BaseAlphaIsSpecularMask, "base");
-            Assert.False(usage.NormalAlphaIsSpecularMask, "normal");
+            Assert.False(usage.NormalAlphaIsSpecularMask, Normal);
             Assert.True(usage.Translucent, "translucent");
         });
 
@@ -163,7 +165,7 @@ internal static class MaterialTests
         {
             AlphaUsage usage = AlphaUsage.FromPhongRules(Material("\"$phong\" \"1\" \"$bumpmap\" \"n\" \"$basealphaenvmapmask\" \"1\""));
             Assert.True(usage.BaseAlphaIsSpecularMask, "base");
-            Assert.False(usage.NormalAlphaIsSpecularMask, "normal");
+            Assert.False(usage.NormalAlphaIsSpecularMask, Normal);
         });
 
         // --- specular settings -------------------------------------------------------------------

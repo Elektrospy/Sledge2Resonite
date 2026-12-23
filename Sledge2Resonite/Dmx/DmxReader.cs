@@ -7,9 +7,19 @@ using System.Text.RegularExpressions;
 namespace Sledge2Resonite.Dmx;
 
 /// <summary>The file is not a DMX file this reader understands. The message says where it went wrong.</summary>
-internal sealed class DmxFormatException : Exception
+public sealed class DmxFormatException : Exception
 {
-    public DmxFormatException(string message) : base(message)
+    public DmxFormatException()
+    {
+    }
+
+    public DmxFormatException(string message)
+        : base(message)
+    {
+    }
+
+    public DmxFormatException(string message, Exception innerException)
+        : base(message, innerException)
     {
     }
 }
@@ -198,17 +208,9 @@ internal static class DmxReader
         }
     }
 
-    private sealed class BodyReader
+    private sealed class BodyReader(Cursor cursor, DmxEncoding encoding)
     {
-        private readonly Cursor cursor;
-        private readonly DmxEncoding encoding;
-        private string[] strings = Array.Empty<string>();
-
-        public BodyReader(Cursor cursor, DmxEncoding encoding)
-        {
-            this.cursor = cursor;
-            this.encoding = encoding;
-        }
+        private string[] strings = [];
 
         public IReadOnlyList<DmxElement> ReadElements()
         {

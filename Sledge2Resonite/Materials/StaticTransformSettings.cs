@@ -38,6 +38,7 @@ internal sealed class StaticTransformSettings
     /// <summary>What could not be converted (rotation, transforms that do not fit the material), for the log.</summary>
     public IReadOnlyList<string> Notes => notes;
 
+    /// <summary>Reads the fixed main and detail texture transforms from a VMT.</summary>
     /// <param name="material">The material to read.</param>
     /// <param name="flipVertical">
     /// Whether Resonite's V axis points the other way from Source's. Only the vertical centre and translate are
@@ -87,13 +88,13 @@ internal sealed class StaticTransformSettings
     {
         float sx = transform.Scale.X;
         float sy = transform.Scale.Y;
-        float offsetX = transform.Center.X * (1f - sx) + transform.Translate.X;
+        float offsetX = (transform.Center.X * (1f - sx)) + transform.Translate.X;
 
         // With the V axis mirrored (v' = 1 - v) the same transform becomes
         // (1 - sy) * (1 - cy) - ty: the centre is mirrored and the translate runs the other way.
         float offsetY = flipVertical
-            ? (1f - sy) * (1f - transform.Center.Y) - transform.Translate.Y
-            : transform.Center.Y * (1f - sy) + transform.Translate.Y;
+            ? ((1f - sy) * (1f - transform.Center.Y)) - transform.Translate.Y
+            : (transform.Center.Y * (1f - sy)) + transform.Translate.Y;
 
         return new UvScaleOffset(sx, sy, offsetX, offsetY);
     }

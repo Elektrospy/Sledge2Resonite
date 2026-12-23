@@ -15,7 +15,7 @@ namespace Sledge2Resonite.Importing;
 /// kept and shown once it does. Every failure to show progress is logged and ignored, an import never fails because
 /// of its indicator.
 /// </summary>
-internal sealed class ImportProgress : IImportProgress
+internal sealed class ImportProgress(string fileName, int fileIndex, int fileCount, ImportGrid grid) : IImportProgress
 {
     /// <summary>How long a finished indicator stays, so the user sees that the import is done.</summary>
     private const float DoneVisibleSeconds = 2f;
@@ -23,10 +23,10 @@ internal sealed class ImportProgress : IImportProgress
     /// <summary>How long a failed indicator stays, long enough to read the reason.</summary>
     internal const float FailedVisibleSeconds = 8f;
 
-    private readonly string title;
-    private readonly int fileIndex;
-    private readonly int fileCount;
-    private readonly ImportGrid grid;
+    private readonly string title = $"Importing {fileName}";
+    private readonly int fileIndex = fileIndex;
+    private readonly int fileCount = fileCount;
+    private readonly ImportGrid grid = grid;
     private readonly object gate = new();
 
     private IProgressIndicator indicator;
@@ -36,15 +36,6 @@ internal sealed class ImportProgress : IImportProgress
     private bool finished;
     private bool failed;
     private string finalMessage;
-
-    /// <param name="grid">The grid of the batch, which also places the slot of this file (see <see cref="ImportProgressExtensions.PlaceSlot"/>).</param>
-    public ImportProgress(string fileName, int fileIndex, int fileCount, ImportGrid grid)
-    {
-        this.grid = grid;
-        title = $"Importing {fileName}";
-        this.fileIndex = fileIndex;
-        this.fileCount = fileCount;
-    }
 
     /// <summary>Puts <paramref name="slot"/> into the next cell of the batch grid. World thread only.</summary>
     public void Place(Slot slot) => grid.Place(slot);

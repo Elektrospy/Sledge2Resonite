@@ -30,7 +30,7 @@ internal static class CurveMath
                 }
 
                 float k = (t - curve[i - 1].T) / span;
-                return curve[i - 1].Value + (curve[i].Value - curve[i - 1].Value) * k;
+                return curve[i - 1].Value + ((curve[i].Value - curve[i - 1].Value) * k);
             }
         }
 
@@ -53,7 +53,8 @@ internal static class CurveMath
             return a.ToList();
         }
 
-        float[] times = a.Concat(b).Select(p => p.T).Distinct().OrderBy(t => t).ToArray();
+        float[] times = [.. a.Select(p => p.T).Union(b.Select(p => p.T))];
+        Array.Sort(times);
         return times.Select(t => new CurvePoint(t, Evaluate(a, t) * Evaluate(b, t))).ToList();
     }
 

@@ -8,17 +8,14 @@ namespace Sledge2Resonite.Materials;
 /// (VMTs are inconsistent about it), aliases resolve to the same converter instance as their target,
 /// and shaders nobody registered get the fallback converter instead of failing the import.
 /// </summary>
-internal sealed class MaterialConverterRegistry
+internal sealed class MaterialConverterRegistry(IMaterialConverter fallback)
 {
+#pragma warning disable IDE0028 // A collection expression would lose the case-insensitive comparer.
     private readonly Dictionary<string, IMaterialConverter> converters = new(StringComparer.OrdinalIgnoreCase);
-
-    public MaterialConverterRegistry(IMaterialConverter fallback)
-    {
-        Fallback = fallback ?? throw new ArgumentNullException(nameof(fallback));
-    }
+#pragma warning restore IDE0028
 
     /// <summary>Used for shaders that have no registered converter.</summary>
-    public IMaterialConverter Fallback { get; }
+    public IMaterialConverter Fallback { get; } = fallback ?? throw new ArgumentNullException(nameof(fallback));
 
     /// <summary>Every registered shader name and alias.</summary>
     public IEnumerable<string> Names => converters.Keys;

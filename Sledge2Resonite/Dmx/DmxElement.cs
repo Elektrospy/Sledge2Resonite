@@ -48,23 +48,16 @@ internal sealed record DmxAttribute(string Name, DmxAttributeType Type, bool IsA
 /// An element of a DMX file: a type name, a name, an id and its attributes in file order. The model knows nothing of
 /// particle systems, see <see cref="Pcf.PcfFile"/> for that. Contains no engine types.
 /// </summary>
-internal sealed class DmxElement
+internal sealed class DmxElement(string type, string name, Guid id)
 {
-    private readonly List<DmxAttribute> attributes = new();
-    private readonly Dictionary<string, DmxAttribute> byName = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<DmxAttribute> attributes = [];
+    private readonly Dictionary<string, DmxAttribute> byName = CreateLookup();
 
-    public DmxElement(string type, string name, Guid id)
-    {
-        Type = type;
-        Name = name;
-        Id = id;
-    }
+    public string Type { get; } = type;
 
-    public string Type { get; }
+    public string Name { get; } = name;
 
-    public string Name { get; }
-
-    public Guid Id { get; }
+    public Guid Id { get; } = id;
 
     public IReadOnlyList<DmxAttribute> Attributes => attributes;
 
@@ -123,7 +116,7 @@ internal sealed class DmxElement
     {
         if (Get(name) is not { IsArray: true, Type: DmxAttributeType.Element, Value: IReadOnlyList<object> items })
         {
-            return Array.Empty<DmxElement>();
+            return [];
         }
 
         var result = new List<DmxElement>(items.Count);
@@ -139,6 +132,9 @@ internal sealed class DmxElement
     }
 
     public override string ToString() => $"{Type} \"{Name}\" ({attributes.Count} attributes)";
+
+    private static Dictionary<string, DmxAttribute> CreateLookup() =>
+        new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>A DMX file: its header and its elements, the first one is the root.</summary>

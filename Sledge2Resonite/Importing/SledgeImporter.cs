@@ -22,18 +22,20 @@ namespace Sledge2Resonite.Importing;
 /// </summary>
 internal sealed class SledgeImporter
 {
+    private const string ImportedPrefix = "Imported ";
+
     /// <summary>
     /// VMT properties that reference other textures. These are loaded before the material is built.
     /// </summary>
-    private static readonly HashSet<string> TextureProperties = new()
-    {
-        "$basetexture", "$detail", "$normalmap", "$bumpmap", "$normalmap2",
-        "$refracttinttexture", "$heightmap", "$iris", "$corneatexture",
-        "$envmapmask", "$selfillumtexture", "$selfillummask",
-    };
+    private static readonly HashSet<string> TextureProperties =
+        [
+            "$basetexture", "$detail", "$normalmap", "$bumpmap", "$normalmap2",
+            "$refracttinttexture", "$heightmap", "$iris", "$corneatexture",
+            "$envmapmask", "$selfillumtexture", "$selfillummask",
+        ];
 
     // One grid for the whole batch, created when the number of files is known.
-    private ImportGrid grid = new(1);
+    private ImportGrid grid = new();
 
     public static async Task ImportAsync(IEnumerable<string> files)
     {
@@ -74,7 +76,7 @@ internal sealed class SledgeImporter
 
         // The six files of a complete sky are one item, everything else is one item per file.
         IReadOnlyList<BatchItem> items = SkyFaces.Plan(existing);
-        grid = new ImportGrid(items.Count);
+        grid = new ImportGrid();
 
         for (int index = 0; index < items.Count; index++)
         {
@@ -149,7 +151,7 @@ internal sealed class SledgeImporter
         try
         {
             await VtfTextureImporter.CreateTextureQuadAsync(name, vtf, slot, progress);
-            progress.Done("Imported " + name);
+            progress.Done(ImportedPrefix + name);
         }
         catch (Exception ex)
         {
@@ -158,14 +160,14 @@ internal sealed class SledgeImporter
         }
     }
 
-    private async Task ImportVmtAsync(string path, ImportProgress progress)
+    private static async Task ImportVmtAsync(string path, ImportProgress progress)
     {
         string materialName = Path.GetFileNameWithoutExtension(path);
 
         string vmtText;
         try
         {
-            vmtText = File.ReadAllText(path);
+            vmtText = await File.ReadAllTextAsync(path);
         }
         catch (Exception ex)
         {
@@ -191,7 +193,7 @@ internal sealed class SledgeImporter
         LoadReferencedTextures(material, content);
         progress.Report(ImportPhases.Load.End, "Textures read");
         await CreateMaterialOrbAsync(materialName, material, progress);
-        progress.Done("Imported " + materialName);
+        progress.Done(ImportedPrefix + materialName);
     }
 
     private async Task ImportLutAsync(string path, ImportProgress progress)
@@ -210,7 +212,7 @@ internal sealed class SledgeImporter
         await progress.AttachAsync(slot);
         progress.Report(ImportPhases.Textures.Start, "Importing the LUT");
         await LutImporter.ImportAsync(path, slot);
-        progress.Done("Imported " + name);
+        progress.Done(ImportedPrefix + name);
     }
 
     internal static void LoadReferencedTextures(Vmt material, ContentManager content)

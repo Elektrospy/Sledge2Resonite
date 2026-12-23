@@ -27,7 +27,7 @@ public abstract class Preprocessor
     protected static readonly Regex newObjQMarkMulti = new Regex(@"""(.*?)""\s*\n\s*\{", options);
     protected const string objQMarkReplaceSub = "$1\n{";
 
-    protected bool Preprocess(string input)
+    protected static bool Preprocess(string input)
     {
         return input.Length != 0;
     }

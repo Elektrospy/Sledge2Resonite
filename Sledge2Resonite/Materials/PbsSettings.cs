@@ -1,6 +1,7 @@
 using Sledge2Resonite.Valve;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Sledge2Resonite.Materials;
 
@@ -13,10 +14,12 @@ namespace Sledge2Resonite.Materials;
 /// </summary>
 internal sealed record PbsSettings
 {
+    private const string DetailKey = "$detail";
+
     /// <summary>Parameters that name a texture and become a map of the material.</summary>
     public static readonly string[] TextureKeys =
     {
-        "$basetexture", "$detail", "$normalmap", "$bumpmap", "$normalmap2", "$heightmap", "$specmap_texture",
+        "$basetexture", DetailKey, "$normalmap", "$bumpmap", "$normalmap2", "$heightmap", "$specmap_texture",
     };
 
     private static readonly HashSet<string> TextureKeySet = new(TextureKeys);
@@ -29,7 +32,7 @@ internal sealed record PbsSettings
     /// The texture parameters the VMT has, in file order (when two feed the same map the later one wins),
     /// with their trimmed paths. Parameters without a path are left out.
     /// </summary>
-    public IReadOnlyList<KeyValuePair<string, string>> Textures { get; init; } = Array.Empty<KeyValuePair<string, string>>();
+    public IReadOnlyList<KeyValuePair<string, string>> Textures { get; init; } = [];
 
     /// <summary>"$basetexture", null when there is none.</summary>
     public string BaseTexture { get; init; }
@@ -69,15 +72,7 @@ internal sealed record PbsSettings
     {
         get
         {
-            foreach (KeyValuePair<string, string> texture in Textures)
-            {
-                if (texture.Key is "$detail" or "$normalmap2" or "$heightmap")
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return Textures.Any(texture => texture.Key is DetailKey or "$normalmap2" or "$heightmap");
         }
     }
 
@@ -103,15 +98,15 @@ internal sealed record PbsSettings
     {
         var textures = new List<KeyValuePair<string, string>>();
         DetailPlan detail = null;
-        foreach (KeyValuePair<string, string> parameter in material.Parameters)
+        foreach (string key in material.Parameters.Select(parameter => parameter.Key))
         {
-            if (!TextureKeySet.Contains(parameter.Key))
+            if (!TextureKeySet.Contains(key))
             {
                 continue;
             }
 
-            string path = material.GetString(parameter.Key);
-            if (path != null && parameter.Key == "$detail")
+            string path = material.GetString(key);
+            if (path != null && key == DetailKey)
             {
                 // A mode the detail slot cannot express leaves the texture out: it is not loaded or saved either.
                 detail = DetailBlend.Plan(
@@ -126,7 +121,7 @@ internal sealed record PbsSettings
 
             if (path != null)
             {
-                textures.Add(new KeyValuePair<string, string>(parameter.Key, path));
+                textures.Add(new KeyValuePair<string, string>(key, path));
             }
         }
 

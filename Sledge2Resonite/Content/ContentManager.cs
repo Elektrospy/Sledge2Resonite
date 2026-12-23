@@ -17,20 +17,15 @@ namespace Sledge2Resonite.Content;
 /// Search order: the folder that contains the imported "materials" folder first (what the person dropped), then
 /// the search paths of the <c>gameinfo.txt</c> found in that folder or above it, in the order the file lists them.
 /// </remarks>
-internal sealed class ContentManager : IContentProvider
+internal sealed class ContentManager(IEnumerable<IContentProvider> providers) : IContentProvider
 {
     private const int GameInfoSearchLevels = 6;
     private const string ArchiveExtension = ".vpk";
     private static readonly Regex NumberedArchive = new(@"_\d{3}\.vpk$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    private static readonly Dictionary<string, ContentManager> Cache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, ContentManager> Cache = [];
 
-    private readonly List<IContentProvider> providers;
-
-    public ContentManager(IEnumerable<IContentProvider> providers)
-    {
-        this.providers = providers.ToList();
-    }
+    private readonly List<IContentProvider> providers = providers.ToList();
 
     public IReadOnlyList<IContentProvider> Providers => providers;
 
@@ -55,7 +50,7 @@ internal sealed class ContentManager : IContentProvider
         // texture paths in the material mean nothing, so there is nothing to search.
         if (!TexturePathResolver.TryGetGameRoot(importedPath, out string gameRoot))
         {
-            return new ContentManager(Array.Empty<IContentProvider>());
+            return new ContentManager([]);
         }
 
         string cacheKey = gameRoot + "\n" + extraLocations + "\n" + searchSteam + "\n" + steamPath;
@@ -398,21 +393,21 @@ internal sealed class ContentManager : IContentProvider
         string existing = TexturePathResolver.FindExistingDirectoryIgnoreCase(directory);
         if (existing == null)
         {
-            return Array.Empty<string>();
+            return [];
         }
 
         var glob = new Regex("^" + Regex.Escape(pattern).Replace("\\*", ".*") + "$", RegexOptions.IgnoreCase);
         try
         {
             return Directory.EnumerateFiles(existing, "*.vpk")
-                .Where(file => !NumberedArchive.IsMatch(file))
-                .Where(file => pattern == "*" || glob.IsMatch(Path.GetFileName(file)))
+                .Where(file => !NumberedArchive.IsMatch(file) &&
+                    (pattern == "*" || glob.IsMatch(Path.GetFileName(file))))
                 .OrderBy(file => file, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return Array.Empty<string>();
+            return [];
         }
     }
 }

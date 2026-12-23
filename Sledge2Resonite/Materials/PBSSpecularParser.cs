@@ -21,14 +21,14 @@ namespace Sledge2Resonite.Materials;
 ///  --- Albedo texture ---
 /// "$basetexture" "some/path/texturename" -> Albedo texture
 /// "$color" "[1 1 1]" -> Albedo color tint(RGB format)
-/// "$basetexturetransform" &lt;matrix&gt; -> center .5 .5 scale 1 1 rotate 0 translate 0 0 -> TODO: get more details
+/// "$basetexturetransform" &lt;matrix&gt; -> center .5 .5 scale 1 1 rotate 0 translate 0 0
 /// --- Detail texture ---
 /// "$detail" "some/path/texturename" -> Detail albedo texture
 /// "$detailscale" "1" -> Detail albedo texture scale, default = 4 if not specified
 /// "$detailtint" "[.5 .5 .5]" -> Detail texture color tint(RGB format)
 /// "$detailblendfactor" "1" -> Lower values make the texture less visible. (0.0 - 1.0); read by DetailBlend, the detail slot has no strength, so it is only logged
 /// "$detailblendmode" "0" -> How to combine the detail material with the albedo. 12 modes; only 0 (and 7 approximated) fit the detail slot, see DetailBlend
-/// "$detailtexturetransform" &lt;matrix&gt; -> center .5 .5 scale 1 1 rotate 0 translate 0 0 -> TODO: get more details
+/// "$detailtexturetransform" &lt;matrix&gt; -> center .5 .5 scale 1 1 rotate 0 translate 0 0
 /// --- Normal map ---
 /// "$normalmap" "some/path/texturename" -> Normal map texture
 /// "$bumpmap" "some/path/texturename" -> Same as normal map texture
@@ -72,8 +72,10 @@ namespace Sledge2Resonite.Materials;
 /// </remarks>
 /// <see href="https://developer.valvesoftware.com/wiki/Category:List_of_Shader_Parameters"/>
 
-internal abstract class PBSSpecularParser : SourceMaterialConverter
+internal abstract class PbsSpecularParser : SourceMaterialConverter
 {
+    private const string BaseTextureKey = "$basetexture";
+
     private const int BytesPerPixel = 4;
 
     private sealed record MaterialBuild(
@@ -175,7 +177,7 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
             await default(ToWorld);
             switch (property.Key)
             {
-                case "$basetexture":
+                case BaseTextureKey:
                     material.AlbedoTexture.Target = texture;
                     break;
                 case "$detail":
@@ -232,14 +234,14 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         if (settings.Emission && albedoPath != null && SledgeAssetCache.TryGetTextureByPath(albedoPath, out VtfFile albedoVtf))
         {
             _ = animated.StartSaveAsync(
-                "$basetexture", albedoVtf, TexturePathResolver.GetTextureKey(albedoPath), TextureRole.Emission);
+                BaseTextureKey, albedoVtf, TexturePathResolver.GetTextureKey(albedoPath), TextureRole.Emission);
         }
     }
 
     private static TextureRole GetTextureRole(string propertyKey, string textureName, VtfFile vtf, bool vmtMarksSsBump) =>
         propertyKey switch
         {
-            "$basetexture" => TextureRole.Albedo,
+            BaseTextureKey => TextureRole.Albedo,
             "$detail" => TextureRole.Detail,
             "$normalmap" or "$bumpmap" or "$normalmap2" => TextureRoleResolver.ForNormalMap(textureName, vtf, vmtMarksSsBump),
             "$heightmap" => TextureRole.Height,
@@ -517,7 +519,7 @@ internal abstract class PBSSpecularParser : SourceMaterialConverter
         MaterialBuild build, VtfFile albedoVtf, string albedoPath, TextureRole role)
     {
         string key = TexturePathResolver.GetTextureKey(albedoPath);
-        return build.Animation.AttachTextureAsync(build.Slot, "$basetexture", albedoVtf, key, role);
+        return build.Animation.AttachTextureAsync(build.Slot, BaseTextureKey, albedoVtf, key, role);
     }
 
     private static async Task ApplyEmissionColorAsync(MaterialBuild build)

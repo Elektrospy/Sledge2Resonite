@@ -1,5 +1,6 @@
 using Sledge2Resonite.Materials;
 using Sledge2Resonite.Valve;
+using static Sledge2Resonite.Tests.TestRunner;
 using System;
 using System.Linq;
 
@@ -20,7 +21,7 @@ internal static class SkyHdrTests
         {
             for (int x = 0; x < width; x++)
             {
-                int i = (y * width + x) * 4;
+                int i = ((y * width) + x) * 4;
                 pixels[i] = value(x, y);
                 pixels[i + 1] = pixels[i];
                 pixels[i + 2] = pixels[i];
@@ -37,7 +38,7 @@ internal static class SkyHdrTests
         float[] hdr = SkyPixels.DecodeCompressedHdr(hdrBgra);
         for (int channel = 0; channel < 3; channel++)
         {
-            Assert.True(Math.Abs(eightBit[channel] / hdr[channel] - 1f) < 0.03f, $"channel {channel}: 8 bit {eightBit[channel]} against HDR {hdr[channel]}");
+            Assert.True(Math.Abs((eightBit[channel] / hdr[channel]) - 1f) < 0.03f, $"channel {channel}: 8 bit {eightBit[channel]} against HDR {hdr[channel]}");
         }
     }
 
@@ -73,7 +74,7 @@ internal static class SkyHdrTests
             SkyFaceMaterial plain = SkyFaceMaterial.FromVmt(Vmt.Parse("\"unlitgeneric\" { \"$basetexture\" \"c\" \"$color\" \"[1.2 1.2 1.2]\" }", "x"));
             Assert.Null(plain.HdrTexture);
             Assert.Equal("c", plain.LdrTexture);
-            Assert.Floats(new[] { 1.2f, 1.2f, 1.2f }, plain.Tint);
+            Assert.Floats([1.2f, 1.2f, 1.2f ], plain.Tint);
         });
 
         TestRunner.Add("Sky face material: the material reads its textures, so they are not reported as unread", () =>
@@ -135,18 +136,18 @@ internal static class SkyHdrTests
         TestRunner.Add("Sky HDR: compressed HDR is rgb times alpha times 16, an alpha of 16 is about a scale of one", () =>
         {
             // The floor texture of Valve's sky_day01_01: color (192, 233, 250) with an alpha of 16. Bytes are BGRA.
-            float[] floor = SkyPixels.DecodeCompressedHdr(new byte[] { 250, 233, 192, 16 });
+            float[] floor = SkyPixels.DecodeCompressedHdr([250, 233, 192, 16]);
             float scale = 16f / 255f * 16f;
-            Assert.Floats(new[] { 192f / 255f * scale, 233f / 255f * scale, 250f / 255f * scale, 1f }, floor);
+            Assert.Floats([192f / 255f * scale, 233f / 255f * scale, 250f / 255f * scale, 1f], floor);
             Assert.True(Math.Abs(scale - 1f) < 0.01f, "a scale of about one");
 
             // The sun: a high alpha makes the color much brighter than 1.
-            float[] sun = SkyPixels.DecodeCompressedHdr(new byte[] { 255, 255, 255, 101 });
+            float[] sun = SkyPixels.DecodeCompressedHdr([255, 255, 255, 101]);
             Assert.True(sun[0] > 6f && sun[0] < 6.5f, "sun " + sun[0]);
 
             // No scale is black, the full scale is 16.
-            Assert.Floats(new[] { 0f, 0f, 0f, 1f }, SkyPixels.DecodeCompressedHdr(new byte[] { 255, 255, 255, 0 }));
-            Assert.Floats(new[] { 16f, 16f, 16f, 1f }, SkyPixels.DecodeCompressedHdr(new byte[] { 255, 255, 255, 255 }));
+            Assert.Floats([0f, 0f, 0f, 1f], SkyPixels.DecodeCompressedHdr([255, 255, 255, 0]));
+            Assert.Floats([16f, 16f, 16f, 1f], SkyPixels.DecodeCompressedHdr([255, 255, 255, 255]));
         });
 
         TestRunner.Add("Sky HDR: half floats are read as they are, bad texels do not poison the sky", () =>
@@ -171,44 +172,44 @@ internal static class SkyHdrTests
             Assert.Equal(16, stored.Length);
             for (int i = 0; i < image.Length; i++)
             {
-                Assert.True(Math.Abs(image[i] - back[i]) <= Math.Abs(image[i]) * 0.001f + 1e-6f, $"{image[i]} became {back[i]}");
+                Assert.True(Math.Abs(image[i] - back[i]) <= Math.Abs((image[i]) * 0.001f) + 1e-6f, $"{image[i]} became {back[i]}");
             }
         });
 
         TestRunner.Add("Sky pixels: 8 bit BGRA and floats convert both ways, and values are clamped on the way back", () =>
         {
-            byte[] bgra = { 10, 20, 30, 255, 0, 128, 255, 64 };
+            byte[] bgra = [10, 20, 30, 255, 0, 128, 255, 64];
 
             Assert.Equal(string.Join(",", bgra), string.Join(",", SkyPixels.ToBgra8(SkyPixels.FromBgra8(bgra))));
             // r = 3 and g = 5 clamp to 255, b = -1 and a = 0 give 0. The bytes come out as B, G, R, A.
-            Assert.Equal("0,255,255,0", string.Join(",", SkyPixels.ToBgra8(new[] { 3f, 5f, -1f, 0f })));
+            Assert.Equal("0,255,255,0", string.Join(",", SkyPixels.ToBgra8([3f, 5f, -1f, 0f])));
         });
 
         TestRunner.Add("Sky pixels: a solid color can be converted to linear", () =>
         {
-            Assert.Floats(new[] { 1f, 0f, 0f, 1f }, SkyPixels.Solid(new byte[] { 255, 0, 0 }, 1, true));
-            float mid = SkyPixels.Solid(new byte[] { 128, 128, 128 }, 1, true)[0];
+            Assert.Floats(new[] { 1f, 0f, 0f, 1f }, SkyPixels.Solid([255, 0, 0], 1, true));
+            float mid = SkyPixels.Solid([128, 128, 128], 1, true)[0];
             Assert.True(mid > 0.2f && mid < 0.22f, "mid grey in linear " + mid);
-            Assert.Floats(new[] { 128f / 255f, 128f / 255f, 128f / 255f, 1f }, SkyPixels.Solid(new byte[] { 128, 128, 128 }, 1, false));
+            Assert.Floats([128f / 255f, 128f / 255f, 128f / 255f, 1f], SkyPixels.Solid([128, 128, 128], 1, false));
         });
 
         TestRunner.Add("Sky pixels: a solid color can be given a gain after the conversion to linear", () =>
         {
             Assert.Floats(new[] { 2f, 0f, 0f, 1f }, SkyPixels.Solid(new byte[] { 255, 0, 0 }, 1, true, 2f));
-            float plain = SkyPixels.Solid(new byte[] { 128, 128, 128 }, 1, true)[0];
-            Assert.Floats(new[] { plain * 2f, plain * 2f, plain * 2f, 1f }, SkyPixels.Solid(new byte[] { 128, 128, 128 }, 1, true, 2f));
-            Assert.Floats(new[] { 1f, 0f, 0f, 1f }, SkyPixels.Solid(new byte[] { 255, 0, 0 }, 1, true, 1f));
+            float plain = SkyPixels.Solid([128, 128, 128], 1, true)[0];
+            Assert.Floats([plain * 2f, plain * 2f, plain * 2f, 1f], SkyPixels.Solid([128, 128, 128], 1, true, 2f));
+            Assert.Floats([1f, 0f, 0f, 1f ], SkyPixels.Solid([255, 0, 0], 1, true, 1f));
         });
 
         TestRunner.Add("Sky pixels: 8 bit sRGB to linear takes BGRA to RGBA, applies the gain to color only and sets the alpha to one", () =>
         {
             // Bytes are B, G, R, A: pure red with some alpha, then a mid grey.
-            float[] red = SkyPixels.FromSrgbBgra8ToLinear(new byte[] { 0, 0, 255, 40 }, 1f);
-            Assert.Floats(new[] { 1f, 0f, 0f, 1f }, red);
+            float[] red = SkyPixels.FromSrgbBgra8ToLinear([0, 0, 255, 40 ], 1f);
+            Assert.Floats([1f, 0f, 0f, 1f ], red);
 
-            float[] boosted = SkyPixels.FromSrgbBgra8ToLinear(new byte[] { 0, 0, 255, 40, 128, 128, 128, 255 }, SkyFaces.LdrSkyBrightness);
+            float[] boosted = SkyPixels.FromSrgbBgra8ToLinear([0, 0, 255, 40, 128, 128, 128, 255 ], SkyFaces.LdrSkyBrightness);
             float mid = SkyPixels.SrgbToLinear(128f / 255f) * 2f;
-            Assert.Floats(new[] { 2f, 0f, 0f, 1f, mid, mid, mid, 1f }, boosted);
+            Assert.Floats([2f, 0f, 0f, 1f, mid, mid, mid, 1f ], boosted);
         });
 
         TestRunner.Add("Sky pixels: an 8 bit face boosted by LdrSkyBrightness has the scale of the HDR face of the same picture", () =>
@@ -216,14 +217,14 @@ internal static class SkyHdrTests
             // Two real pixels of Valve's sky_day01_01 front face, the same place in sky_day01_01ft (8 bit, bytes B, G, R) and
             // sky_day01_01_hdrft (compressed HDR, bytes B, G, R, A): a cloud pixel at (60, 20) and a bright floor pixel at (100, 230).
             // Measured over the whole faces the HDR decode is twice the 8 bit one in linear light, these pixels agree to about 2 %.
-            AssertSamePicture(new byte[] { 147, 146, 143, 255 }, new byte[] { 241, 238, 227, 10 });
-            AssertSamePicture(new byte[] { 193, 213, 215, 255 }, new byte[] { 200, 248, 253, 22 });
+            AssertSamePicture([147, 146, 143, 255 ], new byte[] { 241, 238, 227, 10 });
+            AssertSamePicture([193, 213, 215, 255 ], new byte[] { 200, 248, 253, 22 });
         });
 
         // --- resampling --------------------------------------------------------------------------
         TestRunner.Add("Sky resample: the identity at the same size copies the image", () =>
         {
-            float[] image = Image(4, 4, (x, y) => x * 10 + y);
+            float[] image = Image(4, 4, (x, y) => (x * 10) + y);
 
             Assert.Floats(image, SkyPixels.Resample(image, 4, 4, 4, UvScaleOffset.Identity));
         });
@@ -237,10 +238,10 @@ internal static class SkyHdrTests
 
             for (int x = 0; x < 4; x++)
             {
-                Assert.Equal(1f, face[(0 * 4 + x) * 4], "row 0");
-                Assert.Equal(2f, face[(1 * 4 + x) * 4], "row 1");
-                Assert.Equal(2f, face[(2 * 4 + x) * 4], "row 2 repeats the last row");
-                Assert.Equal(2f, face[(3 * 4 + x) * 4], "row 3 repeats the last row");
+                Assert.Equal(1f, face[((0 * 4) + x) * 4], "row 0");
+                Assert.Equal(2f, face[((1 * 4) + x) * 4], "row 1");
+                Assert.Equal(2f, face[((2 * 4) + x) * 4], "row 2 repeats the last row");
+                Assert.Equal(2f, face[((3 * 4) + x) * 4], "row 3 repeats the last row");
             }
         });
 
@@ -264,7 +265,7 @@ internal static class SkyHdrTests
         TestRunner.Add("Sky HDR match: the inboundsky numbers (HDR 0.09 against 8 bit 0.19) are brightened to about the 8 bit sky at twice", () =>
         {
             float gain = SkyFaces.HdrMatchGain(0.1912, 0.0903);
-            Assert.True(Math.Abs(0.0903f * gain - 0.1912f * SkyFaces.LdrSkyBrightness) < 0.001f, $"gain {gain}");
+            Assert.True(Math.Abs((0.0903f * gain) - (0.1912f * SkyFaces.LdrSkyBrightness)) < 0.001f, $"gain {gain}");
         });
 
         TestRunner.Add("Sky HDR match: a brighter HDR sky is never dimmed, a broken mean or an extreme ratio is limited", () =>
@@ -279,7 +280,7 @@ internal static class SkyHdrTests
         TestRunner.Add("Sky rotate: a quarter turn clockwise moves the top left pixel to the top right", () =>
         {
             // a b / c d  becomes  c a / d b
-            float[] image = Image(2, 2, (x, y) => 1 + x + 2 * y);
+            float[] image = Image(2, 2, (x, y) => 1 + x + (2 * y));
 
             float[] turned = SkyPixels.RotateQuarterTurns(image, 2, 1);
 
@@ -288,7 +289,7 @@ internal static class SkyHdrTests
 
         TestRunner.Add("Sky rotate: four turns are the identity, five are one, negative ones go the other way", () =>
         {
-            float[] image = Image(3, 3, (x, y) => x + 3 * y);
+            float[] image = Image(3, 3, (x, y) => x + (3 * y));
 
             Assert.Floats(image, SkyPixels.RotateQuarterTurns(image, 3, 4));
             Assert.Floats(SkyPixels.RotateQuarterTurns(image, 3, 1), SkyPixels.RotateQuarterTurns(image, 3, 5));

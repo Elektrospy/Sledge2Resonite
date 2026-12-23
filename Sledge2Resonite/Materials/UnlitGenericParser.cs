@@ -20,6 +20,9 @@ internal sealed class UnlitGenericParser : SourceMaterialConverter
 {
     private readonly UnlitBlend? forcedBlend;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="UnlitGenericParser"/> class.
+    /// </summary>
     /// <param name="forcedBlend">For shaders that always blend one way, whatever the parameters say.</param>
     public UnlitGenericParser(UnlitBlend? forcedBlend = null)
     {

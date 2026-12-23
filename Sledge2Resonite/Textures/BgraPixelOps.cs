@@ -57,8 +57,8 @@ internal static class BgraPixelOps
                 float r = bgra[i + 2] / 255f;
 
                 // All three outputs are computed from the original pixel before anything is written.
-                byte x = ToByte(r * BasisX0 + g * BasisX1 + b * BasisX2);
-                byte y = ToByte(g * BasisY1 + b * BasisY2);
+                byte x = ToByte((r * BasisX0) + (g * BasisX1) + (b * BasisX2));
+                byte y = ToByte((g * BasisY1) + (b * BasisY2));
                 byte z = ToByte((r + g + b) * OneOverSqrt3);
 
                 bgra[i + 2] = x;
@@ -164,7 +164,7 @@ internal static class BgraPixelOps
     /// <summary>Maps a -1..1 vector component to 0..255.</summary>
     private static byte ToByte(float component)
     {
-        float unit = Math.Clamp(component * 0.5f + 0.5f, 0f, 1f);
+        float unit = Math.Clamp((component * 0.5f) + 0.5f, 0f, 1f);
         return (byte)MathF.Round(unit * 255f);
     }
 }

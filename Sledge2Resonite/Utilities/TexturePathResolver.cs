@@ -78,38 +78,69 @@ internal static class TexturePathResolver
 
         try
         {
-            string full = Path.GetFullPath(path);
-            string root = Path.GetPathRoot(full);
-            string current = root;
-            string[] segments = full.Substring(root.Length)
-                .Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
-
-            for (int i = 0; i < segments.Length; i++)
-            {
-                string candidate = Path.Combine(current, segments[i]);
-                bool needsFile = !wantDirectory && i == segments.Length - 1;
-                if (needsFile ? File.Exists(candidate) : Directory.Exists(candidate))
-                {
-                    current = candidate;
-                    continue;
-                }
-
-                string match = Directory.EnumerateFileSystemEntries(current)
-                    .FirstOrDefault(entry => string.Equals(Path.GetFileName(entry), segments[i], StringComparison.OrdinalIgnoreCase));
-                if (match == null)
-                {
-                    return null;
-                }
-
-                current = match;
-            }
-
-            return (wantDirectory ? Directory.Exists(current) : File.Exists(current)) ? current : null;
+            return FindIgnoreCaseFromFullPath(path, wantDirectory);
         }
         catch (Exception)
         {
             return null;
         }
+    }
+
+    private static string FindIgnoreCaseFromFullPath(string path, bool wantDirectory)
+    {
+        string full = Path.GetFullPath(path);
+        string root = Path.GetPathRoot(full);
+        string current = root;
+        string[] segments = full.Substring(root.Length)
+            .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (string segment in segments)
+        {
+            current = FindMatchingSegment(current, segment, wantDirectory, segment == segments[^1]);
+            if (current == null)
+            {
+                return null;
+            }
+        }
+
+        if (wantDirectory)
+        {
+            if (Directory.Exists(current))
+            {
+                return current;
+            }
+
+            return null;
+        }
+
+        if (File.Exists(current))
+        {
+            return current;
+        }
+
+        return null;
+    }
+
+    private static string FindMatchingSegment(string current, string segment, bool wantDirectory, bool isLastSegment)
+    {
+        string candidate = Path.Combine(current, segment);
+        bool candidateExists;
+        if (isLastSegment)
+        {
+            candidateExists = wantDirectory ? Directory.Exists(candidate) : File.Exists(candidate);
+        }
+        else
+        {
+            candidateExists = Directory.Exists(candidate);
+        }
+
+        if (candidateExists)
+        {
+            return candidate;
+        }
+
+        return Directory.EnumerateFileSystemEntries(current)
+            .FirstOrDefault(entry => string.Equals(Path.GetFileName(entry), segment, StringComparison.OrdinalIgnoreCase));
     }
 
     private static string NormalizeSeparators(string path) => path.Replace('\\', '/');

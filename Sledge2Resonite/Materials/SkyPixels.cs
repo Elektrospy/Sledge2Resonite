@@ -48,7 +48,14 @@ internal static class SkyPixels
         Parallel.For(0, pixelCount * 4, i =>
         {
             float value = (float)BitConverter.ToHalf(raw, i * 2);
-            result[i] = float.IsNaN(value) ? 0f : float.IsPositiveInfinity(value) ? 65504f : float.IsNegativeInfinity(value) ? 0f : value;
+            if (float.IsNaN(value))
+                result[i] = 0f;
+            else if (float.IsPositiveInfinity(value))
+                result[i] = 65504f;
+            else if (float.IsNegativeInfinity(value))
+                result[i] = 0f;
+            else
+                result[i] = value;
         });
         return result;
     }
@@ -123,7 +130,7 @@ internal static class SkyPixels
         {
             ushort bits = BitConverter.HalfToUInt16Bits((Half)Math.Clamp(rgba[i], -65504f, 65504f));
             result[i * 2] = (byte)bits;
-            result[i * 2 + 1] = (byte)(bits >> 8);
+            result[(i * 2) + 1] = (byte)(bits >> 8);
         });
         return result;
     }
@@ -162,7 +169,7 @@ internal static class SkyPixels
         value <= 0.04045f ? value / 12.92f : (float)Math.Pow((value + 0.055f) / 1.055f, 2.4f);
 
     public static float LinearToSrgb(float value) =>
-        value <= 0.0031308f ? value * 12.92f : 1.055f * (float)Math.Pow(value, 1f / 2.4f) - 0.055f;
+        value <= 0.0031308f ? value * 12.92f : (1.055f * (float)Math.Pow(value, 1f / 2.4f)) - 0.055f;
 
     /// <summary>
     /// Linear RGBA floats as 8 bit sRGB BGRA (the color channels go through the sRGB curve, clamped to 0 to 1, the alpha
@@ -236,7 +243,7 @@ internal static class SkyPixels
         var result = new float[size * size * 4];
         Parallel.For(0, size, y =>
         {
-            float v = Math.Clamp(transform.ScaleY * ((y + 0.5f) / size) + transform.OffsetY, 0f, 1f) * sourceHeight - 0.5f;
+            float v = (Math.Clamp((transform.ScaleY * ((y + 0.5f) / size)) + transform.OffsetY, 0f, 1f) * sourceHeight) - 0.5f;
             int y0 = (int)Math.Floor(v);
             float fy = v - y0;
             int row0 = Math.Clamp(y0, 0, sourceHeight - 1);
@@ -244,18 +251,18 @@ internal static class SkyPixels
 
             for (int x = 0; x < size; x++)
             {
-                float u = Math.Clamp(transform.ScaleX * ((x + 0.5f) / size) + transform.OffsetX, 0f, 1f) * sourceWidth - 0.5f;
+                float u = (Math.Clamp((transform.ScaleX * ((x + 0.5f) / size)) + transform.OffsetX, 0f, 1f) * sourceWidth) - 0.5f;
                 int x0 = (int)Math.Floor(u);
                 float fx = u - x0;
                 int col0 = Math.Clamp(x0, 0, sourceWidth - 1);
                 int col1 = Math.Clamp(x0 + 1, 0, sourceWidth - 1);
 
-                int destination = (y * size + x) * 4;
+                int destination = ((y * size) + x) * 4;
                 for (int c = 0; c < 4; c++)
                 {
-                    float top = source[(row0 * sourceWidth + col0) * 4 + c] * (1 - fx) + source[(row0 * sourceWidth + col1) * 4 + c] * fx;
-                    float bottom = source[(row1 * sourceWidth + col0) * 4 + c] * (1 - fx) + source[(row1 * sourceWidth + col1) * 4 + c] * fx;
-                    result[destination + c] = top * (1 - fy) + bottom * fy;
+                    float top = (source[(((row0 * sourceWidth) + col0) * 4) + c] * (1 - fx)) + (source[(((row0 * sourceWidth) + col1) * 4) + c] * fx);
+                    float bottom = (source[(((row1 * sourceWidth) + col0) * 4) + c] * (1 - fx)) + (source[(((row1 * sourceWidth) + col1) * 4) + c] * fx);
+                    result[destination + c] = (top * (1 - fy)) + (bottom * fy);
                 }
             }
         });
@@ -278,7 +285,7 @@ internal static class SkyPixels
                     // Clockwise: the pixel at (x, y) goes to (size - 1 - y, x).
                     int xs = yd;
                     int ys = size - 1 - xd;
-                    Array.Copy(from, (ys * size + xs) * 4, next, (yd * size + xd) * 4, 4);
+                    Array.Copy(from, ((ys * size) + xs) * 4, next, ((yd * size) + xd) * 4, 4);
                 }
             });
             current = next;

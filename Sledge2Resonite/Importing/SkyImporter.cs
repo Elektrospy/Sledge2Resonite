@@ -187,7 +187,7 @@ internal static class SkyImporter
     }
 
     /// <summary>
-    /// The HDR texture of every textured face, or null when the sky has none or one of them is missing (the 8 bit
+    /// The HDR texture of every textured face, or an empty collection when the sky has none or one of them is missing (the 8 bit
     /// sky is used then, with a log line saying why).
     /// </summary>
     private static Dictionary<SkyFace, VtfFile> TryLoadHdr(SkySet set, List<Face> faces)
@@ -195,7 +195,7 @@ internal static class SkyImporter
         List<Face> textured = faces.Where(f => f.Material.HasTexture).ToList();
         if (textured.Count == 0 || textured.All(f => f.Material.HdrTexture == null))
         {
-            return null;
+            return [];
         }
 
         var loaded = new Dictionary<SkyFace, VtfFile>();
@@ -206,7 +206,7 @@ internal static class SkyImporter
             if (vtf == null)
             {
                 ModLog.Info($"Sky {set.Name}: the {face.Slot.Source} face has no usable HDR texture ({path ?? "none named"}), using the 8 bit textures");
-                return null;
+                return new Dictionary<SkyFace, VtfFile>();
             }
 
             loaded[face.Slot.Source] = vtf;

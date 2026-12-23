@@ -10,6 +10,9 @@ namespace Sledge2Resonite.Tests;
 
 internal static class ParameterReportTests
 {
+    private const string Vertexlitgeneric = "vertexlitgeneric";
+    private const string BaseTextureLine = "\"$basetexture\" \"x\"";
+
     private static Vmt Material(string parameters, string shader = "lightmappedgeneric") =>
         Vmt.Parse("\"" + shader + "\" { " + parameters + " }", "t");
 
@@ -67,13 +70,13 @@ internal static class ParameterReportTests
 
         TestRunner.Add("report: the line names material, shader, count and keys in file order", () =>
         {
-            Vmt vmt = Material("\"$zeta\" 1 \"$alpha1\" 2 \"$basetexture\" \"x\"", "vertexlitgeneric");
+            Vmt vmt = Material("\"$zeta\" 1 \"$alpha1\" 2 \"$basetexture\" \"x\"", Vertexlitgeneric);
             vmt.GetString("$basetexture");
             Assert.Equal(
                 "Material 'wall' (vertexlitgeneric): 2 parameters not converted: $zeta, $alpha1",
                 UnreadParameterReport.Describe(vmt, "wall"));
 
-            Vmt single = Material("\"$rimlight\" 1", "vertexlitgeneric");
+            Vmt single = Material("\"$rimlight\" 1", Vertexlitgeneric);
             Assert.Equal(
                 "Material 'm' (vertexlitgeneric): 1 parameter not converted: $rimlight",
                 UnreadParameterReport.Describe(single, "m"));
@@ -92,7 +95,7 @@ internal static class ParameterReportTests
         TestRunner.Add("converter base: the report comes after the conversion", () =>
         {
             var converter = new RecordingConverter();
-            converter.ConvertAsync(Material("\"$basetexture\" \"x\""), "t", NoImportProgress.Instance).GetAwaiter().GetResult();
+            converter.ConvertAsync(Material(BaseTextureLine), "t", NoImportProgress.Instance).GetAwaiter().GetResult();
             Assert.Equal("convert,report", string.Join(",", converter.Events));
         });
 
@@ -100,14 +103,14 @@ internal static class ParameterReportTests
         {
             var converter = new RecordingConverter(fail: true);
             Assert.Throws<InvalidOperationException>(
-                () => converter.ConvertAsync(Material("\"$basetexture\" \"x\""), "t", NoImportProgress.Instance).GetAwaiter().GetResult());
+                () => converter.ConvertAsync(Material(BaseTextureLine), "t", NoImportProgress.Instance).GetAwaiter().GetResult());
             Assert.Equal("convert", string.Join(",", converter.Events));
         });
 
         // --- PBS settings ---------------------------------------------------------------------------
         TestRunner.Add("pbs settings: a bare material keeps every default", () =>
         {
-            PbsSettings settings = Pbs(Material("\"$basetexture\" \"x\""));
+            PbsSettings settings = Pbs(Material(BaseTextureLine));
             Assert.Equal("x", settings.BaseTexture);
             Assert.Null(settings.SpecularMask);
             Assert.Null(settings.AlbedoColor);
@@ -213,7 +216,7 @@ internal static class ParameterReportTests
 
         TestRunner.Add("pbs settings: the phong rules mark their parameters as read too", () =>
         {
-            Vmt vmt = Material("\"$phong\" 1 \"$phongtint\" \"[1 1 1]\" \"$phongboost\" 2 \"$phongexponent\" 20", "vertexlitgeneric");
+            Vmt vmt = Material("\"$phong\" 1 \"$phongtint\" \"[1 1 1]\" \"$phongboost\" 2 \"$phongexponent\" 20", Vertexlitgeneric);
             PbsSettings.FromVmt(vmt, AlphaUsage.FromPhongRules(vmt), SpecularSettings.FromPhongRules(vmt));
             Assert.Equal("$phongexponent", string.Join(",", UnreadParameterReport.Find(vmt)));
         });

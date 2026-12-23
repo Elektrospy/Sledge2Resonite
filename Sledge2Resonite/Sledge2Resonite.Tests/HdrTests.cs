@@ -34,28 +34,28 @@ internal static class HdrTests
         {
             byte[] data = Bytes(Halves(0.5f, 10f, 1000f, 1f), Halves(float.NaN, float.PositiveInfinity, -3f, 0.25f));
             float[] pixels = HdrPixels.Decode(HdrFormat.Half4, data, 2, 1);
-            Assert.Floats(new[] { 0.5f, 10f, 1000f, 1f, 0f, 65504f, 0f, 0.25f }, pixels);
+            Assert.Floats([0.5f, 10f, 1000f, 1f, 0f, 65504f, 0f, 0.25f], pixels);
         });
 
         TestRunner.Add("HDR: 16 bit integers are 0 to 1", () =>
         {
             float[] pixels = HdrPixels.Decode(HdrFormat.UShort4, Bytes(UShorts(0, 65535, 32768, 65535)), 1, 1);
-            Assert.Floats(new[] { 0f, 1f, 32768f / 65535f, 1f }, pixels);
+            Assert.Floats([0f, 1f, 32768f / 65535f, 1f], pixels);
         });
 
         TestRunner.Add("HDR: one float is gray with alpha 1, three floats get alpha 1, four floats are read as they are", () =>
         {
-            Assert.Floats(new[] { 2.5f, 2.5f, 2.5f, 1f }, HdrPixels.Decode(HdrFormat.Float1, Bytes(Floats(2.5f)), 1, 1));
-            Assert.Floats(new[] { 1f, 2f, 300f, 1f }, HdrPixels.Decode(HdrFormat.Float3, Bytes(Floats(1f, 2f, 300f)), 1, 1));
-            Assert.Floats(new[] { 1f, 2f, 3f, 0.5f }, HdrPixels.Decode(HdrFormat.Float4, Bytes(Floats(1f, 2f, 3f, 0.5f)), 1, 1));
-            Assert.Floats(new[] { 0f, 65504f, 0f, 1f }, HdrPixels.Decode(HdrFormat.Float4, Bytes(Floats(float.NaN, 1e30f, float.NegativeInfinity, 1f)), 1, 1), "bad floats");
+            Assert.Floats([2.5f, 2.5f, 2.5f, 1f], HdrPixels.Decode(HdrFormat.Float1, Bytes(Floats(2.5f)), 1, 1));
+            Assert.Floats([1f, 2f, 300f, 1f], HdrPixels.Decode(HdrFormat.Float3, Bytes(Floats(1f, 2f, 300f)), 1, 1));
+            Assert.Floats([1f, 2f, 3f, 0.5f], HdrPixels.Decode(HdrFormat.Float4, Bytes(Floats(1f, 2f, 3f, 0.5f)), 1, 1));
+            Assert.Floats([0f, 65504f, 0f, 1f], HdrPixels.Decode(HdrFormat.Float4, Bytes(Floats(float.NaN, 1e30f, float.NegativeInfinity, 1f)), 1, 1), "bad floats");
         });
 
         TestRunner.Add("HDR: several pixels keep their order", () =>
         {
             byte[] data = Bytes(Floats(1f, 2f, 3f), Floats(4f, 5f, 6f), Floats(7f, 8f, 9f), Floats(10f, 11f, 12f));
             float[] pixels = HdrPixels.Decode(HdrFormat.Float3, data, 2, 2);
-            Assert.Floats(new[] { 1f, 2f, 3f, 1f, 4f, 5f, 6f, 1f, 7f, 8f, 9f, 1f, 10f, 11f, 12f, 1f }, pixels);
+            Assert.Floats([1f, 2f, 3f, 1f, 4f, 5f, 6f, 1f, 7f, 8f, 9f, 1f, 10f, 11f, 12f, 1f], pixels);
         });
 
         TestRunner.Add("HDR: compressed HDR is read like the sky HDR, rgb times alpha times 16", () =>

@@ -44,7 +44,7 @@ internal static class LutImporter
             if (!LutLayout.IsValidLength(rawBytes.Length))
             {
                 ModLog.Error($"LUT {path} has {rawBytes.Length} bytes, a 32x32x32 RGB LUT has {LutLayout.ExpectedByteCount}");
-                return null;
+                return [];
             }
 
             return rawBytes;
@@ -52,7 +52,7 @@ internal static class LutImporter
         catch (Exception ex)
         {
             ModLog.Error($"Reading LUT {path} failed: {ex.Message}");
-            return null;
+            return [];
         }
     }
 

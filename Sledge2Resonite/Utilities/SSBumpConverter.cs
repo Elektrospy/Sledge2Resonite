@@ -19,9 +19,9 @@ internal static class SSBumpConverter
         new(OneOverSqrt3, OneOverSqrt3, OneOverSqrt3),
     };
 
-    public static async Task ConvertToNormalMapAsync(StaticTexture2D texture)
+    public static Task ConvertToNormalMapAsync(StaticTexture2D texture)
     {
-        await texture.ProcessPixels(pixel =>
+        return texture.ProcessPixels(pixel =>
         {
             var rgb = new Vector3(pixel.r, pixel.g, pixel.b);
             return new color(
@@ -34,7 +34,7 @@ internal static class SSBumpConverter
 
     private static float ProjectOnBasis(Vector3 rgb, int basisIndex)
     {
-        float value = Vector3.Dot(rgb, BumpBasisTranspose[basisIndex]) * 0.5f + 0.5f;
+        float value = (Vector3.Dot(rgb, BumpBasisTranspose[basisIndex]) * 0.5f) + 0.5f;
         return MathX.Clamp(value, 0f, 1f);
     }
 }

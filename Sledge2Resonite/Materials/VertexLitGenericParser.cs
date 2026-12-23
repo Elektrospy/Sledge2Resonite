@@ -6,7 +6,7 @@ namespace Sledge2Resonite.Materials;
 /// Converter for the VertexLitGeneric shader (models). On top of the shared PBS specular conversion it
 /// handles phong lighting, see <see cref="AlphaUsage.FromPhongRules"/> and <see cref="SpecularSettings.FromPhongRules"/>.
 /// </summary>
-internal class VertexLitGenericParser : PBSSpecularParser
+internal class VertexLitGenericParser : PbsSpecularParser
 {
     protected override AlphaUsage ResolveAlphaUsage(Vmt material) => AlphaUsage.FromPhongRules(material);
 

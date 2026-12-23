@@ -1,5 +1,6 @@
 using Sledge2Resonite.Materials;
 using Sledge2Resonite.Valve;
+using static Sledge2Resonite.Tests.TestRunner;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -7,6 +8,13 @@ namespace Sledge2Resonite.Tests;
 
 internal static class SkyTests
 {
+    private const string SkyDay0101 = "sky_day01_01";
+    private const string Skybox = "skybox";
+    private const string AVtfName = "a.vtf";
+    private const string BVmtName = "b.vmt";
+    private const string BaseTextureKey = "$basetexture";
+    private const string Vertexlitgeneric = "vertexlitgeneric";
+
     private static readonly string[] Suffixes = { "bk", "dn", "ft", "lf", "rt", "up" };
 
     private static string[] FullSky(string folder, string name) =>
@@ -27,8 +35,8 @@ internal static class SkyTests
 
             foreach (KeyValuePair<string, SkyFace> pair in expected)
             {
-                Assert.True(SkyFaces.TryParseName("sky_day01_01" + pair.Key, out string name, out SkyFace face), pair.Key);
-                Assert.Equal("sky_day01_01", name);
+                Assert.True(SkyFaces.TryParseName(SkyDay0101 + pair.Key, out string name, out SkyFace face), pair.Key);
+                Assert.Equal(SkyDay0101, name);
                 Assert.Equal(pair.Value, face);
                 Assert.True(SkyFaces.TryParseName("SKY_DAY01_01" + pair.Key.ToUpperInvariant(), out _, out SkyFace upper), pair.Key);
                 Assert.Equal(pair.Value, upper);
@@ -37,7 +45,7 @@ internal static class SkyTests
 
         TestRunner.Add("Sky: names without a face suffix or without a sky name do not parse", () =>
         {
-            Assert.False(SkyFaces.TryParseName("sky_day01_01", out _, out _));
+            Assert.False(SkyFaces.TryParseName(SkyDay0101, out _, out _));
             Assert.False(SkyFaces.TryParseName("bk", out _, out _));
             Assert.False(SkyFaces.TryParseName("", out _, out _));
             Assert.False(SkyFaces.TryParseName(null, out _, out _));
@@ -46,10 +54,10 @@ internal static class SkyTests
         // --- sets --------------------------------------------------------------------------------
         TestRunner.Add("Sky: six files of one sky and folder are one set", () =>
         {
-            IReadOnlyList<SkySet> sets = SkyFaces.FindSets(FullSky("skybox", "sky_day01_01"), out var used);
+            IReadOnlyList<SkySet> sets = SkyFaces.FindSets(FullSky(Skybox, SkyDay0101), out var used);
 
             Assert.Equal(1, sets.Count);
-            Assert.Equal("sky_day01_01", sets[0].Name);
+            Assert.Equal(SkyDay0101, sets[0].Name);
             Assert.Equal(6, sets[0].Faces.Count);
             Assert.Equal(6, used.Count);
             Assert.Equal("skybox/sky_day01_01ft.vmt", sets[0].Faces[SkyFace.Front]);
@@ -57,7 +65,7 @@ internal static class SkyTests
 
         TestRunner.Add("Sky: five files are not a sky and stay single files", () =>
         {
-            string[] files = FullSky("skybox", "sky_day01_01").Take(5).ToArray();
+            string[] files = FullSky(Skybox, SkyDay0101).Take(5).ToArray();
 
             Assert.Equal(0, SkyFaces.FindSets(files, out var used).Count);
             Assert.Equal(0, used.Count);
@@ -65,7 +73,7 @@ internal static class SkyTests
 
         TestRunner.Add("Sky: the same name in two folders is two skies, and mixed drops are separated", () =>
         {
-            string[] files = FullSky("a", "sky").Concat(FullSky("b", "sky")).Concat(new[] { "a/wall.vmt", "a/skyft.vtf" }).ToArray();
+            string[] files = FullSky("a", "sky").Concat(FullSky("b", "sky")).Concat(["a/wall.vmt", "a/skyft.vtf"]).ToArray();
 
             IReadOnlyList<SkySet> sets = SkyFaces.FindSets(files, out var used);
 
@@ -85,7 +93,7 @@ internal static class SkyTests
 
         TestRunner.Add("Sky: the same face twice keeps the first file", () =>
         {
-            string[] files = FullSky("s", "x").Concat(new[] { "s/xbk.VMT" }).ToArray();
+            string[] files = FullSky("s", "x").Concat(["s/xbk.VMT"]).ToArray();
 
             IReadOnlyList<SkySet> sets = SkyFaces.FindSets(files, out _);
 
@@ -96,32 +104,32 @@ internal static class SkyTests
         TestRunner.Add("Sky: a name ending in hdr is an HDR sky", () =>
         {
             Assert.True(SkyFaces.FindSets(FullSky("s", "sky_day01_01_hdr"), out _)[0].IsHdr);
-            Assert.False(SkyFaces.FindSets(FullSky("s", "sky_day01_01"), out _)[0].IsHdr);
+            Assert.False(SkyFaces.FindSets(FullSky("s", SkyDay0101), out _)[0].IsHdr);
         });
 
         // --- plan --------------------------------------------------------------------------------
         TestRunner.Add("Sky plan: a sky is one item where its first file was dropped, other files keep their order", () =>
         {
-            string[] sky = FullSky("skybox", "s");
-            var files = new List<string> { "a.vtf", sky[2], "b.vmt", sky[0], sky[1], sky[3], sky[4], sky[5], "c.raw" };
+            string[] sky = FullSky(Skybox, "s");
+            var files = new List<string> { AVtfName, sky[2], BVmtName, sky[0], sky[1], sky[3], sky[4], sky[5], "c.raw" };
 
             IReadOnlyList<BatchItem> plan = SkyFaces.Plan(files);
 
             Assert.Equal(4, plan.Count);
-            Assert.Equal("a.vtf", plan[0].Path);
+            Assert.Equal(AVtfName, plan[0].Path);
             Assert.Equal("s", plan[1].Sky.Name);
             Assert.Null(plan[1].Path);
-            Assert.Equal("b.vmt", plan[2].Path);
+            Assert.Equal(BVmtName, plan[2].Path);
             Assert.Equal("c.raw", plan[3].Path);
         });
 
         TestRunner.Add("Sky plan: with no sky every file is an item", () =>
         {
-            IReadOnlyList<BatchItem> plan = SkyFaces.Plan(new[] { "a.vtf", "b.vmt" });
+            IReadOnlyList<BatchItem> plan = SkyFaces.Plan(new[] { AVtfName, BVmtName });
 
             Assert.Equal(2, plan.Count);
             Assert.True(plan.All(item => item.Sky == null));
-            Assert.Equal("b.vmt", plan[1].DisplayName);
+            Assert.Equal(BVmtName, plan[1].DisplayName);
         });
 
         TestRunner.Add("Sky plan: the display name of a sky names it", () =>
@@ -174,13 +182,13 @@ internal static class SkyTests
         // --- cube size ---------------------------------------------------------------------------
         TestRunner.Add("Sky cube size: the biggest edge rounded up to a power of two, capped", () =>
         {
-            Assert.Equal(1024, SkyFaces.CubeSize(new[] { 1024, 512, 1024 }));
-            Assert.Equal(1024, SkyFaces.CubeSize(new[] { 600, 1000 }));
-            Assert.Equal(512, SkyFaces.CubeSize(new[] { 257 }));
-            Assert.Equal(4096, SkyFaces.CubeSize(new[] { 8192 }));
-            Assert.Equal(2048, SkyFaces.CubeSize(new[] { 8192 }, 2048));
-            Assert.Equal(1, SkyFaces.CubeSize(new int[0]));
-            Assert.Equal(16, SkyFaces.CubeSize(new int[0], 4096, SkyFaces.SolidCubeSize));
+            Assert.Equal(1024, SkyFaces.CubeSize([1024, 512, 1024]));
+            Assert.Equal(1024, SkyFaces.CubeSize([600, 1000]));
+            Assert.Equal(512, SkyFaces.CubeSize([257]));
+            Assert.Equal(4096, SkyFaces.CubeSize([8192]));
+            Assert.Equal(2048, SkyFaces.CubeSize([8192], 2048));
+            Assert.Equal(1, SkyFaces.CubeSize([]));
+            Assert.Equal(16, SkyFaces.CubeSize([], 4096, SkyFaces.SolidCubeSize));
         });
 
         TestRunner.Add("Sky: a face without a texture is drawn in its $color, white without one", () =>
@@ -197,29 +205,29 @@ internal static class SkyTests
         TestRunner.Add("Sky tint: $color above 1 is kept, negatives are not, white without one", () =>
         {
             Vmt bright = Vmt.Parse("\"sky\" { \"$color\" \"[ 1.2 1.2 1.2 ]\" }", "x");
-            Assert.Floats(new[] { 1.2f, 1.2f, 1.2f }, SkyFaces.TextureTint(bright));
-            Assert.Floats(new[] { 1f, 1f, 1f }, SkyFaces.TextureTint(Vmt.Parse("\"sky\" { }", "x")));
-            Assert.Floats(new[] { 0f, 0.5f, 1f }, SkyFaces.TextureTint(Vmt.Parse("\"sky\" { \"$color\" \"[ -1 0.5 1 ]\" }", "x")));
+            Assert.Floats([1.2f, 1.2f, 1.2f], SkyFaces.TextureTint(bright));
+            Assert.Floats([1f, 1f, 1f ], SkyFaces.TextureTint(Vmt.Parse("\"sky\" { }", "x")));
+            Assert.Floats([0f, 0.5f, 1f ], SkyFaces.TextureTint(Vmt.Parse("\"sky\" { \"$color\" \"[ -1 0.5 1 ]\" }", "x")));
         });
 
         TestRunner.Add("Sky tint: the first tint is the sky tint, and disagreeing faces are reported", () =>
         {
-            float[] a = { 1.2f, 1.2f, 1.2f };
-            float[] b = { 1f, 1f, 1f };
+            float[] a = [1.2f, 1.2f, 1.2f];
+            float[] b = [1f, 1f, 1f ];
 
-            Assert.Floats(a, SkyFaces.CommonTint(new[] { a, (float[])a.Clone() }, out bool same));
+            Assert.Floats(a, SkyFaces.CommonTint([a, (float[])a.Clone()], out bool same));
             Assert.False(same);
-            Assert.Floats(a, SkyFaces.CommonTint(new[] { a, b }, out bool differs));
+            Assert.Floats(a, SkyFaces.CommonTint([a, b], out bool differs));
             Assert.True(differs);
-            Assert.Floats(b, SkyFaces.CommonTint(new float[0][], out bool none));
+            Assert.Floats(b, SkyFaces.CommonTint([], out bool none));
             Assert.False(none);
         });
 
         TestRunner.Add("Sky brightness: multiplies the tint, and a broken setting changes nothing", () =>
         {
-            float[] tint = { 1.2f, 1f, 0.5f };
+            float[] tint = [1.2f, 1f, 0.5f];
 
-            Assert.Floats(new[] { 2.4f, 2f, 1f }, SkyFaces.ApplyBrightness(tint, 2f));
+            Assert.Floats([2.4f, 2f, 1f ], SkyFaces.ApplyBrightness(tint, 2f));
             Assert.Floats(tint, SkyFaces.ApplyBrightness(tint, 1f));
             foreach (float broken in new[] { 0f, -1f, float.NaN, float.PositiveInfinity })
             {
@@ -233,7 +241,7 @@ internal static class SkyTests
             Vmt vmt = Vmt.Parse("\"Eyes\" { \"$iris\" \"models/eyes/iris_blue\" \"$corneatexture\" \"models/eyes/cornea\" }", "eye");
 
             Assert.True(EyeMaterial.UseIrisAsBaseTexture(vmt));
-            Assert.Equal("models/eyes/iris_blue", vmt.GetString("$basetexture"));
+            Assert.Equal("models/eyes/iris_blue", vmt.GetString(BaseTextureKey));
             Assert.False(vmt.UnreadKeys.Contains("$iris"), "the iris counts as read");
             Assert.True(vmt.UnreadKeys.Contains("$corneatexture"), "the cornea is still unread");
         });
@@ -242,16 +250,16 @@ internal static class SkyTests
         {
             Vmt withBase = Vmt.Parse("\"Eyes\" { \"$iris\" \"a\" \"$basetexture\" \"b\" }", "eye");
             Assert.False(EyeMaterial.UseIrisAsBaseTexture(withBase));
-            Assert.Equal("b", withBase.GetString("$basetexture"));
+            Assert.Equal("b", withBase.GetString(BaseTextureKey));
 
             Vmt bare = Vmt.Parse("\"Eyes\" { }", "eye");
             Assert.False(EyeMaterial.UseIrisAsBaseTexture(bare));
-            Assert.Null(bare.GetString("$basetexture"));
+            Assert.Null(bare.GetString(BaseTextureKey));
         });
 
         TestRunner.Add("Sky pixels: linear floats become 8 bit sRGB bytes and back", () =>
         {
-            byte[] bytes = SkyPixels.ToSrgbBgra8(new[] { 1f, 0f, 0.5f, 1f, 2f, -1f, 0f, 0f });
+            byte[] bytes = SkyPixels.ToSrgbBgra8([1f, 0f, 0.5f, 1f, 2f, -1f, 0f, 0f ]);
             // pixel 1: r 1, g 0, b 0.5 -> BGRA bytes; pixel 2: values outside 0..1 are clamped
             Assert.Equal((byte)SrgbByte(0.5f), bytes[0]);
             Assert.Equal((byte)0, bytes[1]);
@@ -269,16 +277,16 @@ internal static class SkyTests
 
         TestRunner.Add("Sky pixels: Describe gives the mean and the biggest color value", () =>
         {
-            (float mean, float max) = SkyPixels.Describe(new[] { 0f, 0f, 0f, 1f, 1f, 2f, 3f, 1f });
+            (float mean, float max) = SkyPixels.Describe([0f, 0f, 0f, 1f, 1f, 2f, 3f, 1f ]);
             Assert.Equal(1f, mean);
             Assert.Equal(3f, max);
-            Assert.Equal(0f, SkyPixels.Describe(new float[0]).Mean);
+            Assert.Equal(0f, SkyPixels.Describe([]).Mean);
         });
 
         TestRunner.Add("Specular tint: the color channels are multiplied, alpha is kept", () =>
         {
             // BGRA bytes of one pixel: blue 100, green 200, red 50, alpha 77
-            byte[] pixel = { 100, 200, 50, 77 };
+            byte[] pixel = [100, 200, 50, 77];
             Sledge2Resonite.Textures.BgraPixelOps.MultiplyColor(pixel, 0.5f, 1f, 2f);
             Assert.Equal((byte)200, pixel[0]);
             Assert.Equal((byte)200, pixel[1]);
@@ -303,9 +311,9 @@ internal static class SkyTests
         {
             Assert.True(ShaderNames.Primary.Contains("eyes"));
             Assert.Equal("eyes", ShaderNames.Aliases["eyerefract"]);
-            Assert.Equal("vertexlitgeneric", ShaderNames.Aliases["teeth"]);
-            Assert.Equal("vertexlitgeneric", ShaderNames.Aliases["cable"]);
-            Assert.Equal("vertexlitgeneric", ShaderNames.Aliases["splinerope"]);
+            Assert.Equal(Vertexlitgeneric, ShaderNames.Aliases["teeth"]);
+            Assert.Equal(Vertexlitgeneric, ShaderNames.Aliases["cable"]);
+            Assert.Equal(Vertexlitgeneric, ShaderNames.Aliases["splinerope"]);
             Assert.Equal("unlitgeneric", ShaderNames.Aliases["sky"]);
         });
     }

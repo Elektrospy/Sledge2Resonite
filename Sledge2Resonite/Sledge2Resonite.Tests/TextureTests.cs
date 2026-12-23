@@ -16,7 +16,7 @@ internal static class TextureTests
 
         TestRunner.Add("InvertGreen twice restores the original and ignores a trailing partial pixel", () =>
         {
-            byte[] original = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+            byte[] original = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
             byte[] pixels = (byte[])original.Clone();
             BgraPixelOps.InvertGreen(pixels);
             BgraPixelOps.InvertGreen(pixels);
@@ -26,7 +26,7 @@ internal static class TextureTests
         TestRunner.Add("SSBump conversion: known pixel (bgra 255,0,0 -> normal) and alpha kept", () =>
         {
             // r=0, g=0, b=1: x = -0.4082, y = -0.7071, z = 0.5774 -> 75, 37, 201 after the 0..255 mapping
-            byte[] pixels = { 255, 0, 0, 128 };
+            byte[] pixels = [255, 0, 0, 128];
             BgraPixelOps.ConvertSsBumpToNormal(pixels);
 
             AssertNear(201, pixels[0], "blue (z)");
@@ -37,7 +37,7 @@ internal static class TextureTests
 
         TestRunner.Add("SSBump conversion: white clamps z, x and y land on the middle", () =>
         {
-            byte[] pixels = { 255, 255, 255, 255 };
+            byte[] pixels =[255, 255, 255, 255];
             BgraPixelOps.ConvertSsBumpToNormal(pixels);
 
             AssertNear(255, pixels[0], "z");
@@ -59,7 +59,9 @@ internal static class TextureTests
             byte[] ramp = new byte[256 * 4];
             for (int i = 0; i < 256; i++)
             {
-                ramp[i * 4] = ramp[i * 4 + 1] = ramp[i * 4 + 2] = (byte)i;
+                ramp[i * 4] = (byte)i;
+                ramp[(i * 4) + 1] = (byte)i;
+                ramp[(i * 4) + 2] = (byte)i;
             }
 
             BgraPixelOps.ConvertSrgbToLinear(ramp);

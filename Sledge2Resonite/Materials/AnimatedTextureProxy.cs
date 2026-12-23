@@ -27,11 +27,13 @@ namespace Sledge2Resonite.Materials;
 /// </remarks>
 internal sealed class AnimatedTextureProxy
 {
-    private readonly Dictionary<string, float> framerateByProperty = new();
+    private const string TargetFieldName = "Target";
+
+    private readonly Dictionary<string, float> framerateByProperty = [];
     private AtlasLayout mainLayout = AtlasLayout.None;
     private AtlasLayout detailLayout = AtlasLayout.None;
     private bool useFrames;
-    private readonly List<FrameSet> frameSets = new();
+    private readonly List<FrameSet> frameSets = [];
     private float mainFramerate = AnimatedTextureProxies.DefaultFramerate;
     private float detailFramerate = AnimatedTextureProxies.DefaultFramerate;
 
@@ -148,39 +150,44 @@ internal sealed class AnimatedTextureProxy
 
         foreach (KeyValuePair<string, float> entry in framerateByProperty)
         {
-            string path = material.GetString(entry.Key);
-            if (string.IsNullOrWhiteSpace(path) || !SledgeAssetCache.TryGetTextureByPath(path, out VtfFile vtf))
-            {
-                continue;
-            }
+            PlanProperty(material, entry, ref mainPrimary, ref detailPrimary);
+        }
+    }
 
-            AtlasLayout layout = TextureFactory.GetAtlasLayout(vtf);
-            if (!layout.IsAtlas)
-            {
-                continue;
-            }
+    private void PlanProperty(Vmt material, KeyValuePair<string, float> entry, ref string mainPrimary, ref string detailPrimary)
+    {
+        string path = material.GetString(entry.Key);
+        if (string.IsNullOrWhiteSpace(path) || !SledgeAssetCache.TryGetTextureByPath(path, out VtfFile vtf))
+        {
+            return;
+        }
 
-            bool detail = IsDetailProperty(entry.Key);
-            ref string primary = ref (detail ? ref detailPrimary : ref mainPrimary);
-            if (primary == null || (entry.Key == "$basetexture" && primary != "$basetexture"))
+        AtlasLayout layout = TextureFactory.GetAtlasLayout(vtf);
+        if (!layout.IsAtlas)
+        {
+            return;
+        }
+
+        bool detail = IsDetailProperty(entry.Key);
+        ref string primary = ref (detail ? ref detailPrimary : ref mainPrimary);
+        if (primary == null || (entry.Key == "$basetexture" && primary != "$basetexture"))
+        {
+            primary = entry.Key;
+            if (detail)
             {
-                primary = entry.Key;
-                if (detail)
-                {
-                    detailLayout = layout;
-                    detailFramerate = entry.Value;
-                }
-                else
-                {
-                    mainLayout = layout;
-                    mainFramerate = entry.Value;
-                }
+                detailLayout = layout;
+                detailFramerate = entry.Value;
             }
-            else if (SameFrameCount(material, primary, vtf) is false)
+            else
             {
-                ModLog.Info($"AnimatedTexture: '{entry.Key}' has {vtf.GetFrameCount()} frames, but '{primary}' sets the grid " +
-                            $"({(detail ? detailLayout : mainLayout).Frames} frames): the frames are resampled to match");
+                mainLayout = layout;
+                mainFramerate = entry.Value;
             }
+        }
+        else if (SameFrameCount(material, primary, vtf) is false)
+        {
+            ModLog.Info($"AnimatedTexture: '{entry.Key}' has {vtf.GetFrameCount()} frames, but '{primary}' sets the grid " +
+                        $"({(detail ? detailLayout : mainLayout).Frames} frames): the frames are resampled to match");
         }
     }
 
@@ -205,50 +212,46 @@ internal sealed class AnimatedTextureProxy
             return (false, false);
         }
 
-        bool main = false;
-        bool detail = false;
         MaterialTextureTransform transform = MaterialTextureTransform.For(material);
+        bool main = await ApplyAtlasGroupAsync(slot, material, transform, false);
+        bool detail = await ApplyAtlasGroupAsync(slot, material, transform, true);
+        return (main, detail);
+    }
 
-        foreach (bool isDetail in new[] { false, true })
+    private async Task<bool> ApplyAtlasGroupAsync(
+        Slot slot, Component material, MaterialTextureTransform transform, bool isDetail)
+    {
+        AtlasLayout layout = isDetail ? detailLayout : mainLayout;
+        if (!layout.IsAtlas)
         {
-            AtlasLayout layout = isDetail ? detailLayout : mainLayout;
-            if (!layout.IsAtlas)
-            {
-                continue;
-            }
-
-            if (isDetail ? !transform.SupportsDetail : !transform.SupportsMain)
-            {
-                ModLog.Info($"Texture animation skipped: {material.GetType().Name} has no " +
-                            $"{(isDetail ? "detail " : string.Empty)}texture scale and offset");
-                continue;
-            }
-
-            await default(ToWorld);
-            try
-            {
-                CreateAnimation(
-                    slot, layout, isDetail ? detailFramerate : mainFramerate,
-                    isDetail ? transform.DetailScale : transform.Scale,
-                    isDetail ? transform.DetailOffset : transform.Offset);
-                if (isDetail)
-                {
-                    detail = true;
-                }
-                else
-                {
-                    main = true;
-                }
-            }
-            catch (System.Exception ex)
-            {
-                ModLog.Error($"Creating the {(isDetail ? "detail " : string.Empty)}texture animation failed: {ex.Message}");
-            }
-
-            await default(ToBackground);
+            return false;
         }
 
-        return (main, detail);
+        if (isDetail ? !transform.SupportsDetail : !transform.SupportsMain)
+        {
+            ModLog.Info($"Texture animation skipped: {material.GetType().Name} has no " +
+                        $"{(isDetail ? "detail " : string.Empty)}texture scale and offset");
+            return false;
+        }
+
+        await default(ToWorld);
+        try
+        {
+            CreateAnimation(
+                slot, layout, isDetail ? detailFramerate : mainFramerate,
+                isDetail ? transform.DetailScale : transform.Scale,
+                isDetail ? transform.DetailOffset : transform.Offset);
+            return true;
+        }
+        catch (System.Exception ex)
+        {
+            ModLog.Error($"Creating the {(isDetail ? "detail " : string.Empty)}texture animation failed: {ex.Message}");
+            return false;
+        }
+        finally
+        {
+            await default(ToBackground);
+        }
     }
 
     private async Task ApplyFramesAsync(Slot slot, Component material)
@@ -291,12 +294,12 @@ internal sealed class AnimatedTextureProxy
             assets.Add(texture);
         }
 
-        ComponentReflection.SetTarget(multiplexer, "Target", target);
+        ComponentReflection.SetTarget(multiplexer, TargetFieldName, target);
 
         TimeIntDriver driver = slot.AttachComponent<TimeIntDriver>();
         ComponentReflection.SetValue(driver, "Scale", framerate);
         ComponentReflection.SetValue(driver, "Repeat", set.Textures.Count);
-        ComponentReflection.SetTarget(driver, "Target", ComponentReflection.Get(multiplexer, "Index"));
+        ComponentReflection.SetTarget(driver, TargetFieldName, ComponentReflection.Get(multiplexer, "Index"));
 
         ModLog.Info($"AnimatedTexture: {set.Textures.Count} frame textures for {set.Property} at {framerate} fps");
     }
@@ -338,7 +341,7 @@ internal sealed class AnimatedTextureProxy
         TimeIntDriver driver = slot.AttachComponent<TimeIntDriver>();
         ComponentReflection.SetValue(driver, "Scale", framerate);
         ComponentReflection.SetValue(driver, "Repeat", layout.Frames);
-        ComponentReflection.SetTarget(driver, "Target", ComponentReflection.Get(animator, "Frame"));
+        ComponentReflection.SetTarget(driver, TargetFieldName, ComponentReflection.Get(animator, "Frame"));
 
         ModLog.Info($"AnimatedTexture: {layout.Frames} frames ({layout.Columns}x{layout.Rows} grid, {layout.EmptyCells} empty cells) at {framerate} fps");
     }

@@ -5,6 +5,8 @@ namespace Sledge2Resonite.Tests;
 
 internal static class AtlasTests
 {
+    private const string ColumnsLabel = "columns";
+
     public static void Register()
     {
         TestRunner.Add("Atlas: 128 frames of 256 px use a 12 x 11 grid, 4 cells are empty and the frame count stays 128", () =>
@@ -46,7 +48,7 @@ internal static class AtlasTests
         TestRunner.Add("Atlas: frames that divide evenly form a square grid", () =>
         {
             AtlasLayout layout = AtlasLayout.For(16, 256, 256);
-            Assert.Equal(4, layout.Columns, "columns");
+            Assert.Equal(4, layout.Columns, ColumnsLabel);
             Assert.Equal(4, layout.Rows, "rows");
             Assert.Equal(0, layout.EmptyCells, "empty");
         });
@@ -55,7 +57,7 @@ internal static class AtlasTests
         {
             // 64 frames of 512 px: 16 x 4 would be 8192 x 2048, 8 x 8 is 4096 x 4096 without waste
             AtlasLayout layout = AtlasLayout.For(64, 512, 512);
-            Assert.Equal(8, layout.Columns, "columns");
+            Assert.Equal(8, layout.Columns, ColumnsLabel);
             Assert.Equal(8, layout.Rows, "rows");
         });
 
@@ -63,7 +65,7 @@ internal static class AtlasTests
         {
             // 8 frames of 256 x 64: 1 x 8 is 256 x 512, 2 x 4 is 512 x 256, 4 x 2 is 1024 x 128; wider wins the tie
             AtlasLayout layout = AtlasLayout.For(8, 256, 64);
-            Assert.Equal(2, layout.Columns, "columns");
+            Assert.Equal(2, layout.Columns, ColumnsLabel);
             Assert.Equal(4, layout.Rows, "rows");
         });
 
@@ -79,7 +81,7 @@ internal static class AtlasTests
             AtlasLayout wasteOnly = AtlasLayout.For(17, 64, 64, squarenessWeight: 0f);
             Assert.Equal(0, wasteOnly.EmptyCells, "no waste");
             AtlasLayout shapeOnly = AtlasLayout.For(17, 64, 64, squarenessWeight: 1f);
-            Assert.Equal(5, shapeOnly.Columns, "columns");
+            Assert.Equal(5, shapeOnly.Columns, ColumnsLabel);
             Assert.Equal(4, shapeOnly.Rows, "rows");
         });
 
@@ -177,7 +179,7 @@ internal static class AtlasTests
         TestRunner.Add("Atlas: a frame wider than the limit still gets one column", () =>
         {
             AtlasLayout layout = AtlasLayout.For(3, 10000, 16);
-            Assert.Equal(1, layout.Columns, "columns");
+            Assert.Equal(1, layout.Columns, ColumnsLabel);
             Assert.Equal(3, layout.Rows, "rows");
         });
 

@@ -6,14 +6,16 @@ namespace Sledge2Resonite.Tests;
 
 internal static class LogFileTests
 {
+    private const string LogName20261206 = "Sledge2Resonite-2026-12-06.log";
+
     private static readonly DateTime Today = new(2026, 12, 6, 15, 30, 0);
 
     public static void Register()
     {
         TestRunner.Add("Log files: a day gives a file name with the date, and the name parses back", () =>
         {
-            Assert.Equal("Sledge2Resonite-2026-12-06.log", LogFiles.FileName(Today));
-            Assert.True(LogFiles.TryParseDate("Sledge2Resonite-2026-12-06.log", out DateTime day), "parses");
+            Assert.Equal(LogName20261206, LogFiles.FileName(Today));
+            Assert.True(LogFiles.TryParseDate(LogName20261206, out DateTime day), "parses");
             Assert.Equal(new DateTime(2026, 12, 6), day);
             Assert.True(LogFiles.TryParseDate("/some/folder/Sledge2Resonite-2026-01-31.log", out _), "with a path");
         });
@@ -51,13 +53,13 @@ internal static class LogFileTests
         {
             string[] names =
             {
-                "Sledge2Resonite-2026-12-06.log", "Sledge2Resonite-2026-12-01.log", "Sledge2Resonite-2026-11-20.log",
+                LogName20261206, "Sledge2Resonite-2026-12-01.log", "Sledge2Resonite-2026-11-20.log",
                 "Sledge2Resonite-2025-01-01.log", "Sledge2Resonite.log", "Sledge2Resonite.dll", "notes.log",
             };
 
             Assert.Equal("Sledge2Resonite-2026-11-20.log,Sledge2Resonite-2025-01-01.log", string.Join(",", LogFiles.ExpiredFiles(names, Today, 7)));
             Assert.Equal(0, LogFiles.ExpiredFiles(names, Today, -1).Count);
-            Assert.Equal(3, LogFiles.ExpiredFiles(names, Today, 0).Count());
+            Assert.Equal(3, LogFiles.ExpiredFiles(names, Today, 0).Count);
         });
     }
 }

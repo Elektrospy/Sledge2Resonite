@@ -6,19 +6,22 @@ using FrooxEngine;
 using Elements.Assets;
 using System.Numerics;
 
+namespace Sledge2Resonite.Extensions;
+
 public static class Utils
 {
-    private static float OO_SQRT_3 = 0.57735025882720947f;
-    static Vector3[] bumpBasisTranspose = new Vector3[]{
-        new Vector3( 0.81649661064147949f, -0.40824833512306213f, -0.40824833512306213f ),
-        new Vector3(  0.0f, 0.70710676908493042f, -0.7071068286895752f ),
-        new Vector3(  OO_SQRT_3, OO_SQRT_3, OO_SQRT_3 )
-    };
+    private const float OO_SQRT_3 = 0.57735025882720947f;
+    private static readonly Vector3[] bumpBasisTranspose =
+    [
+        new( 0.81649661064147949f, -0.40824833512306213f, -0.40824833512306213f ),
+        new( 0.0f, 0.70710676908493042f, -0.7071068286895752f ),
+        new( OO_SQRT_3, OO_SQRT_3, OO_SQRT_3 )
+    ];
 
     internal static string DivideNumbersBy255(string input)
     {
         // Create a regular expression pattern to match numbers in the input string
-        string pattern = @"-?\d+\.?\d*";
+        string pattern = @"-?\d+\.\d*";
 
         // Create a Regex object to match the pattern
         Regex regex = new Regex(pattern);
@@ -75,7 +78,7 @@ public static class Utils
         // example paths for merging
         // texture path from vmt:    "models\props_blackmesa\lamppost03_grey_on"
         // material path:   "C:\Steam\steamapps\common\Black Mesa\bms\materials\models\props_blackmesa"
-        // flip "/" to "\" for texture path
+        // flip "/" to "\\" for texture path
         textureName = textureName.Replace("/", "\\");
         const string baseFolderName = "\\materials\\";
         try
@@ -128,7 +131,7 @@ public static class Utils
 
     private static float ConvertVector(ref Vector3 vecIn, int index)
     {
-        float newColor = Vector3.Dot(vecIn, bumpBasisTranspose[index]) * 0.5f + 0.5f;
+        float newColor = (Vector3.Dot(vecIn, bumpBasisTranspose[index]) * 0.5f) + 0.5f;
         return MathX.Clamp(newColor, 0f, 1f);
     }
 }

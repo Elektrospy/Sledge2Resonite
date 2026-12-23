@@ -1,5 +1,6 @@
 using Sledge2Resonite.Dmx;
 using Sledge2Resonite.Pcf;
+using static Sledge2Resonite.Tests.TestRunner;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -98,95 +99,132 @@ internal sealed class DmxTestWriter
 
     public byte[] ToBytes(string headerOverride = null)
     {
-        // The string table is built from every name and type that goes through it, in order of first use.
-        strings.Clear();
-        if (encoding.HasStringTable)
-        {
-            foreach (WElement e in elements)
-            {
-                Intern(e.Type);
-                if (encoding.ElementNamesInTable)
-                {
-                    Intern(e.Name);
-                }
+        BuildStringTable();
 
-                foreach (var attribute in e.Attributes)
-                {
-                    Intern(attribute.Name);
-                }
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        WriteHeader(writer, headerOverride);
+        WriteStringTable(writer);
+        WriteElements(writer);
+        WriteAttributes(writer);
+
+        writer.Flush();
+        return stream.ToArray();
+    }
+
+    private void BuildStringTable()
+    {
+        strings.Clear();
+        if (!encoding.HasStringTable)
+        {
+            return;
+        }
+
+        foreach (WElement element in elements)
+        {
+            Intern(element.Type);
+            if (encoding.ElementNamesInTable)
+            {
+                Intern(element.Name);
             }
 
-            // String values of attributes are in the table from version 4. Written by a dry run of the writers.
-            if (encoding.StringValuesInTable)
+            foreach (var attribute in element.Attributes)
             {
-                foreach (WElement e in elements)
+                Intern(attribute.Name);
+            }
+        }
+
+        CaptureStringValues();
+    }
+
+    private void CaptureStringValues()
+    {
+        if (!encoding.StringValuesInTable)
+        {
+            return;
+        }
+
+        foreach (WElement element in elements)
+        {
+            foreach (var attribute in element.Attributes)
+            {
+                if (attribute.RawType == 5)
                 {
-                    foreach (var attribute in e.Attributes)
+                    using var probe = new BinaryWriter(new MemoryStream());
+                    capture = true;
+                    try
                     {
-                        if (attribute.RawType == 5)
-                        {
-                            using var probe = new BinaryWriter(new MemoryStream());
-                            capture = true;
-                            attribute.Write(this, probe);
-                            capture = false;
-                        }
+                        attribute.Write(this, probe);
+                    }
+                    finally
+                    {
+                        capture = false;
                     }
                 }
             }
         }
+    }
 
-        using var stream = new MemoryStream();
-        using var writer = new BinaryWriter(stream);
+    private void WriteHeader(BinaryWriter writer, string headerOverride)
+    {
         string header = headerOverride ?? $"<!-- dmx encoding binary {encoding.Version} format {format} 1 -->\n";
         writer.Write(Encoding.ASCII.GetBytes(header));
         writer.Write((byte)0);
+    }
 
-        if (encoding.HasStringTable)
+    private void WriteStringTable(BinaryWriter writer)
+    {
+        if (!encoding.HasStringTable)
         {
-            if (encoding.StringCountIsInt)
-            {
-                writer.Write(strings.Count);
-            }
-            else
-            {
-                writer.Write((short)strings.Count);
-            }
-
-            foreach (string s in strings)
-            {
-                WriteCString(writer, s);
-            }
+            return;
         }
 
-        writer.Write(elements.Count);
-        foreach (WElement e in elements)
+        if (encoding.StringCountIsInt)
         {
-            WriteTableString(writer, e.Type);
+            writer.Write(strings.Count);
+        }
+        else
+        {
+            writer.Write((short)strings.Count);
+        }
+
+        foreach (string value in strings)
+        {
+            WriteCString(writer, value);
+        }
+    }
+
+    private void WriteElements(BinaryWriter writer)
+    {
+        writer.Write(elements.Count);
+        foreach (WElement element in elements)
+        {
+            WriteTableString(writer, element.Type);
             if (encoding.ElementNamesInTable)
             {
-                WriteTableString(writer, e.Name);
+                WriteTableString(writer, element.Name);
             }
             else
             {
-                WriteCString(writer, e.Name);
+                WriteCString(writer, element.Name);
             }
 
-            writer.Write(e.Id.ToByteArray());
+            writer.Write(element.Id.ToByteArray());
         }
+    }
 
-        foreach (WElement e in elements)
+    private void WriteAttributes(BinaryWriter writer)
+    {
+        foreach (var attributes in elements.Select(element => element.Attributes))
         {
-            writer.Write(e.Attributes.Count);
-            foreach (var attribute in e.Attributes)
+            writer.Write(attributes.Count);
+            foreach (var attribute in attributes)
             {
                 WriteTableString(writer, attribute.Name);
                 writer.Write((byte)attribute.RawType);
                 attribute.Write(this, writer);
             }
         }
-
-        writer.Flush();
-        return stream.ToArray();
     }
 
     private bool capture;
@@ -242,16 +280,27 @@ internal sealed class DmxTestWriter
 
 internal static class DmxTests
 {
+    private const string DmElement = "DmElement";
+    private const string DmeParticleSystemDefinition = "DmeParticleSystemDefinition";
+    private const string Smoke = "smoke";
+    private const string Spark = "spark";
+    private const string DmeParticleOperator = "DmeParticleOperator";
+    private const string LifetimeRandom = "Lifetime Random";
+    private const string AlphaFadeAndDecay = "Alpha Fade and Decay";
+    private const string RenderAnimatedSprites = "render_animated_sprites";
+    private const string FunctionNameAttribute = "functionName";
+    private const string AsInt = "as_int";
+
     private static byte[] SampleParticleFile(int version)
     {
         var w = new DmxTestWriter(version);
-        var root = w.Add("DmElement", "untitled");
-        var smoke = w.Add("DmeParticleSystemDefinition", "smoke");
-        var spark = w.Add("DmeParticleSystemDefinition", "spark");
-        var lifetime = w.Add("DmeParticleOperator", "Lifetime Random");
-        var decay = w.Add("DmeParticleOperator", "Alpha Fade and Decay");
-        var render = w.Add("DmeParticleOperator", "render_animated_sprites");
-        var childEntry = w.Add("DmeParticleChild", "spark");
+        var root = w.Add(DmElement, "untitled");
+        var smoke = w.Add(DmeParticleSystemDefinition, Smoke);
+        var spark = w.Add(DmeParticleSystemDefinition, Spark);
+        var lifetime = w.Add(DmeParticleOperator, LifetimeRandom);
+        var decay = w.Add(DmeParticleOperator, AlphaFadeAndDecay);
+        var render = w.Add(DmeParticleOperator, RenderAnimatedSprites);
+        var childEntry = w.Add("DmeParticleChild", Spark);
 
         w.Elements(root, "particleSystemDefinitions", smoke, spark);
 
@@ -266,12 +315,12 @@ internal static class DmxTests
         w.Elements(smoke, "renderers", render);
         w.Elements(smoke, "children", childEntry);
 
-        DmxTestWriter.Str(lifetime, "functionName", "Lifetime Random");
+        DmxTestWriter.Str(lifetime, FunctionNameAttribute, LifetimeRandom);
         DmxTestWriter.Float(lifetime, "lifetime_min", 1.5f);
         DmxTestWriter.Float(lifetime, "lifetime_max", 2.5f);
-        DmxTestWriter.Str(decay, "functionName", "Alpha Fade and Decay");
+        DmxTestWriter.Str(decay, FunctionNameAttribute, AlphaFadeAndDecay);
         DmxTestWriter.Float(decay, "start_fade_in_time", 0.1f);
-        DmxTestWriter.Str(render, "functionName", "render_animated_sprites");
+        DmxTestWriter.Str(render, FunctionNameAttribute, RenderAnimatedSprites);
         DmxTestWriter.Strings(render, "tags", "a", "b");
 
         w.Element(childEntry, "child", spark);
@@ -290,7 +339,7 @@ internal static class DmxTests
                 PcfFile file = PcfFile.Read(SampleParticleFile(version));
                 Assert.Equal(2, file.Systems.Count);
 
-                PcfSystem smoke = file.Find("smoke");
+                PcfSystem smoke = file.Find(Smoke);
                 Assert.Equal(64, smoke.MaxParticles);
                 Assert.Equal("particle/smoke1/smoke1", smoke.Material);
                 Assert.Equal(12.5f, smoke.Radius);
@@ -299,10 +348,10 @@ internal static class DmxTests
                 Assert.Floats(new[] { -10f, -20f, -30f }, smoke.Element.GetVector("bounding_box_min"));
 
                 Assert.Equal(1, smoke.Initializers.Count);
-                Assert.Equal("Lifetime Random", smoke.Initializers[0].Name);
+                Assert.Equal(LifetimeRandom, smoke.Initializers[0].Name);
                 Assert.Equal(1.5f, smoke.Initializers[0].Element.GetFloat("lifetime_min"));
-                Assert.Equal("Alpha Fade and Decay", smoke.Operators[0].Name);
-                Assert.Equal("render_animated_sprites", smoke.Renderers[0].Name);
+                Assert.Equal(AlphaFadeAndDecay, smoke.Operators[0].Name);
+                Assert.Equal(RenderAnimatedSprites, smoke.Renderers[0].Name);
                 Assert.Equal(0, smoke.Emitters.Count);
 
                 // defaults of a system that sets almost nothing
@@ -316,31 +365,31 @@ internal static class DmxTests
         TestRunner.Add("DMX: children, roots and descendants of a particle file", () =>
         {
             PcfFile file = PcfFile.Read(SampleParticleFile(2));
-            PcfSystem smoke = file.Find("smoke");
+            PcfSystem smoke = file.Find(Smoke);
             IReadOnlyList<PcfChild> children = file.ChildrenOf(smoke);
             Assert.Equal(1, children.Count);
-            Assert.Equal("spark", children[0].System.Name);
+            Assert.Equal(Spark, children[0].System.Name);
             Assert.Equal(0.25f, children[0].Delay);
 
             Assert.Equal(1, file.RootSystems().Count);
-            Assert.Equal("smoke", file.RootSystems()[0].Name);
+            Assert.Equal(Smoke, file.RootSystems()[0].Name);
             Assert.Equal("smoke,spark", string.Join(",", file.WithDescendants(smoke).Select(s => s.Name)));
         });
 
         TestRunner.Add("DMX: function parameters list everything but the function name", () =>
         {
             PcfFile file = PcfFile.Read(SampleParticleFile(5));
-            PcfFunction lifetime = file.Find("smoke").Initializers[0];
+            PcfFunction lifetime = file.Find(Smoke).Initializers[0];
             Assert.Equal("lifetime_min,lifetime_max", string.Join(",", lifetime.ParameterNames));
             Assert.True(lifetime.HasParameter("lifetime_max"));
-            Assert.False(lifetime.HasParameter("functionName"));
+            Assert.False(lifetime.HasParameter(FunctionNameAttribute));
         });
 
         TestRunner.Add("DMX: a system that is its own child does not loop and still counts as a root", () =>
         {
             var w = new DmxTestWriter(2);
-            var root = w.Add("DmElement", "root");
-            var loop = w.Add("DmeParticleSystemDefinition", "loop");
+            var root = w.Add(DmElement, "root");
+            var loop = w.Add(DmeParticleSystemDefinition, "loop");
             var entry = w.Add("DmeParticleChild", "loop");
             w.Elements(root, "particleSystemDefinitions", loop);
             w.Elements(loop, "children", entry);
@@ -354,7 +403,7 @@ internal static class DmxTests
         TestRunner.Add("DMX: a file of another format is not a particle file", () =>
         {
             var w = new DmxTestWriter(2, "model");
-            w.Add("DmElement", "root");
+            w.Add(DmElement, "root");
             Assert.Throws<DmxFormatException>(() => PcfFile.Read(w.ToBytes()));
         });
 
@@ -365,7 +414,7 @@ internal static class DmxTests
             Assert.True(ex.Message.Contains("keyvalues2"), ex.Message);
 
             var w = new DmxTestWriter(2);
-            w.Add("DmElement", "root");
+            w.Add(DmElement, "root");
             byte[] future = w.ToBytes("<!-- dmx encoding binary 9 format pcf 1 -->\n");
             Assert.Throws<DmxFormatException>(() => DmxReader.Read(future));
 
@@ -428,18 +477,18 @@ internal static class DmxTests
         TestRunner.Add("DMX: typed getters fall back for missing and mismatching attributes", () =>
         {
             var w = new DmxTestWriter(2);
-            var root = w.Add("DmElement", "root");
+            var root = w.Add(DmElement, "root");
             DmxTestWriter.Float(root, "as_float", 2.6f);
-            DmxTestWriter.Int(root, "as_int", 3);
+            DmxTestWriter.Int(root, AsInt, 3);
             DmxTestWriter.Str(root, "text", "x");
             DmxElement e = DmxReader.Read(w.ToBytes()).Root;
 
             Assert.Equal(3, e.GetInt("as_float"));
-            Assert.Equal(3f, e.GetFloat("as_int"));
+            Assert.Equal(3f, e.GetFloat(AsInt));
             Assert.Equal(7, e.GetInt("missing", 7));
             Assert.Equal(5, e.GetInt("text", 5));
-            Assert.Null(e.GetString("as_int"));
-            Assert.True(e.GetBool("as_int"));
+            Assert.Null(e.GetString(AsInt));
+            Assert.True(e.GetBool(AsInt));
             Assert.Equal(0, e.GetElements("missing").Count);
             Assert.Null(e.GetElement("text"));
             Assert.Null(e.GetVector("text"));

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Sledge2Resonite.Materials;
 
@@ -20,25 +21,18 @@ internal enum DetailSupport
 /// of <c>PBS_Specular</c> (one shared texture, no baking into the albedo), so a mode that slot cannot express leaves
 /// the detail out and says so.
 /// </summary>
-internal sealed class DetailPlan
+internal sealed class DetailPlan(int mode, DetailSupport support, IReadOnlyList<string> notes)
 {
-    public DetailPlan(int mode, DetailSupport support, IReadOnlyList<string> notes)
-    {
-        Mode = mode;
-        Support = support;
-        Notes = notes;
-    }
-
     /// <summary>"$detailblendmode" as read.</summary>
-    public int Mode { get; }
+    public int Mode { get; } = mode;
 
-    public DetailSupport Support { get; }
+    public DetailSupport Support { get; } = support;
 
     /// <summary>The detail texture goes into the detail slot.</summary>
     public bool UsesSlot => Support != DetailSupport.Unsupported;
 
     /// <summary>What differs from Source, one line each, for the log. Empty when the slot matches.</summary>
-    public IReadOnlyList<string> Notes { get; }
+    public IReadOnlyList<string> Notes { get; } = notes;
 }
 
 /// <summary>
@@ -57,6 +51,7 @@ internal static class DetailBlend
     /// <param name="mode">"$detailblendmode", 0 when absent.</param>
     /// <param name="factor">"$detailblendfactor", 1 when absent.</param>
     /// <param name="tint">"$detailtint" as three components, or null when absent.</param>
+    /// <summary>Plans the detail based on the given mode, factor, and tint.</summary>
     public static DetailPlan Plan(int mode, float factor, float[] tint)
     {
         var notes = new List<string>();
@@ -120,14 +115,6 @@ internal static class DetailBlend
             return false;
         }
 
-        foreach (float component in tint)
-        {
-            if (component < 1f - Epsilon || component > 1f + Epsilon)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return tint.Any(component => component < 1f - Epsilon || component > 1f + Epsilon);
     }
 }

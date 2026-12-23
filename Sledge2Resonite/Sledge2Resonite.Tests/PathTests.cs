@@ -8,11 +8,13 @@ namespace Sledge2Resonite.Tests;
 
 internal static class PathTests
 {
+    private const string ModelsPropsLamp = "models/props/lamp";
+
     public static void Register()
     {
         TestRunner.Add("texture name: strips folders, extension and handles both separators", () =>
         {
-            Assert.Equal("lamp", TexturePathResolver.GetTextureName("models/props/lamp"));
+            Assert.Equal("lamp", TexturePathResolver.GetTextureName(ModelsPropsLamp));
             Assert.Equal("lamp", TexturePathResolver.GetTextureName("models\\props\\lamp.vtf"));
             Assert.Equal("Lamp", TexturePathResolver.GetTextureName("Lamp.VTF"));
         });
@@ -30,8 +32,8 @@ internal static class PathTests
 
         TestRunner.Add("texture key keeps the folder and ignores case, separators and extension", () =>
         {
-            Assert.Equal("models/props/lamp", TexturePathResolver.GetTextureKey("Models\\Props\\Lamp.VTF"));
-            Assert.Equal("models/props/lamp", TexturePathResolver.GetTextureKey("/models/props/lamp"));
+            Assert.Equal(ModelsPropsLamp, TexturePathResolver.GetTextureKey("Models\\Props\\Lamp.VTF"));
+            Assert.Equal(ModelsPropsLamp, TexturePathResolver.GetTextureKey("/models/props/lamp"));
             Assert.True(TexturePathResolver.GetTextureKey("a/foo") != TexturePathResolver.GetTextureKey("b/foo"),
                 "same file name in different folders");
         });

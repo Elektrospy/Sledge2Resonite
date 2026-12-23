@@ -10,7 +10,7 @@ namespace Sledge2Resonite.Utilities;
 /// </summary>
 internal static class ComponentReflection
 {
-    private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.Public;
 
     /// <summary>
     /// Returns the value of the field or property called <paramref name="name"/>, or throws with the member list.
@@ -29,35 +29,46 @@ internal static class ComponentReflection
         // Fields first (the sync members), then properties.
         foreach (MemberInfo member in type.GetMembers(Flags).OrderBy(m => m is FieldInfo ? 0 : 1))
         {
-            if (member is not (FieldInfo or PropertyInfo) || Normalize(member.Name) != wanted)
+            if (!TryGetMemberValue(component, member, wanted, accept, out object value))
             {
                 continue;
             }
 
-            if (member is PropertyInfo indexer && indexer.GetIndexParameters().Length > 0)
-            {
-                continue;
-            }
-
-            object value;
-            try
-            {
-                value = member is FieldInfo field ? field.GetValue(component) : ((PropertyInfo)member).GetValue(component);
-            }
-            catch (Exception)
-            {
-                continue;
-            }
-
-            if (value != null && (accept == null || accept(value)))
-            {
-                return value;
-            }
+            return value;
         }
 
         string available = string.Join(", ", type.GetMembers(Flags)
             .Where(m => m is FieldInfo or PropertyInfo).Select(m => m.Name).Distinct());
         throw new MissingMemberException($"{type.Name} has no usable member '{name}'. Members: {available}");
+    }
+
+    private static bool TryGetMemberValue(object component, MemberInfo member, string wanted,
+        Func<object, bool> accept, out object value)
+    {
+        value = null;
+
+        if (member is not (FieldInfo or PropertyInfo) || Normalize(member.Name) != wanted)
+        {
+            return false;
+        }
+
+        if (member is PropertyInfo property && property.GetIndexParameters().Length > 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            value = member is FieldInfo field
+                ? field.GetValue(component)
+                : ((PropertyInfo)member).GetValue(component);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+
+        return value != null && (accept == null || accept(value));
     }
 
     /// <summary>Sets <c>Value</c> of a sync member (<c>Sync&lt;T&gt;</c>), converting plain numbers to its type.</summary>

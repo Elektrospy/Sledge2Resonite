@@ -9,6 +9,27 @@ namespace Sledge2Resonite.Tests;
 
 internal static class ContentTests
 {
+    private const string MaterialsModelsLampVtf = "materials/models/lamp.vtf";
+    private const string MaterialsModelsPropsLampVtf = "materials/models/props/lamp.vtf";
+    private const string MaterialsModelsAVmt = "materials/models/a.vmt";
+    private const string Pak01DirVpk = "pak01_dir.vpk";
+    private const string MaterialsAVtf = "materials/a.vtf";
+    private const string MaterialsBVtf = "materials/b.vtf";
+    private const string GameInfoPathHere = "|gameinfo_path|.";
+    private const string EmptyVertexLitVmt = "\"vertexlitgeneric\" { }";
+    private const string MaterialsModelsBothVtf = "materials/models/both.vtf";
+    private const string LooseText = "LOOSE";
+    private const string GameinfoTxt = "gameinfo.txt";
+    private const string Materials = "materials";
+    private const string AVmtName = "a.vmt";
+    private const string Exports = "Exports";
+    private const string MaterialsGlassAVmt = "materials/glass/a.vmt";
+    private const string BmsTexturesDirVpk = "bms_textures_dir.vpk";
+    private const string MaterialsGlassPaneVtf = "materials/glass/pane.vtf";
+    private const string Glass = "glass";
+    private const string Install = "Install";
+    private const string BlackMesa = "Black Mesa";
+
     private static byte[] Bytes(string text) => Encoding.ASCII.GetBytes(text);
 
     /// <summary>Assert.Equal compares arrays by reference, so lists are compared as text.</summary>
@@ -68,9 +89,19 @@ internal static class ContentTests
                 name = " ";
             }
 
-            MemoryStream target = archive == 0x7FFF
-                ? embedded
-                : archives.TryGetValue(archive, out MemoryStream existing) ? existing : archives[archive] = new MemoryStream();
+            MemoryStream target;
+            if (archive == 0x7FFF)
+            {
+                target = embedded;
+            }
+            else if (!archives.TryGetValue(archive, out MemoryStream existing))
+            {
+                target = archives[archive] = new MemoryStream();
+            }
+            else
+            {
+                target = existing;
+            }
 
             uint offset = (uint)target.Position;
             target.Write(data, preload, data.Length - preload);
@@ -139,7 +170,7 @@ internal static class ContentTests
     {
         TestRunner.Add("content path: normalised to lower case with / and no dot segments", () =>
         {
-            Assert.Equal("materials/models/lamp.vtf", ContentPath.Normalize("\\Materials\\Models/./Lamp.VTF"));
+            Assert.Equal(MaterialsModelsLampVtf, ContentPath.Normalize("\\Materials\\Models/./Lamp.VTF"));
             Assert.Equal("a/c", ContentPath.Normalize("a/b/../c"));
             Assert.Equal("c", ContentPath.Normalize("../../c"));
             Assert.Equal(string.Empty, ContentPath.Normalize(null));
@@ -147,15 +178,15 @@ internal static class ContentTests
 
         TestRunner.Add("content path: a texture reference becomes a materials path", () =>
         {
-            Assert.Equal("materials/models/props/lamp.vtf", ContentPath.Texture("Models\\Props\\Lamp"));
-            Assert.Equal("materials/models/props/lamp.vtf", ContentPath.Texture("/models/props/lamp.vtf"));
+            Assert.Equal(MaterialsModelsPropsLampVtf, ContentPath.Texture("Models\\Props\\Lamp"));
+            Assert.Equal(MaterialsModelsPropsLampVtf, ContentPath.Texture("/models/props/lamp.vtf"));
             Assert.Equal("models/props/lamp", ContentPath.TextureId("Models\\Props\\Lamp.VTF"));
         });
 
         TestRunner.Add("content path: material includes are tried with and without the materials folder", () =>
         {
-            Sequence(new[] { "materials/models/a.vmt" }, ContentPath.MaterialCandidates("materials/models/a.vmt"));
-            Sequence(new[] { "models/a.vmt", "materials/models/a.vmt" }, ContentPath.MaterialCandidates("Models\\A"));
+            Sequence(new[] { MaterialsModelsAVmt }, ContentPath.MaterialCandidates(MaterialsModelsAVmt));
+            Sequence(new[] { "models/a.vmt", MaterialsModelsAVmt }, ContentPath.MaterialCandidates("Models\\A"));
             Assert.Equal(0, ContentPath.MaterialCandidates("").Count());
         });
 
@@ -166,9 +197,9 @@ internal static class ContentTests
                 WriteFile(root, "Materials/Models/Props/Lamp.VTF", "texture");
                 var provider = new LooseContentProvider(root);
 
-                Assert.True(provider.Exists("materials/models/props/lamp.vtf"), "lower case");
+                Assert.True(provider.Exists(MaterialsModelsPropsLampVtf), "lower case");
                 Assert.True(provider.Exists("MATERIALS\\Models\\props\\LAMP.vtf"), "mixed case and separators");
-                Assert.Equal("texture", ReadText(provider.Open("materials/models/props/lamp.vtf")));
+                Assert.Equal("texture", ReadText(provider.Open(MaterialsModelsPropsLampVtf)));
             });
         });
 
@@ -176,7 +207,7 @@ internal static class ContentTests
         {
             WithTempFolder(root =>
             {
-                WriteFile(root, "materials/models/lamp.vtf", "x");
+                WriteFile(root, MaterialsModelsLampVtf, "x");
                 var provider = new LooseContentProvider(root);
 
                 Assert.False(provider.Exists("materials/models/other.vtf"), "missing file");
@@ -194,12 +225,12 @@ internal static class ContentTests
                 WithTempFolder(root =>
                 {
                     byte[] directory = new VpkBuilder()
-                        .Add("materials/models/lamp.vtf", "LAMP-DATA")
+                        .Add(MaterialsModelsLampVtf, "LAMP-DATA")
                         .Add("materials/models/lamp.vmt", "LAMP-MATERIAL")
                         .Add("scripts/readme", "NO-EXTENSION")
                         .Add("top.txt", "ROOT-FILE")
                         .BuildDirectory(version);
-                    string file = Path.Combine(root, "pak01_dir.vpk");
+                    string file = Path.Combine(root, Pak01DirVpk);
                     File.WriteAllBytes(file, directory);
 
                     VpkArchive vpk = VpkArchive.TryOpen(file);
@@ -219,18 +250,18 @@ internal static class ContentTests
             WithTempFolder(root =>
             {
                 var builder = new VpkBuilder()
-                    .Add("materials/a.vtf", "HEADER-and-BODY", preload: 6, archive: 0)
-                    .Add("materials/b.vtf", "SECOND", archive: 0)
+                    .Add(MaterialsAVtf, "HEADER-and-BODY", preload: 6, archive: 0)
+                    .Add(MaterialsBVtf, "SECOND", archive: 0)
                     .Add("materials/c.vtf", "IN-ARCHIVE-TWO", archive: 2)
                     .Add("materials/d.vtf", "ALL-PRELOADED", preload: 13, archive: 0)
                     .Add("materials/e.vtf", "EMBEDDED");
-                File.WriteAllBytes(Path.Combine(root, "pak01_dir.vpk"), builder.BuildDirectory(2));
+                File.WriteAllBytes(Path.Combine(root, Pak01DirVpk), builder.BuildDirectory(2));
                 File.WriteAllBytes(Path.Combine(root, "pak01_000.vpk"), builder.Archive(0));
                 File.WriteAllBytes(Path.Combine(root, "PAK01_002.VPK"), builder.Archive(2)); // upper case on disk
 
-                VpkArchive vpk = VpkArchive.TryOpen(Path.Combine(root, "pak01_dir.vpk"));
-                Assert.Equal("HEADER-and-BODY", ReadText(vpk.Open("materials/a.vtf")), "preload + data");
-                Assert.Equal("SECOND", ReadText(vpk.Open("materials/b.vtf")), "second file in archive 0");
+                VpkArchive vpk = VpkArchive.TryOpen(Path.Combine(root, Pak01DirVpk));
+                Assert.Equal("HEADER-and-BODY", ReadText(vpk.Open(MaterialsAVtf)), "preload + data");
+                Assert.Equal("SECOND", ReadText(vpk.Open(MaterialsBVtf)), "second file in archive 0");
                 Assert.Equal("IN-ARCHIVE-TWO", ReadText(vpk.Open("materials/c.vtf")), "archive 2, found ignoring case");
                 Assert.Equal("ALL-PRELOADED", ReadText(vpk.Open("materials/d.vtf")), "preload only");
                 Assert.Equal("EMBEDDED", ReadText(vpk.Open("materials/e.vtf")), "embedded data");
@@ -241,12 +272,12 @@ internal static class ContentTests
         {
             WithTempFolder(root =>
             {
-                var builder = new VpkBuilder().Add("materials/a.vtf", "DATA", archive: 0).Add("materials/b.vtf", "HERE");
-                File.WriteAllBytes(Path.Combine(root, "pak01_dir.vpk"), builder.BuildDirectory(2));
+                var builder = new VpkBuilder().Add(MaterialsAVtf, "DATA", archive: 0).Add(MaterialsBVtf, "HERE");
+                File.WriteAllBytes(Path.Combine(root, Pak01DirVpk), builder.BuildDirectory(2));
 
-                VpkArchive vpk = VpkArchive.TryOpen(Path.Combine(root, "pak01_dir.vpk"));
-                Assert.Null(vpk.Open("materials/a.vtf"), "archive 0 is missing");
-                Assert.Equal("HERE", ReadText(vpk.Open("materials/b.vtf")), "others still work");
+                VpkArchive vpk = VpkArchive.TryOpen(Path.Combine(root, Pak01DirVpk));
+                Assert.Null(vpk.Open(MaterialsAVtf), "archive 0 is missing");
+                Assert.Equal("HERE", ReadText(vpk.Open(MaterialsBVtf)), "others still work");
             });
         });
 
@@ -258,7 +289,7 @@ internal static class ContentTests
                 File.WriteAllBytes(notVpk, Bytes("this is not a package at all"));
                 Assert.Null(VpkArchive.TryOpen(notVpk), "wrong signature");
 
-                byte[] good = new VpkBuilder().Add("materials/a.vtf", "DATA").BuildDirectory(1);
+                byte[] good = new VpkBuilder().Add(MaterialsAVtf, "DATA").BuildDirectory(1);
                 string truncated = Path.Combine(root, "b_dir.vpk");
                 File.WriteAllBytes(truncated, good[..(good.Length - 20)]);
                 Assert.Null(VpkArchive.TryOpen(truncated), "truncated tree");
@@ -291,8 +322,8 @@ internal static class ContentTests
         {
             Sequence(new[]
             {
-                "|gameinfo_path|.",
-                "|gameinfo_path|.",
+                GameInfoPathHere,
+                GameInfoPathHere,
                 "|all_source_engine_paths|hl2/hl2_textures.vpk",
                 "|all_source_engine_paths|platform/platform_misc.vpk",
                 "|all_source_engine_paths|hl2",
@@ -311,7 +342,7 @@ internal static class ContentTests
             string[] roots = { "/lib/common/Game", "/lib/common/Other" };
             const string game = "/lib/common/Game/bms";
 
-            Sequence(new[] { game }, GameInfo.Expand("|gameinfo_path|.", game, roots));
+            Sequence(new[] { game }, GameInfo.Expand(GameInfoPathHere, game, roots));
             Sequence(new[] { game + "/custom" }, GameInfo.Expand("|gameinfo_path|custom", game, roots));
             Sequence(new[] { "/lib/common/Game/hl2/a.vpk", "/lib/common/Other/hl2/a.vpk" },
                 GameInfo.Expand("|all_source_engine_paths|hl2/a.vpk", game, roots));
@@ -327,19 +358,19 @@ internal static class ContentTests
             WithTempFolder(root =>
             {
                 string game = Path.Combine(root, "Game");
-                WriteFile(game, "materials/models/a.vmt", "\"vertexlitgeneric\" { }");
-                WriteFile(game, "materials/models/both.vtf", "LOOSE");
+                WriteFile(game, MaterialsModelsAVmt, EmptyVertexLitVmt);
+                WriteFile(game, MaterialsModelsBothVtf, LooseText);
                 byte[] pak = new VpkBuilder()
-                    .Add("materials/models/both.vtf", "PACKED")
+                    .Add(MaterialsModelsBothVtf, "PACKED")
                     .Add("materials/models/only_packed.vtf", "FROM-VPK")
                     .BuildDirectory(2);
-                File.WriteAllBytes(Path.Combine(game, "pak01_dir.vpk"), pak);
-                WriteFile(game, "gameinfo.txt",
+                File.WriteAllBytes(Path.Combine(game, Pak01DirVpk), pak);
+                WriteFile(game, GameinfoTxt,
                     "\"GameInfo\" { FileSystem { SearchPaths { game |gameinfo_path|pak01.vpk game |gameinfo_path|. } } }");
 
-                ContentManager content = ContentManager.ForImportedFile(Path.Combine(game, "materials/models/a.vmt"));
+                ContentManager content = ContentManager.ForImportedFile(Path.Combine(game, MaterialsModelsAVmt));
 
-                Assert.Equal("LOOSE", ReadText(content.Open("materials/models/both.vtf")), "loose first");
+                Assert.Equal(LooseText, ReadText(content.Open(MaterialsModelsBothVtf)), "loose first");
                 Assert.Equal("FROM-VPK", ReadText(content.Open(ContentPath.Texture("Models/Only_Packed"))), "falls through to the vpk");
                 Assert.False(content.Exists("materials/models/nothing.vtf"), "missing everywhere");
                 Assert.Equal(2, content.Providers.Count, "the game folder is listed once");
@@ -353,7 +384,7 @@ internal static class ContentTests
                 string library = Path.Combine(root, "common");
                 string game = Path.Combine(library, "Mod", "mymod");
                 WriteFile(game, "materials/x/a.vmt", "\"unlitgeneric\" { }");
-                WriteFile(game, "gameinfo.txt",
+                WriteFile(game, GameinfoTxt,
                     "\"GameInfo\" { FileSystem { SearchPaths { game+mod |gameinfo_path|. game \"|all_source_engine_paths|HL2/hl2_textures.vpk\" game hl2/* } } }");
 
                 Directory.CreateDirectory(Path.Combine(library, "Base", "hl2"));
@@ -362,7 +393,7 @@ internal static class ContentTests
                 File.WriteAllBytes(Path.Combine(library, "Base", "hl2", "hl2_misc_dir.vpk"),
                     new VpkBuilder().Add("materials/misc/dot.vtf", "DOT").BuildDirectory(1));
 
-                ContentManager content = ContentManager.ForImportedFile(Path.Combine(game, "materials", "x", "a.vmt"));
+                ContentManager content = ContentManager.ForImportedFile(Path.Combine(game, Materials, "x", AVmtName));
 
                 Assert.Equal("WALL", ReadText(content.Open("materials/brick/wall.vtf")), "named archive, wrong case in gameinfo");
                 Assert.Equal("DOT", ReadText(content.Open("materials/misc/dot.vtf")), "wildcard archive");
@@ -373,15 +404,15 @@ internal static class ContentTests
         {
             WithTempFolder(root =>
             {
-                string export = Path.Combine(root, "Exports", "root");
-                WriteFile(export, "materials/glass/a.vmt", "\"vertexlitgeneric\" { }");
+                string export = Path.Combine(root, Exports, "root");
+                WriteFile(export, MaterialsGlassAVmt, EmptyVertexLitVmt);
                 WriteFile(export, "bms/gameinfo.txt",
                     "\"GameInfo\" { FileSystem { SearchPaths { game |gameinfo_path|bms_textures.vpk } } }");
-                File.WriteAllBytes(Path.Combine(export, "bms", "bms_textures_dir.vpk"),
-                    new VpkBuilder().Add("materials/glass/pane.vtf", "PANE").BuildDirectory(2));
+                File.WriteAllBytes(Path.Combine(export, "bms", BmsTexturesDirVpk),
+                    new VpkBuilder().Add(MaterialsGlassPaneVtf, "PANE").BuildDirectory(2));
 
-                ContentManager content = ContentManager.ForImportedFile(Path.Combine(export, "materials", "glass", "a.vmt"));
-                Assert.Equal("PANE", ReadText(content.Open("materials/glass/pane.vtf")), "found in the archive of the gameinfo below");
+                ContentManager content = ContentManager.ForImportedFile(Path.Combine(export, Materials, Glass, AVmtName));
+                Assert.Equal("PANE", ReadText(content.Open(MaterialsGlassPaneVtf)), "found in the archive of the gameinfo below");
             });
         });
 
@@ -389,27 +420,27 @@ internal static class ContentTests
         {
             WithTempFolder(root =>
             {
-                string export = Path.Combine(root, "Exports", "root");
-                WriteFile(export, "materials/glass/a.vmt", "\"vertexlitgeneric\" { }");
-                string install = Path.Combine(root, "Install", "bms");
+                string export = Path.Combine(root, Exports, "root");
+                WriteFile(export, MaterialsGlassAVmt, EmptyVertexLitVmt);
+                string install = Path.Combine(root, Install, "bms");
                 Directory.CreateDirectory(install);
-                File.WriteAllBytes(Path.Combine(install, "bms_textures_dir.vpk"),
-                    new VpkBuilder().Add("materials/glass/pane.vtf", "PANE").BuildDirectory(2));
-                File.WriteAllBytes(Path.Combine(root, "Install", "extra_dir.vpk"),
+                File.WriteAllBytes(Path.Combine(install, BmsTexturesDirVpk),
+                    new VpkBuilder().Add(MaterialsGlassPaneVtf, "PANE").BuildDirectory(2));
+                File.WriteAllBytes(Path.Combine(root, Install, "extra_dir.vpk"),
                     new VpkBuilder().Add("materials/glass/extra.vtf", "EXTRA").BuildDirectory(1));
                 WriteFile(export, "more/materials/glass/relative.vtf", "REL");
-                string vmt = Path.Combine(export, "materials", "glass", "a.vmt");
+                string vmt = Path.Combine(export, Materials, Glass, AVmtName);
 
                 ContentManager none = ContentManager.ForImportedFile(vmt);
-                Assert.False(none.Exists("materials/glass/pane.vtf"), "nothing is found without the setting");
+                Assert.False(none.Exists(MaterialsGlassPaneVtf), "nothing is found without the setting");
 
-                string setting = install + ";\"" + Path.Combine(root, "Install", "extra_dir.vpk") + "\"\n more ";
+                string setting = install + ";\"" + Path.Combine(root, Install, "extra_dir.vpk") + "\"\n more ";
                 ContentManager content = ContentManager.ForImportedFile(vmt, setting);
-                Assert.Equal("PANE", ReadText(content.Open("materials/glass/pane.vtf")), "archive in a plain folder");
+                Assert.Equal("PANE", ReadText(content.Open(MaterialsGlassPaneVtf)), "archive in a plain folder");
                 Assert.Equal("EXTRA", ReadText(content.Open("materials/glass/extra.vtf")), "archive file with _dir in its name");
                 Assert.Equal("REL", ReadText(content.Open("materials/glass/relative.vtf")), "relative to the dropped game folder");
 
-                Assert.False(ContentManager.ForImportedFile(vmt).Exists("materials/glass/pane.vtf"), "the cache does not mix settings");
+                Assert.False(ContentManager.ForImportedFile(vmt).Exists(MaterialsGlassPaneVtf), "the cache does not mix settings");
             });
         });
 
@@ -418,7 +449,7 @@ internal static class ContentTests
             WithTempFolder(root =>
             {
                 WriteFile(root, "materials/a.vmt", "\"x\" { }");
-                ContentManager content = ContentManager.ForImportedFile(Path.Combine(root, "materials", "a.vmt"), "/no/such/place;nothing.vpk");
+                ContentManager content = ContentManager.ForImportedFile(Path.Combine(root, Materials, AVmtName), "/no/such/place;nothing.vpk");
                 Assert.Equal(1, content.Providers.Count, "only the dropped folder");
             });
         });
@@ -461,19 +492,19 @@ internal static class ContentTests
 
                 var games = SteamLibraries.FindGames(new[] { root });
                 Assert.Equal(4, games.Count, "tool without gameinfo is skipped, a game with two mod folders counts twice");
-                Assert.Equal("Black Mesa", games[0].Name);
+                Assert.Equal(BlackMesa, games[0].Name);
                 Assert.Equal(2, games.Count(g => g.Name == "Half-Life 2"), "two mod folders");
             });
         });
 
         TestRunner.Add("steam: games named in the dropped path come first, the rest keeps its order", () =>
         {
-            var games = new[] { new SteamGame("Alien Swarm", "a"), new SteamGame("Black Mesa", "b"), new SteamGame("Portal 2", "c"), new SteamGame("TF", "d") };
+            var games = new[] { new SteamGame("Alien Swarm", "a"), new SteamGame(BlackMesa, "b"), new SteamGame("Portal 2", "c"), new SteamGame("TF", "d") };
             var ordered = SteamLibraries.OrderByRelevance(games, "/mnt/sda/Exports/black-mesa/root/materials/x.vmt");
-            Assert.Equal("Black Mesa", ordered[0].Name);
+            Assert.Equal(BlackMesa, ordered[0].Name);
             Assert.Equal("Alien Swarm", ordered[1].Name);
             Assert.Equal("Portal 2", ordered[2].Name);
-            Assert.Equal("Black Mesa", SteamLibraries.OrderByRelevance(games, "C:\\Games\\BlackMesa\\root\\a.vmt")[0].Name, "spaces and separators do not matter");
+            Assert.Equal(BlackMesa, SteamLibraries.OrderByRelevance(games, "C:\\Games\\BlackMesa\\root\\a.vmt")[0].Name, "spaces and separators do not matter");
         });
 
         TestRunner.Add("content manager: the Steam games are the last place, found through another library, off by default", () =>
@@ -485,24 +516,24 @@ internal static class ContentTests
                 WriteFile(steam, "steamapps/libraryfolders.vdf", "\"libraryfolders\" { \"1\" { \"path\" \"" + library + "\" } }");
                 WriteFile(library, "steamapps/common/Black Mesa/bms/gameinfo.txt",
                     "\"GameInfo\" { FileSystem { SearchPaths { game |gameinfo_path|bms_textures.vpk } } }");
-                File.WriteAllBytes(Path.Combine(library, "steamapps", "common", "Black Mesa", "bms", "bms_textures_dir.vpk"),
-                    new VpkBuilder().Add("materials/glass/pane.vtf", "PANE").BuildDirectory(2));
+                File.WriteAllBytes(Path.Combine(library, "steamapps", "common", BlackMesa, "bms", BmsTexturesDirVpk),
+                    new VpkBuilder().Add(MaterialsGlassPaneVtf, "PANE").BuildDirectory(2));
                 WriteFile(library, "steamapps/common/Other Game/og/gameinfo.txt", "\"GameInfo\" { FileSystem { SearchPaths { game |gameinfo_path|. } } }");
 
-                string export = Path.Combine(root, "Exports", "Black Mesa", "root");
-                WriteFile(export, "materials/glass/a.vmt", "\"vertexlitgeneric\" { }");
-                string vmt = Path.Combine(export, "materials", "glass", "a.vmt");
+                string export = Path.Combine(root, Exports, BlackMesa, "root");
+                WriteFile(export, MaterialsGlassAVmt, EmptyVertexLitVmt);
+                string vmt = Path.Combine(export, Materials, Glass, AVmtName);
 
-                Assert.False(ContentManager.ForImportedFile(vmt).Exists("materials/glass/pane.vtf"), "off unless asked for");
+                Assert.False(ContentManager.ForImportedFile(vmt).Exists(MaterialsGlassPaneVtf), "off unless asked for");
                 ContentManager content = ContentManager.ForImportedFile(vmt, null, true, steam);
-                Assert.Equal("PANE", ReadText(content.Open("materials/glass/pane.vtf")), "found in the archive of an installed game");
+                Assert.Equal("PANE", ReadText(content.Open(MaterialsGlassPaneVtf)), "found in the archive of an installed game");
                 Assert.False(content.Exists("materials/glass/nothing.vtf"), "a missing file stays missing, twice");
                 Assert.False(content.Exists("materials/glass/nothing.vtf"));
 
                 // The dropped folder wins over the games.
-                WriteFile(export, "materials/glass/pane.vtf", "LOOSE");
+                WriteFile(export, MaterialsGlassPaneVtf, LooseText);
                 ContentManager.ClearCache();
-                Assert.Equal("LOOSE", ReadText(ContentManager.ForImportedFile(vmt, null, true, steam).Open("materials/glass/pane.vtf")));
+                Assert.Equal(LooseText, ReadText(ContentManager.ForImportedFile(vmt, null, true, steam).Open(MaterialsGlassPaneVtf)));
             });
         });
 
@@ -511,11 +542,11 @@ internal static class ContentTests
             WithTempFolder(root =>
             {
                 WriteFile(root, "stuff/a.vmt", "\"x\" { }");
-                WriteFile(root, "gameinfo.txt", "\"GameInfo\" { FileSystem { SearchPaths { game |gameinfo_path|. } } }");
-                ContentManager content = ContentManager.ForImportedFile(Path.Combine(root, "stuff", "a.vmt"));
+                WriteFile(root, GameinfoTxt, "\"GameInfo\" { FileSystem { SearchPaths { game |gameinfo_path|. } } }");
+                ContentManager content = ContentManager.ForImportedFile(Path.Combine(root, "stuff", AVmtName));
 
                 Assert.Equal(0, content.Providers.Count, "nothing to search");
-                Assert.False(content.Exists("materials/a.vtf"), "nothing found");
+                Assert.False(content.Exists(MaterialsAVtf), "nothing found");
                 Assert.Null(content.LoadVmtInclude("a"), "no include");
             });
         });

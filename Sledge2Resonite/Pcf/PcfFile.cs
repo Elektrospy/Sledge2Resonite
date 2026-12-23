@@ -12,21 +12,23 @@ namespace Sledge2Resonite.Pcf;
 /// </summary>
 internal sealed class PcfFunction
 {
+    private const string FunctionNameAttribute = "functionName";
+
     public PcfFunction(DmxElement element)
     {
         Element = element;
-        Name = element.GetString("functionName") ?? element.Name;
+        Name = element.GetString(FunctionNameAttribute) ?? element.Name;
     }
 
     public DmxElement Element { get; }
 
     public string Name { get; }
 
-    public bool HasParameter(string name) => !string.Equals(name, "functionName", StringComparison.OrdinalIgnoreCase) && Element.Has(name);
+    public bool HasParameter(string name) => !string.Equals(name, FunctionNameAttribute, StringComparison.OrdinalIgnoreCase) && Element.Has(name);
 
     /// <summary>The parameter names in file order, without "functionName".</summary>
     public IEnumerable<string> ParameterNames =>
-        Element.Attributes.Select(a => a.Name).Where(n => !string.Equals(n, "functionName", StringComparison.OrdinalIgnoreCase));
+        Element.Attributes.Select(a => a.Name).Where(n => !string.Equals(n, FunctionNameAttribute, StringComparison.OrdinalIgnoreCase));
 
     public override string ToString() => Name;
 }

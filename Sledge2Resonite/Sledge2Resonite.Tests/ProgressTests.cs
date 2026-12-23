@@ -4,6 +4,8 @@ namespace Sledge2Resonite.Tests;
 
 internal static class ProgressTests
 {
+    private const string Saving = "Saving";
+
     public static void Register()
     {
         TestRunner.Add("Progress: a phase maps its own range onto the whole file and clamps", () =>
@@ -13,7 +15,7 @@ internal static class ProgressTests
             Assert.Equal(0.8f, phase.Map(1f), "end");
             Assert.Equal(0.8f, phase.Map(5f), "above");
             Assert.Equal(0.1f, phase.Map(-1f), "below");
-            Assert.Floats(new[] { 0.45f }, new[] { phase.Map(0.5f) }, "middle");
+            Assert.Floats([0.45f], [phase.Map(0.5f)], "middle");
         });
 
         TestRunner.Add("Progress: steps of a phase", () =>
@@ -36,8 +38,8 @@ internal static class ProgressTests
 
         TestRunner.Add("Progress: the detail names the file of a batch only when there are several", () =>
         {
-            Assert.Equal("Saving", ImportProgressText.Describe("Saving", 0, 1), "single");
-            Assert.Equal("Saving (2/3)", ImportProgressText.Describe("Saving", 1, 3), "batch");
+            Assert.Equal(Saving, ImportProgressText.Describe(Saving, 0, 1), "single");
+            Assert.Equal("Saving (2/3)", ImportProgressText.Describe(Saving, 1, 3), "batch");
             Assert.Equal(string.Empty, ImportProgressText.Describe(null, 0, 1), "no detail");
         });
     }

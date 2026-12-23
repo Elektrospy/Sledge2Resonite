@@ -48,12 +48,31 @@ internal sealed record UnlitSettings
         // SpriteCard, the particle shader, always blends and always takes the colour of the particle, with or without the flags.
         bool spriteCard = material.Shader == "spritecard";
 
-        UnlitBlend blend = forcedBlend
-            ?? (additive ? UnlitBlend.Additive
-                : opacity.Translucent ? UnlitBlend.Alpha
-                : opacity.AlphaTest ? UnlitBlend.Cutout
-                : spriteCard ? UnlitBlend.Alpha
-                : UnlitBlend.Opaque);
+        UnlitBlend blend;
+        if (forcedBlend.HasValue)
+        {
+            blend = forcedBlend.Value;
+        }
+        else if (additive)
+        {
+            blend = UnlitBlend.Additive;
+        }
+        else if (opacity.Translucent)
+        {
+            blend = UnlitBlend.Alpha;
+        }
+        else if (opacity.AlphaTest)
+        {
+            blend = UnlitBlend.Cutout;
+        }
+        else if (spriteCard)
+        {
+            blend = UnlitBlend.Alpha;
+        }
+        else
+        {
+            blend = UnlitBlend.Opaque;
+        }
 
         float[] tint = material.GetUnitVector("$color", 3) ?? new[] { 1f, 1f, 1f };
         bool blends = blend is UnlitBlend.Alpha or UnlitBlend.Additive or UnlitBlend.Multiply;

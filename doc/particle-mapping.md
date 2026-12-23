@@ -142,4 +142,4 @@ Limits: sheets whose frames are not equal grid cells are not used. Other sequenc
 
 ## Log
 
-Look for `Particle system '…'` (functions and parameters not converted) and `Particle effect '…'` (approximations made while building).
+Look for `Particle system '…'` (functions and parameters not converted, and what the mapping assumed or approximated) and `Particle effect '…'` (approximations made while building).

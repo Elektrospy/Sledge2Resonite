@@ -20,7 +20,7 @@ namespace Sledge2Resonite.Patches;
 /// </summary>
 internal static class UniversalImporterPatch
 {
-    private static readonly string[] SledgeExtensions = { ".vtf", ".vmt", ".raw", ".pcf" };
+    private static readonly string[] SledgeExtensions = [".vtf", ".vmt", ".raw", ".pcf"];
 
     public static void Apply(Harmony harmony)
     {
@@ -99,7 +99,7 @@ internal static class UniversalImporterPatch
         int index = Array.FindIndex(args, a => a is IEnumerable<string>);
         if (index < 0)
         {
-            return null;
+            return Task.CompletedTask;
         }
 
         ModLog.Info("Import hook called");
@@ -107,7 +107,7 @@ internal static class UniversalImporterPatch
         List<string> sledgeFiles = all.Where(IsSledgeAsset).ToList();
         if (sledgeFiles.Count == 0)
         {
-            return null;
+            return Task.CompletedTask;
         }
 
         ModLog.Info($"Importing {sledgeFiles.Count} sledge asset(s)");

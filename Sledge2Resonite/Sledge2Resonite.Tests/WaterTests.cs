@@ -22,13 +22,13 @@ internal static class WaterTests
         {
             WaterSettings settings = Settings("\"$fogcolor\" \"{ 51 102 204 }\" \"$refracttint\" \"[1 0 0]\"");
 
-            Assert.Floats(new[] { 0.2f, 0.4f, 0.8f }, settings.Tint);
+            Assert.Floats([0.2f, 0.4f, 0.8f ], settings.Tint);
         });
 
         TestRunner.Add("Water: without a fog color $refracttint and then $color are the tint", () =>
         {
-            Assert.Floats(new[] { 1f, 0.5f, 0f }, Settings("\"$refracttint\" \"[1 .5 0]\" \"$color\" \"[0 0 0]\"").Tint);
-            Assert.Floats(new[] { 0f, 1f, 0f }, Settings("\"$color\" \"[0 1 0]\"").Tint);
+            Assert.Floats([1f, 0.5f, 0f], Settings("\"$refracttint\" \"[1 .5 0]\" \"$color\" \"[0 0 0]\"").Tint);
+            Assert.Floats([0f, 1f, 0f], Settings("\"$color\" \"[0 1 0]\"").Tint);
             Assert.Null(Settings("\"$normalmap\" \"a\"").Tint);
         });
 

@@ -7,7 +7,7 @@ namespace Sledge2Resonite.Importing;
 
 /// <summary>
 /// Registers vtf, vmt, raw and pcf as importable file types. Resonite keeps its extension table in
-/// private members of <see cref="AssetHelper"/>, so this goes through reflection.
+/// private members of <see cref="AssetHelper" />, so this goes through reflection.
 /// Approach borrowed from xLinka.
 /// </summary>
 internal static class ImportExtensionRegistrar
@@ -21,10 +21,23 @@ internal static class ImportExtensionRegistrar
             ModLog.Debug("Attempting to add vtf, vmt, raw and pcf support to import system");
 
             Type assetHelperType = typeof(AssetHelper);
-            Type importExtensionType = assetHelperType.GetNestedType("ImportExtension", BindingFlags.NonPublic);
+            Type importExtensionType = assetHelperType.GetNestedType(
+                "ImportExtension",
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
             if (importExtensionType == null)
             {
                 ModLog.Error("ImportExtension type not found. This mod is toast.");
+                return;
+            }
+
+            ConstructorInfo importExtensionConstructor = importExtensionType.GetConstructor(
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
+                binder: null,
+                new[] { typeof(string), typeof(bool) },
+                modifiers: null);
+            if (importExtensionConstructor == null)
+            {
+                ModLog.Error("ImportExtension(string, bool) constructor not found. This mod is toast.");
                 return;
             }
 
@@ -34,11 +47,16 @@ internal static class ImportExtensionRegistrar
                 return;
             }
 
-            MethodInfo addMethod = specialExtensions.GetType().GetMethod("Add");
+            MethodInfo addMethod = specialExtensions.GetType().GetMethod("Add", new[] { importExtensionType });
+            if (addMethod == null)
+            {
+                ModLog.Error("Could not find the import extension list Add method");
+                return;
+            }
+
             foreach (string extension in SledgeExtensions)
             {
-                // Constructor arguments: (string extension, bool autoImport)
-                object importExtension = Activator.CreateInstance(importExtensionType, extension, true);
+                object importExtension = importExtensionConstructor.Invoke(new object[] { extension, true });
                 addMethod.Invoke(specialExtensions, new[] { importExtension });
             }
 

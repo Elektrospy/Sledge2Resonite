@@ -26,7 +26,7 @@ internal sealed class NoImportProgress : IImportProgress
 internal readonly record struct ProgressPhase(float Start, float End)
 {
     /// <summary>Maps progress within the phase (0 to 1, clamped) to progress of the whole file.</summary>
-    public float Map(float within) => Start + (End - Start) * Math.Clamp(within, 0f, 1f);
+    public float Map(float within) => Start + ((End - Start) * Math.Clamp(within, 0f, 1f));
 
     /// <summary>Progress of the whole file when <paramref name="done"/> of <paramref name="total"/> items of the phase are done.</summary>
     public float Step(int done, int total) => Map(total <= 0 ? 1f : (float)done / total);

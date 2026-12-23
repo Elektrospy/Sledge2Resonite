@@ -8,14 +8,9 @@ namespace Sledge2Resonite.Materials;
 /// An existing slot that receives the material of a conversion, without a material orb. Used for materials that only
 /// belong to something else, such as the materials of a particle system.
 /// </summary>
-internal sealed class MaterialSlot : IMaterialDestination
+internal sealed class MaterialSlot(Slot slot) : IMaterialDestination
 {
-    public MaterialSlot(Slot slot)
-    {
-        Slot = slot;
-    }
-
-    public Slot Slot { get; }
+    public Slot Slot { get; } = slot;
 
     /// <summary>
     /// The material is drawn with a sprite sheet that a particle system plays, so the material must not animate itself.

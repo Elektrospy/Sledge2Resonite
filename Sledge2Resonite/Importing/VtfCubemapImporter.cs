@@ -48,28 +48,7 @@ internal static class VtfCubemapImporter
             VtfImage image = images[HdrPixels.VtfFaceIndex(face.Source)];
             progress.Report(ImportPhases.Textures.Step(index, layout.Count), $"Converting face {index + 1} of {layout.Count}");
 
-            byte[] data;
-            if (hdr)
-            {
-                float[] pixels = image.DecodeHdr(hdrFormat);
-                if (image.Width != size || image.Height != size)
-                {
-                    pixels = SkyPixels.Resample(pixels, image.Width, image.Height, size, UvScaleOffset.Identity);
-                }
-
-                (float mean, float max) = SkyPixels.Describe(pixels);
-                ModLog.Info($"Cubemap face {face.Source}: linear mean {mean:0.000}, max {max:0.000}");
-                data = SkyPixels.ToHalfRgba(pixels);
-            }
-            else
-            {
-                data = image.GetBgra32Data();
-                if (image.Width != size || image.Height != size)
-                {
-                    float[] resized = SkyPixels.Resample(SkyPixels.FromSrgbBgra8ToLinear(data, 1f), image.Width, image.Height, size, UvScaleOffset.Identity);
-                    data = SkyPixels.ToSrgbBgra8(resized);
-                }
-            }
+            byte[] data = ConvertFace(image, size, hdr, hdrFormat);
 
             var bitmap = new Bitmap2D(data, size, size, format, false, profile, false, null);
             cube.FillFrom(bitmap, SkyImporter.ToEngineFace(face.Cube), false);
@@ -82,5 +61,30 @@ internal static class VtfCubemapImporter
         await default(ToWorld);
         StaticCubemap cubemap = SlotAssets.AttachCubemap(slot, uri, true, false);
         CubemapImporter.CreateSphere(slot, cubemap, true);
+    }
+
+    private static byte[] ConvertFace(VtfImage image, int size, bool hdr, HdrFormat hdrFormat)
+    {
+        if (hdr)
+        {
+            float[] pixels = image.DecodeHdr(hdrFormat);
+            if (image.Width != size || image.Height != size)
+            {
+                pixels = SkyPixels.Resample(pixels, image.Width, image.Height, size, UvScaleOffset.Identity);
+            }
+
+            (float mean, float max) = SkyPixels.Describe(pixels);
+            ModLog.Info($"Cubemap face: linear mean {mean:0.000}, max {max:0.000}");
+            return SkyPixels.ToHalfRgba(pixels);
+        }
+
+        byte[] data = image.GetBgra32Data();
+        if (image.Width != size || image.Height != size)
+        {
+            float[] resized = SkyPixels.Resample(SkyPixels.FromSrgbBgra8ToLinear(data, 1f), image.Width, image.Height, size, UvScaleOffset.Identity);
+            data = SkyPixels.ToSrgbBgra8(resized);
+        }
+
+        return data;
     }
 }

@@ -119,8 +119,20 @@ internal static class HdrPixels
     }
 
     /// <summary>What a VTF with this many faces and slices is. Six faces (or seven, with the old sphere map) are a cubemap.</summary>
-    public static VtfKind Classify(int faceCount, int sliceCount) =>
-        faceCount >= 6 ? VtfKind.Cubemap : sliceCount > 1 ? VtfKind.Volume : VtfKind.Flat;
+    public static VtfKind Classify(int faceCount, int sliceCount)
+    {
+        if (faceCount >= 6)
+        {
+            return VtfKind.Cubemap;
+        }
+
+        if (sliceCount > 1)
+        {
+            return VtfKind.Volume;
+        }
+
+        return VtfKind.Flat;
+    }
 
     /// <summary>Source names the compressed HDR files "...hdr" (a sky "sky_day01_01hdr", a cubemap "c0_0_0.hdr").</summary>
     public static bool NameMarksHdr(string name) =>
@@ -147,6 +159,18 @@ internal static class HdrPixels
         return values;
     }
 
-    private static float Sanitize(float value) =>
-        float.IsNaN(value) || value < 0f ? 0f : float.IsPositiveInfinity(value) || value > MaxValue ? MaxValue : value;
+    private static float Sanitize(float value)
+    {
+        if (float.IsNaN(value) || value < 0f)
+        {
+            return 0f;
+        }
+
+        if (float.IsPositiveInfinity(value) || value > MaxValue)
+        {
+            return MaxValue;
+        }
+
+        return value;
+    }
 }

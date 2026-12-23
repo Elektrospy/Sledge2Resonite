@@ -16,7 +16,7 @@ namespace Sledge2Resonite;
 /// </summary>
 internal static class ModLog
 {
-    private static readonly object FileLock = new();
+    private static readonly System.Threading.Lock FileLock = new();
     private static readonly string LogDirectory = ResolveDirectory();
     private static readonly string LogFolder = LogDirectory == null ? null : Path.Combine(LogDirectory, LogFiles.FolderName);
     private static DateTime _lastCleanup = DateTime.MinValue;
@@ -55,50 +55,63 @@ internal static class ModLog
         {
             lock (FileLock)
             {
-                DateTime today = DateTime.Now.Date;
-                if (_lastCleanup == today)
-                {
-                    return;
-                }
-
-                _lastCleanup = today;
-                int keepDays = ModSettings.LogKeepDays;
-                if (keepDays < 0)
-                {
-                    return;
-                }
-
-                int removed = 0;
-                foreach (string folder in new[] { LogFolder, LogDirectory })
-                {
-                    if (!System.IO.Directory.Exists(folder))
-                    {
-                        continue;
-                    }
-
-                    string[] names = new DirectoryInfo(folder).GetFiles(LogFiles.Prefix + "*" + LogFiles.Extension).Select(f => f.Name).ToArray();
-                    foreach (string name in LogFiles.ExpiredFiles(names, today, keepDays))
-                    {
-                        removed += TryDelete(Path.Combine(folder, name)) ? 1 : 0;
-                    }
-                }
-
-                string legacy = Path.Combine(LogDirectory, LogFiles.LegacyFileName);
-                if (File.Exists(legacy) && LogFiles.IsExpired(File.GetLastWriteTime(legacy), today, keepDays))
-                {
-                    removed += TryDelete(legacy) ? 1 : 0;
-                }
-
-                if (removed > 0)
-                {
-                    AppendLine("INFO", $"Deleted {removed} log file(s) older than {keepDays} day(s) (setting logKeepDays)");
-                }
+                CleanUpOldFilesLocked();
             }
         }
         catch
         {
             // Logging must never break an import.
         }
+    }
+
+    private static void CleanUpOldFilesLocked()
+    {
+        DateTime today = DateTime.Now.Date;
+        if (_lastCleanup == today)
+        {
+            return;
+        }
+
+        _lastCleanup = today;
+        int keepDays = ModSettings.LogKeepDays;
+        if (keepDays < 0)
+        {
+            return;
+        }
+
+        int removed = 0;
+        foreach (string folder in new[] { LogFolder, LogDirectory })
+        {
+            removed += DeleteExpiredLogFiles(folder, today, keepDays);
+        }
+
+        string legacy = Path.Combine(LogDirectory, LogFiles.LegacyFileName);
+        if (File.Exists(legacy) && LogFiles.IsExpired(File.GetLastWriteTime(legacy), today, keepDays))
+        {
+            removed += TryDelete(legacy) ? 1 : 0;
+        }
+
+        if (removed > 0)
+        {
+            AppendLine("INFO", $"Deleted {removed} log file(s) older than {keepDays} day(s) (setting logKeepDays)");
+        }
+    }
+
+    private static int DeleteExpiredLogFiles(string folder, DateTime today, int keepDays)
+    {
+        if (!System.IO.Directory.Exists(folder))
+        {
+            return 0;
+        }
+
+        int removed = 0;
+        string[] names = new DirectoryInfo(folder).GetFiles(LogFiles.Prefix + "*" + LogFiles.Extension).Select(f => f.Name).ToArray();
+        foreach (string name in LogFiles.ExpiredFiles(names, today, keepDays))
+        {
+            removed += TryDelete(Path.Combine(folder, name)) ? 1 : 0;
+        }
+
+        return removed;
     }
 
     private static bool TryDelete(string path)

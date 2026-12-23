@@ -29,6 +29,9 @@ internal sealed class ProxyReport
 /// </summary>
 internal static class ProxyFolder
 {
+    private const string SourceVar1Key = "srcvar1";
+    private const string SourceVar2Key = "srcvar2";
+
     private static readonly HashSet<string> HandledElsewhere = new() { "animatedtexture", "materialmodifyanimated", "texturescroll" };
 
     private static readonly HashSet<string> TimeDriven = new() { "sine", "linearramp", "uniformnoise", "gaussiannoise" };
@@ -125,38 +128,38 @@ internal static class ProxyFolder
         switch (name)
         {
             case "equals":
-                value = Operand("srcvar1");
+                value = Operand(SourceVar1Key);
                 break;
             case "abs":
-                value = Map(Operand("srcvar1"), MathF.Abs);
+                value = Map(Operand(SourceVar1Key), MathF.Abs);
                 break;
             case "add":
-                value = Combine(Operand("srcvar1"), Operand("srcvar2"), (a, b) => a + b, ref problem);
+                value = Combine(Operand(SourceVar1Key), Operand(SourceVar2Key), (a, b) => a + b, ref problem);
                 break;
             case "subtract":
-                value = Combine(Operand("srcvar1"), Operand("srcvar2"), (a, b) => a - b, ref problem);
+                value = Combine(Operand(SourceVar1Key), Operand(SourceVar2Key), (a, b) => a - b, ref problem);
                 break;
             case "multiply":
-                value = Combine(Operand("srcvar1"), Operand("srcvar2"), (a, b) => a * b, ref problem);
+                value = Combine(Operand(SourceVar1Key), Operand(SourceVar2Key), (a, b) => a * b, ref problem);
                 break;
             case "divide":
-                float[] divisor = Operand("srcvar2");
+                float[] divisor = Operand(SourceVar2Key);
                 if (divisor != null && divisor.Any(component => component == 0f))
                 {
                     problem ??= "divides by zero";
                     break;
                 }
 
-                value = Combine(Operand("srcvar1"), divisor, (a, b) => a / b, ref problem);
+                value = Combine(Operand(SourceVar1Key), divisor, (a, b) => a / b, ref problem);
                 break;
             case "clamp":
                 float[] min = Operand("min");
                 float[] max = Operand("max");
-                value = Combine(Combine(Operand("srcvar1"), min, MathF.Max, ref problem), max, MathF.Min, ref problem);
+                value = Combine(Combine(Operand(SourceVar1Key), min, MathF.Max, ref problem), max, MathF.Min, ref problem);
                 break;
             case "lessorequal":
-                float[] left = Operand("srcvar1");
-                float[] right = Operand("srcvar2");
+                float[] left = Operand(SourceVar1Key);
+                float[] right = Operand(SourceVar2Key);
                 float[] ifLessOrEqual = Operand("lessequalvar");
                 float[] ifGreater = Operand("greatervar");
                 if (left != null && right != null && ifLessOrEqual != null && ifGreater != null)
@@ -166,8 +169,8 @@ internal static class ProxyFolder
 
                 break;
             case "selectfirstifnonzero":
-                float[] first = Operand("srcvar1");
-                float[] second = Operand("srcvar2");
+                float[] first = Operand(SourceVar1Key);
+                float[] second = Operand(SourceVar2Key);
                 if (first != null && second != null)
                 {
                     value = first[0] != 0f ? first : second;

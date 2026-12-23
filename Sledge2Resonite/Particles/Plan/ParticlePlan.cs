@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System;
 using System.Numerics;
 
 namespace Sledge2Resonite.Particles.Plan;
@@ -50,7 +51,7 @@ internal readonly record struct FloatRange(float Min, float Max)
 {
     public static FloatRange Constant(float value) => new(value, value);
 
-    public bool IsConstant => Min == Max;
+    public bool IsConstant => Math.Abs(Min - Max) <= 1e-6f;
 }
 
 internal readonly record struct IntRange(int Min, int Max);
@@ -91,9 +92,9 @@ internal sealed class ParticlePlan
 
     public ParticleRendererKind Renderer { get; set; } = ParticleRendererKind.None;
 
-    public List<EmissionRate> Rates { get; } = new();
+    public List<EmissionRate> Rates { get; } = [];
 
-    public List<Burst> Bursts { get; } = new();
+    public List<Burst> Bursts { get; } = [];
 
     /// <summary>Seconds. Null: Source particles without a lifetime function never die, so the engine part must pick a cap.</summary>
     public FloatRange? Lifetime { get; set; }
@@ -110,7 +111,7 @@ internal sealed class ParticlePlan
     public FloatRange Size { get; set; }
 
     /// <summary>Factor on the size over the proportional life; empty means 1 all the time.</summary>
-    public List<CurvePoint> SizeOverLife { get; set; } = new();
+    public List<CurvePoint> SizeOverLife { get; set; } = [];
 
     /// <summary>Start colour, 0 to 1 (the Source colour is in sRGB bytes and kept as it is).</summary>
     public Vector3 Color { get; set; } = Vector3.One;
@@ -118,7 +119,7 @@ internal sealed class ParticlePlan
     /// <summary>When set, each particle starts with a random colour between <see cref="Color"/> and this one.</summary>
     public Vector3? ColorRandomTo { get; set; }
 
-    public List<ColorFade> ColorFades { get; } = new();
+    public List<ColorFade> ColorFades { get; } = [];
 
     /// <summary>Random offset added to the start position, in metres and Resonite axes (null when none).</summary>
     public (Vector3 Min, Vector3 Max)? PositionOffset { get; set; }
@@ -138,7 +139,7 @@ internal sealed class ParticlePlan
     public bool AlphaInitialized { get; set; }
 
     /// <summary>Factor on the alpha over the proportional life; empty means 1 all the time.</summary>
-    public List<CurvePoint> AlphaOverLife { get; set; } = new();
+    public List<CurvePoint> AlphaOverLife { get; set; } = [];
 
     /// <summary>Metres a second squared, Resonite axes.</summary>
     public Vector3 Gravity { get; set; }
@@ -169,14 +170,14 @@ internal sealed class ParticlePlan
     /// <summary>The sprite sheet plays once over the life of the particle instead of at a fixed rate.</summary>
     public bool SheetFitsLifetime { get; set; }
 
-    public List<ChildPlan> Children { get; } = new();
+    public List<ChildPlan> Children { get; } = [];
 
-    public List<UnsupportedFunction> Unsupported { get; } = new();
+    public List<UnsupportedFunction> Unsupported { get; } = [];
 
-    public List<UnreadParameters> Unread { get; } = new();
+    public List<UnreadParameters> Unread { get; } = [];
 
     /// <summary>Things the mapping assumed or approximated, one sentence each.</summary>
-    public List<string> Notes { get; } = new();
+    public List<string> Notes { get; } = [];
 
     public override string ToString() => $"{Name}: {Renderer}, {Rates.Count} rates, {Bursts.Count} bursts, {Unsupported.Count} unsupported";
 }

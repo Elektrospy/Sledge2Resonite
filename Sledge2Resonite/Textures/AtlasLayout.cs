@@ -29,7 +29,7 @@ internal readonly record struct AtlasLayout(int Columns, int Rows, int Frames)
     public const float DefaultSquarenessWeight = 0.25f;
 
     /// <summary>Number of cells that hold no frame.</summary>
-    public int EmptyCells => Columns * Rows - Frames;
+    public int EmptyCells => (Columns * Rows) - Frames;
 
     /// <summary>
     /// Picks the grid for <paramref name="frames"/> frames of the given size by trying every number of columns.
@@ -67,9 +67,9 @@ internal readonly record struct AtlasLayout(int Columns, int Rows, int Frames)
             long atlasHeight = rows * height;
             long overflow = Math.Max(0, atlasWidth - maxDimension) + Math.Max(0, atlasHeight - maxDimension);
 
-            int empty = columns * rows - frames;
-            double squareness = 1.0 - (double)Math.Min(atlasWidth, atlasHeight) / Math.Max(atlasWidth, atlasHeight);
-            double cost = (double)empty / (columns * rows) + weight * squareness;
+            int empty = (columns * rows) - frames;
+            double squareness = 1.0 - ((double)Math.Min(atlasWidth, atlasHeight) / Math.Max(atlasWidth, atlasHeight));
+            double cost = ((double)empty / (columns * rows)) + (weight * squareness);
 
             bool better;
             if (overflow != bestOverflow)
