@@ -13,8 +13,7 @@
 
 ### Changed
 - Alpha clipped `$nocull` materials use the double sided PBS specular material (reported fine in game); other `$nocull` materials still need `doubleSidedMaterials`.
-
-Documentation (7 December 2026): test counts (311 pass), the smoke test checklist (reopened rows A3, A13, B3, C3, D1; new sections F and G), the design document (section 4a lists the work left to completion) and the README settings (`doubleSidedMaterials`, `logKeepDays`).
+- Documentation (7 December 2026): test counts (364 pass), the smoke test checklist (reopened rows A3, A13, B3, C3, D1; new sections F and G), the design document (section 4a lists the work left to completion) and the README settings (`doubleSidedMaterials`, `logKeepDays`).
 
 ## 0.6.0 (6 December 2026)
 
@@ -36,10 +35,6 @@ Includes everything planned for 0.5.0, which was not released on its own.
 - `sample-set/formats` and checklist section E in the smoke test.
 - Log: one file a day (`Sledge2Resonite-yyyy-MM-dd.log` in the folder `Sledge2Resonite_logs` next to the mod DLL), every line starts with the date, and the setting `logKeepDays` (default 7) says how many previous days are kept; older files, and the daily files and the old single `Sledge2Resonite.log` that earlier versions left next to the DLL, are deleted when the mod starts and when the day changes. 0 keeps only today, a negative number never deletes.
 - Sky: an HDR sky that is much darker than its 8 bit version is brightened to the same level (the log line says the factor).
-
-### Added
-- Detail blend modes (stage 13): `$detailblendmode`, `$detailblendfactor` and `$detailtint` are read (`DetailBlend`). The native detail slot is used for modes 0 and 7 (7 approximated); other modes leave the detail out, logged and without loading the texture. Materials whose detail was left out can be double sided. 12 tests, smoke rows F1 to F3 and three sample materials.
-- Proxy coverage (stage 14): constant proxies (`Equals`, `Add`, `Subtract`, `Multiply`, `Divide`, `Abs`, `Clamp`, `LessOrEqual`, `SelectFirstIfNonZero`) are folded into parameters before conversion; `Sine`, `LinearRamp`, noise, game driven and unknown proxies are logged instead of ignored silently. 17 tests, smoke rows F4 and F5.
 
 ### Changed
 - The mod and assembly version are 0.6.0. The VS Code launch and settings files use `workspaceFolder` paths, the build tasks and the engine check script were reworked (tasks for debug, release and release without copying).
@@ -63,10 +58,6 @@ Includes everything planned for 0.5.0, which was not released on its own.
 
 First version for the .NET 11 build of Resonite (tag `v0.4.0`, made on 4 December 2026).
 
-### Added
-- Detail blend modes (stage 13): `$detailblendmode`, `$detailblendfactor` and `$detailtint` are read (`DetailBlend`). The native detail slot is used for modes 0 and 7 (7 approximated); other modes leave the detail out, logged and without loading the texture. Materials whose detail was left out can be double sided. 12 tests, smoke rows F1 to F3 and three sample materials.
-- Proxy coverage (stage 14): constant proxies (`Equals`, `Add`, `Subtract`, `Multiply`, `Divide`, `Abs`, `Clamp`, `LessOrEqual`, `SelectFirstIfNonZero`) are folded into parameters before conversion; `Sine`, `LinearRamp`, noise, game driven and unknown proxies are logged instead of ignored silently. 17 tests, smoke rows F4 and F5.
-
 ### Changed
 - Updated to .NET 11 and to the newest master of `sledge-formats`.
 - The importer was split into focused classes, and the Harmony `PatchAll` warning was fixed.
@@ -74,20 +65,12 @@ First version for the .NET 11 build of Resonite (tag `v0.4.0`, made on 4 Decembe
 
 ## 0.3.1 (23 August 2025)
 
-### Added
-- Detail blend modes (stage 13): `$detailblendmode`, `$detailblendfactor` and `$detailtint` are read (`DetailBlend`). The native detail slot is used for modes 0 and 7 (7 approximated); other modes leave the detail out, logged and without loading the texture. Materials whose detail was left out can be double sided. 12 tests, smoke rows F1 to F3 and three sample materials.
-- Proxy coverage (stage 14): constant proxies (`Equals`, `Add`, `Subtract`, `Multiply`, `Divide`, `Abs`, `Clamp`, `LessOrEqual`, `SelectFirstIfNonZero`) are folded into parameters before conversion; `Sine`, `LinearRamp`, noise, game driven and unknown proxies are logged instead of ignored silently. 17 tests, smoke rows F4 and F5.
-
 ### Changed
 - The order of texture and material processing was changed, to stop assets from stalling in the background.
 
 ## 0.3.0 (21 August 2025)
 
 Rebuild for the Resonite "splittening" release.
-
-### Added
-- Detail blend modes (stage 13): `$detailblendmode`, `$detailblendfactor` and `$detailtint` are read (`DetailBlend`). The native detail slot is used for modes 0 and 7 (7 approximated); other modes leave the detail out, logged and without loading the texture. Materials whose detail was left out can be double sided. 12 tests, smoke rows F1 to F3 and three sample materials.
-- Proxy coverage (stage 14): constant proxies (`Equals`, `Add`, `Subtract`, `Multiply`, `Divide`, `Abs`, `Clamp`, `LessOrEqual`, `SelectFirstIfNonZero`) are folded into parameters before conversion; `Sine`, `LinearRamp`, noise, game driven and unknown proxies are logged instead of ignored silently. 17 tests, smoke rows F4 and F5.
 
 ### Changed
 - All assembly references point to the new paths.
