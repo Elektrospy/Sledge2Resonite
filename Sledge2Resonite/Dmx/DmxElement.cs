@@ -133,33 +133,23 @@ internal sealed class DmxElement(string type, string name, Guid id)
 
     public override string ToString() => $"{Type} \"{Name}\" ({attributes.Count} attributes)";
 
-    private static Dictionary<string, DmxAttribute> CreateLookup() =>
-        new(StringComparer.OrdinalIgnoreCase);
+    private static Dictionary<string, DmxAttribute> CreateLookup() => new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>A DMX file: its header and its elements, the first one is the root.</summary>
-internal sealed class DmxFile
+internal sealed class DmxFile(string encoding, int encodingVersion, string format, int formatVersion, IReadOnlyList<DmxElement> elements)
 {
-    public DmxFile(string encoding, int encodingVersion, string format, int formatVersion, IReadOnlyList<DmxElement> elements)
-    {
-        Encoding = encoding;
-        EncodingVersion = encodingVersion;
-        Format = format;
-        FormatVersion = formatVersion;
-        Elements = elements;
-    }
-
     /// <summary>"binary" is the only encoding that can be read.</summary>
-    public string Encoding { get; }
+    public string Encoding { get; } = encoding;
 
-    public int EncodingVersion { get; }
+    public int EncodingVersion { get; } = encodingVersion;
 
     /// <summary>"pcf" for particle files.</summary>
-    public string Format { get; }
+    public string Format { get; } = format;
 
-    public int FormatVersion { get; }
+    public int FormatVersion { get; } = formatVersion;
 
-    public IReadOnlyList<DmxElement> Elements { get; }
+    public IReadOnlyList<DmxElement> Elements { get; } = elements;
 
     public DmxElement Root => Elements.Count > 0 ? Elements[0] : null;
 }

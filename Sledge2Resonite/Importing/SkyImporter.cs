@@ -103,7 +103,7 @@ internal static class SkyImporter
                 // A sky that only names an HDR texture still imports, as 8 bit.
                 string path = face.Material.LdrTexture ?? face.Material.HdrTexture;
                 VtfFile vtf = SledgeImporter.LoadContentTexture(face.Content, path);
-                if (vtf == null)
+                if (vtf is null)
                 {
                     progress.Fail($"The {face.Slot.Source} image of the sky could not be read");
                     return false;
@@ -203,7 +203,7 @@ internal static class SkyImporter
         {
             string path = face.Material.HdrTexture;
             VtfFile vtf = path == null ? null : SledgeImporter.LoadContentTexture(face.Content, path);
-            if (vtf == null)
+            if (vtf is null)
             {
                 ModLog.Info($"Sky {set.Name}: the {face.Slot.Source} face has no usable HDR texture ({path ?? "none named"}), using the 8 bit textures");
                 return new Dictionary<SkyFace, VtfFile>();
@@ -232,7 +232,7 @@ internal static class SkyImporter
             }
 
             VtfFile ldr = SledgeImporter.LoadContentTexture(face.Content, face.Material.LdrTexture);
-            if (ldr == null)
+            if (ldr is null)
             {
                 return 1f;
             }
@@ -311,7 +311,7 @@ internal static class SkyImporter
                 ? SkyPixels.FromHalfRgba(image.Data, image.Width * image.Height)
                 : SkyPixels.DecodeCompressedHdr(image.GetBgra32Data());
 
-            if (gain != 1f)
+            if (MathF.Abs(gain - 1f) > float.Epsilon)
             {
                 for (int i = 0; i + 3 < source.Length; i += 4)
                 {

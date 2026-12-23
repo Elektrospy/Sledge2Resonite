@@ -12,21 +12,16 @@ namespace Sledge2Resonite.Content;
 /// Each folder is listed once and remembered for the life of the provider, so many lookups in a large folder cost
 /// one listing, not one per file. Create a new provider (or call <see cref="ContentManager.ClearCache"/>) to see changes on disk.
 /// </remarks>
-internal sealed class LooseContentProvider : IContentProvider
+internal sealed class LooseContentProvider(string root) : IContentProvider
 {
     private readonly object gate = new();
 
     // real folder -> (lower case entry name -> real full path); null when the folder cannot be listed
-    private readonly Dictionary<string, Dictionary<string, string>> listings = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Dictionary<string, string>> listings = [];
 
-    private readonly Dictionary<string, string> resolved = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> resolved = [];
 
-    public LooseContentProvider(string root)
-    {
-        Root = root;
-    }
-
-    public string Root { get; }
+    public string Root { get; } = root;
 
     public string Description => "folder " + Root;
 
@@ -99,7 +94,7 @@ internal sealed class LooseContentProvider : IContentProvider
         {
             if (Directory.Exists(directory))
             {
-                map = new Dictionary<string, string>(StringComparer.Ordinal);
+                map = [];
                 foreach (string entry in Directory.EnumerateFileSystemEntries(directory))
                 {
                     string lower = Path.GetFileName(entry).ToLowerInvariant();
