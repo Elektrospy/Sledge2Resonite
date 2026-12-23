@@ -134,6 +134,9 @@ internal sealed class ParticlePlan
 
     public FloatRange Alpha { get; set; } = FloatRange.Constant(1);
 
+    /// <summary>Whether an initializer has written the alpha. Source skips later initializers of the same attribute.</summary>
+    public bool AlphaInitialized { get; set; }
+
     /// <summary>Factor on the alpha over the proportional life; empty means 1 all the time.</summary>
     public List<CurvePoint> AlphaOverLife { get; set; } = new();
 

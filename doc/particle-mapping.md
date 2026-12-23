@@ -60,7 +60,8 @@ Initializers override the system properties.
 | --- | --- |
 | `Lifetime Random` | lifetime range (without it: 5 s) |
 | `Radius Random` | size range |
-| `Alpha Random` | start alpha range |
+| `Alpha Random` | start alpha range (skipped if an earlier initializer set the alpha) |
+| `Remap Noise to Scalar`, output field 7 (alpha) | start alpha range, the middle half of the output range cut to 0–1; other output fields are not converted |
 | `Color Random` | start colour range |
 | `Rotation Random` | `RotationRangeInitializer` |
 | `Rotation Speed Random` | angular speed range |
@@ -76,7 +77,7 @@ Without a sphere or box the emitter is a `PointEmitter`, or a box as large as th
 
 | Source | PhotonDust |
 | --- | --- |
-| `Movement Basic` | gravity → `LinearForce`, drag → `VelocityDrag` |
+| `Movement Basic` | gravity → `LinearForce` (in the effect's local space, so it turns with the effect), drag → `VelocityDrag` |
 | `Radius Scale` | `UniformSizeOverLifetimeStartEnd` |
 | `Alpha Fade and Decay`, `Alpha Fade In Random`, `Alpha Fade Out Random` | `AlphaOverLifetimeLinearGradient` (curves multiplied) |
 | `Color Fade` | `ColorOverLifetimeStartEnd` |

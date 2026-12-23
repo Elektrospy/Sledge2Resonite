@@ -227,6 +227,28 @@ internal static class ParticlePlanTests
             Assert.True(same.ColorRandomTo == null, "equal colours need no second colour");
         });
 
+        TestRunner.Add("Particles: noise written to the alpha wins over a later alpha random", () =>
+        {
+            ParticlePlan plan = PlanOf((b, s) =>
+            {
+                b.Fn(s, "initializers", "Remap Noise to Scalar", e =>
+                {
+                    DmxTestWriter.Int(e, "output field", 7);
+                    DmxTestWriter.Float(e, "output minimum", 0f);
+                    DmxTestWriter.Float(e, "output maximum", 20f);
+                });
+                b.Fn(s, "initializers", "Alpha Random", e =>
+                {
+                    DmxTestWriter.Int(e, "alpha_min", 5);
+                    DmxTestWriter.Int(e, "alpha_max", 10);
+                });
+            });
+            Assert.Equal(new FloatRange(1f, 1f), plan.Alpha);
+
+            ParticlePlan radius = PlanOf((b, s) => b.Fn(s, "initializers", "Remap Noise to Scalar", e => DmxTestWriter.Int(e, "output field", 3)));
+            Assert.True(radius.Unsupported.Any(u => u.Name == "Remap Noise to Scalar"));
+        });
+
         TestRunner.Add("Particles: rotation random and rotation speed random", () =>
         {
             ParticlePlan plan = PlanOf((b, s) =>

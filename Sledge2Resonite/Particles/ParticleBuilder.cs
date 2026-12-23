@@ -39,7 +39,7 @@ internal static class ParticleBuilder
 
     // Unchecked, from the field names and types only (design document, question 24):
     // - Rotation and angular velocity initializers: degrees or radians. The plan is in degrees and is passed as it is.
-    // - LinearForce.Force: an acceleration in metres a second squared, in the effect's own space. Passed as it is.
+    // - LinearForce.Force: an acceleration in metres a second squared, in the particle system's local space (wiki, unless OverrideForceSpace is set). Passed as it is.
     // - VelocityDrag.Drag: the plan's drag is Source's, and the formula is not known to be the same.
     // - UniformSizeOverLifetimeStartEnd and ColorOverLifetimeStartEnd: whether Start and End are multipliers of the start value
     //   or absolute values. The plan's curves are factors, so they are written as multipliers.
@@ -142,6 +142,7 @@ internal static class ParticleBuilder
         {
             var gravity = c.Style.AddModule<LinearForce>(slot);
             gravity.Force.Value = new float3(plan.Gravity.X, plan.Gravity.Y, plan.Gravity.Z);
+            notes.Add($"{who}: gravity set as a LinearForce of ({plan.Gravity.X:0.##}, {plan.Gravity.Y:0.##}, {plan.Gravity.Z:0.##}) m/s2. It follows the effect's rotation.");
         }
 
         if (plan.Drag != 0f)

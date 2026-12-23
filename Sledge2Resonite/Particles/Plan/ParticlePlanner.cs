@@ -241,7 +241,36 @@ internal static class ParticlePlanner
         {
             float min = f.Float("alpha_min", 255f) / 255f, max = f.Float("alpha_max", 255f) / 255f;
             NoteExponent(p, f, "alpha_random_exponent", f.Function.Name);
+            if (p.AlphaInitialized)
+            {
+                p.Notes.Add("Alpha Random is skipped, as an earlier initializer has set the alpha already.");
+                return;
+            }
+
             p.Alpha = new FloatRange(MathF.Min(min, max), MathF.Max(min, max));
+            p.AlphaInitialized = true;
+        };
+        rules[(Initializers, "Remap Noise to Scalar")] = (p, f) =>
+        {
+            const int alphaField = 7; // PARTICLE_ATTRIBUTE_ALPHA; the function's default, 3, is the radius.
+            float min = f.Float("output minimum"), max = f.Float("output maximum", 1f);
+            if (f.Int("output field", 3) != alphaField)
+            {
+                p.Unsupported.Add(new UnsupportedFunction(Initializers, f.Function.Name, "only noise written to the alpha is mapped"));
+                return;
+            }
+
+            if (p.AlphaInitialized)
+            {
+                return;
+            }
+
+            // The noise is mostly near the middle of its range, so the middle half is used, then cut to what alpha can be.
+            float quarter = (max - min) / 4f;
+            float a = Math.Clamp(min + quarter, 0f, 1f), b = Math.Clamp(max - quarter, 0f, 1f);
+            p.Alpha = new FloatRange(MathF.Min(a, b), MathF.Max(a, b));
+            p.AlphaInitialized = true;
+            p.Notes.Add("Remap Noise to Scalar sets the alpha from noise; here it is a random value in the middle half of its range.");
         };
         rules[(Initializers, "Color Random")] = (p, f) =>
         {

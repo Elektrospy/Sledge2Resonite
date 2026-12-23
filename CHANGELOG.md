@@ -4,6 +4,7 @@
 
 ### Fixed
 - Particle sprite sheets play: the sheet is read from the VTF (or built from its frames) and a `TextureSheetAnimator` is set up. All particle modules are now added to the particle style, so that they take part in the simulation.
+- Particle alpha set by `Remap Noise to Scalar` is converted, so effects such as blood drips are no longer almost invisible.
 - Importing a particle file (`.pcf`) no longer spawns material orbs. The materials the effects use are still converted and kept under the `Materials` slot of the import.
 
 ### Added
