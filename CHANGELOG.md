@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- Particle effects: `.pcf` files are a registered import extension; `ParticleImporter` imports the dropped file with the new settings `pcfSystemLimit` (default 30) and `pcfNameFilter` (empty imports every effect). The DMX reader (`DmxReader`, `DmxEncoding`), the PCF view (`PcfFile`, `PcfSystem`, `PcfFunction`), the plan (`ParticlePlan`) and a statistics/dump tool are in place; checked against three real Black Mesa `.pcf` files (DMX encoding 2). In game, the `ParticleBuilder` has not run yet.
+- Particle effects: `.pcf` files are a registered import extension; `ParticleImporter` imports the dropped file with the new settings `pcfSystemLimit` (default 30) and `pcfNameFilter` (empty imports every effect). The DMX reader (`DmxReader`, `DmxEncoding`), the PCF view (`PcfFile`, `PcfSystem`, `PcfFunction`), the plan (`ParticlePlan`) and a statistics/dump tool are in place; checked against three real Black Mesa `.pcf` files (DMX encoding 2). In game, the look of the effects is not verified yet.
 - Mapping documentation (`doc/material-mapping.md`, `doc/particle-mapping.md`, `doc/texture-mapping.md`).
 
 ### Fixed

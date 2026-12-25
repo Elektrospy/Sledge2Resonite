@@ -3,7 +3,7 @@
 How a Source particle file (`.pcf`) becomes PhotonDust particle systems. Describes the code as of mod version 0.6.0.
 See also [material-mapping.md](material-mapping.md) and [texture-mapping.md](texture-mapping.md).
 
-> **Status:** the engine part has never been verified in game. Parameter names and defaults come from the Source SDK as remembered and from the Valve Developer Community, checked against synthetic files only.
+> **Status:** the engine part runs in game, but its look is not verified; the particle size fix of 25 December 2026 has not been seen there. Parameter names and defaults come from the Source SDK as remembered and from the Valve Developer Community, checked against synthetic files and a few real Black Mesa files.
 
 ## Import flow
 
@@ -116,12 +116,14 @@ Cycles over a particle's life: 1 with `animation_fit_lifetime`; with frames per 
 
 When a sequence starts at the first cell, leaves cells unused and runs at most once, the cycles are multiplied by frames ÷ cells, because the animator counts cycles of the whole grid.
 
-Limits: sheets whose frames are not equal grid cells are not used. Other sequence layouts, unused cells in looping sheets and stop-on-last-frame animations are approximated and logged.
+Limits: sheets whose frames are not equal grid cells are not used, so a particle can show the whole texture. Other sequence layouts, unused cells in looping sheets and stop-on-last-frame animations are approximated and logged.
 
 ## Approximations
 
 | Source behaviour | In Resonite |
 | --- | --- |
+| `lifetime from sequence` | not converted, 5 s |
+| Trail or rope renderer | trails or ribbons, sprites drawn as well |
 | Rates that start late or stop | run all the time |
 | Delayed bursts | happen at the start |
 | Child start delay | children start with the parent |

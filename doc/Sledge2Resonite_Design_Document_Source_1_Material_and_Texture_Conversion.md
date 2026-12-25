@@ -1,6 +1,6 @@
 # Sledge2Resonite: Source 1 Material and Texture Conversion
 
-Design document · mod version 0.6.0 · status as of 25 December 2026 (366 unit tests pass, run 25 December; the engine compile check passed with 0 errors on 20 December; stages 7 to 11 checked in game apart from the items in row 12b; stage 12 core done in code, in-game check pending: HDR textures, cubemap and volume `.vtf` drops; stage 13 done in code (native detail slot only, no baking; in-game rows F1 to F3 pending), stage 14 done in code (constant proxies folded, the rest reported; in-game rows F4 and F5 pending); stage 17: engine-free DMX/PCF reader (17a), statistics and a dump tool (17b), the mapping of the common functions to a `ParticlePlan` (17c) and the importer wiring (17d: `.pcf` registered as an importable extension, `ParticleImporter` with `PcfSelection` imports dropped `.pcf` files), three real Black Mesa `.pcf` files read (DMX encoding 2 verified), 80 % of their function uses have a mapping rule, `PhotonDust.dll` and the engine side (`FrooxEngine.PhotonDust`) are listed (`doc/photondust-api.txt`, `doc/froox-particles-api.txt`), the engine-side builder `Particles/ParticleBuilder.cs` has never run in the game; what is missing to completion: section 4a)
+Design document · mod version 0.6.0 · status as of 25 December 2026 (366 unit tests pass, run 25 December; the engine compile check passed with 0 errors on 25 December (.NET 10 SDK); stages 7 to 11 checked in game apart from the items in row 12b; stage 12 core done in code, in-game check pending: HDR textures, cubemap and volume `.vtf` drops; stage 13 done in code (native detail slot only, no baking; in-game rows F1 to F3 pending), stage 14 done in code (constant proxies folded, the rest reported; in-game rows F4 and F5 pending); stage 17: engine-free DMX/PCF reader (17a), statistics and a dump tool (17b), the mapping of the common functions to a `ParticlePlan` (17c) and the importer wiring (17d: `.pcf` registered as an importable extension, `ParticleImporter` with `PcfSelection` imports dropped `.pcf` files), three real Black Mesa `.pcf` files read (DMX encoding 2 verified), 80 % of their function uses have a mapping rule, `PhotonDust.dll` and the engine side (`FrooxEngine.PhotonDust`) are listed (`doc/photondust-api.txt`, `doc/froox-particles-api.txt`), the engine-side builder `Particles/ParticleBuilder.cs` has run in the game, its particle size fix is not yet seen there; what is missing to completion: section 4a)
 
 ## 1. Purpose and scope
 
@@ -162,6 +162,7 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 
 **Verification status**
 
+- **25 December 2026, particle fixes:** 366 unit tests pass (before the size fix, which is engine code without a unit test); the engine compile check passes with the size fix (0 errors, .NET 10 SDK). No release build. In game: `.pcf` imports run; the fixed size has not been seen.
 - **Run of 25 December 2026: 366 unit tests pass, 0 fail** (.NET 10 SDK; with the .NET 8 SDK the build stopped on ambiguous `string.Split` calls in `GameInfo.cs` and `TexturePathResolver.cs`). Since the run of 23 December: a single pass of a sprite sheet sequence stops before the unused cells, and a sky without usable HDR textures is built from its 8 bit ones (it showed blank in game on 23 December). The engine compile check and the release build were not run after these changes, and neither fix has been seen in game.
 - **Run of 20 December 2026 (after the first real files): 353 unit tests pass, 0 fail**; the first run of that day, before the real files, had 343 (.NET 8.0.134 SDK, offline restore), the 32 new ones cover stages 17b and 17c. `tools/pcf-dump` builds with 0 warnings and 0 errors and was run on a synthetic binary `.pcf` (listing, statistics, missing file, no arguments). The engine compile check was **not** run (the game assemblies were not available), so the mod project itself was not compiled that day.
 - **Engine checks of 20 December 2026:** the full `tools/engine-check/run.sh` **passes** against the supplied assemblies, again after the importer wiring (0 errors; the 2 warnings are in the untouched `sledge-formats` submodule), covering the whole mod including `Particles/ParticleBuilder.cs`; 354 unit tests pass. `tools/engine-check/run-particles.sh` (the particle code only, needs fewer assemblies) also passes with 0 warnings, and a wrong member name is rejected. The first full run, before the fix below, failed with 19 errors, all in the builder: neither `check.csproj` nor `Sledge2Resonite.csproj` referenced `PhotonDust.dll`, which no earlier stage had needed. Both have the reference now and `run.sh` lists it as required. The real mod project (net11.0) was not built, since only a .NET 8 SDK was available.
@@ -202,6 +203,8 @@ Pixel operations work on the BGRA bytes before the bitmap is created, so the sav
 | Stage 15, release gate | Smoke test rows for stages 13 and 14 (section F of the checklist), README and this document in step with section 3.1, version 0.7.0 in five places (`Sledge2Resonite.csproj` twice, `Properties/AssemblyInfo.cs` twice, `ModVersion` in `Sledge2Resonite.cs`), `CHANGELOG.md`, tag and release DLLs | S |
 
 **C. Particle systems for 0.8.0 (stage 17)**
+
+The table below is the state of 20 December. For what is open now, see the top of the stage 17 section in section 5.
 
 | Step | State | Needs |
 | --- | --- | --- |
@@ -286,7 +289,17 @@ Done in code on 7 December 2026 (`Valve/ProxyFolder.cs`): operands are numbers, 
 
 Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh data. This only makes sense together with BSP or MDL import. Eye geometry (cornea, refraction) and rope splines (`cable`, `splinerope`) belong here too.
 
-### Stage 17: particle systems (XL, not started)
+### Stage 17: particle systems (XL, wired in, in-game verification open)
+
+**Open for stage 17 (25 December 2026).** The builder has now run in game. The first runs showed particles that were invisible or faint: their size was set on the X axis only (fixed, not yet seen in game). Missing:
+
+1. In game: rebuild, import the effects again and run the rows of section G of the checklist (size, colour, alpha, motion, rotation units, gravity, drag).
+2. Sprite sheets whose frames are not equal grid cells (`smoke1`, `antlion_goop3`) are not played, so a particle can show the whole texture.
+3. `lifetime from sequence` is not converted (5 s is used).
+4. Trail and rope renderers use default settings and the sprites are drawn as well.
+5. Unmapped functions seen in real files: control point functions, `Collision via traces`, `Velocity Noise`, forces (twist, random, pull), `Rotation Orient to 2D Direction`.
+6. Reference effects for fire, sparks and muzzle flash; a `.pcf` of DMX encoding 5 (question 19); the particle material question 15.
+
 
 **Goal.** Dropping a Source `.pcf` file (a particle configuration file) spawns the effects in it as Resonite particle systems that look like the original: a fire, steam, sparks, muzzle flash, smoke. An exact match is not the goal. Source simulates with its own operators and random numbers, so the aim is the same size, speed, lifetime, colour change and material. Source 2 `.vpcf` files are out of scope. Games such as Black Mesa, Team Fortress 2 and Left 4 Dead ship their effects as PCF.
 
@@ -441,7 +454,7 @@ Vertex blending (`WorldVertexTransition`, 4-way blend) and lightmaps need mesh d
 - HDR skies keep their range only when all six faces have an HDR texture, and the compressed HDR decode is an assumption (question 13).
 - A sky needs all six `.vmt` files in one drop; the faces are not searched for in the game content. A sky face that is dropped alone becomes an unlit material.
 - A sky's faces share one cube edge (the biggest face, power of two, at most 4096); smaller faces are scaled up. The saved cubemap has no format setting.
-- Particle systems (`.pcf`) are imported, but the engine side is not confirmed in game (stage 17).
+- Particle systems (`.pcf`) are imported, but their look is not confirmed in game (stage 17). Sheets with unequal frames are not played, `lifetime from sequence` is not converted, and trails are drawn together with sprites.
 - A looping particle sprite sheet animation with unused cells plays the empty cells too (logged).
 - Detail maps use the native detail slot only: modes other than 0 and 7 leave the detail out, and `$detailblendfactor` and `$detailtint` are not applied (all logged, stage 13). Proxies that change over time or depend on the game (`Sine`, `LinearRamp`, noise, player and entity driven ones) are not applied: the material keeps its own value and the log names the proxy (stage 14).
 - Eyes have no cornea projection or refraction (the cornea is only a normal map over the mesh UVs, like the iris), `$ambientoccltexture` is not used (the occlusion map field of `PBS_Specular` was not checked against the engine), teeth ignore `$illumfactor`, cable and splinerope have no geometry.

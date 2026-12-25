@@ -17,8 +17,8 @@ the folder layout.
 Open rows: **A3, A13, B3, C3, D1** (reopened: round 2 fixes or an unresolved question, re-tick after a run), **E4, E5, E6** and **F1 to F6**.
 A2 is ticked, but write down below which way the red band moved (design document question 7): ______
 The smoke sky came out blank on 23 December (log: every `Sky face` line 1.000); fixed in code, so **retest B1 to B3** with a new build.
-Unit tests (365 pass) were run on 25 December. The engine compile check and the release build have not been run since the fixes.
-Section F has the rows of stages 13 and 14 (F1 to F5, new, not run); G is still to be written.
+366 unit tests pass and the engine compile check passes (25 December). The release build has not been run.
+Section F has the rows of stages 13 and 14 (F1 to F5, not run); section G has the particle rows (not run since the size fix).
 
 ## A. Materials
 
@@ -98,4 +98,14 @@ the per texture timing lines, and for skies the `Sky face ...` lines.
 
 ## G. Release 0.8.0 rows (stage 17d)
 
-Five reference `.pcf` effects: steam, smoke, fire, sparks, muzzle flash. Expected results are written when 17d is built, from real files.
+Use a build with the size fix and import each `.pcf` again (effects imported earlier keep the wrong size).
+
+| Row | File | Expected | Done |
+| --- | --- | --- | --- |
+| G1 | any | `SizeRangeInitializer` has equal X, Y and Z; particles are visible | [ ] |
+| G2 | `c1a0x_particles.pcf` (steam) | No exception; faint dark steam. Note whether the whole `smoke1` texture shows on each particle | [ ] |
+| G3 | `env_smoke.pcf` (smoke) | 5 of 5 effects; several are faint because of low alpha in the file | [ ] |
+| G4 | `blooddrip1_fast.pcf` | Small dark red drops with trails falling | [ ] |
+| G5 | `npc_baby_headcrab.pcf` | No exception; burst of goop. Lifetime is 5 s (known gap) | [ ] |
+| G6 | `c0a0x_vatslimeleak.pcf` | 4 of 4 effects; leak falls downward | [ ] |
+| G7 | fire, sparks, muzzle flash | Files still to be chosen | [ ] |
