@@ -7,6 +7,7 @@
 - Mapping documentation (`doc/material-mapping.md`, `doc/particle-mapping.md`, `doc/texture-mapping.md`).
 
 ### Fixed
+- Particle sprite sheets whose cells do not fill the texture (`fireball_bw`: 200 px cells in 1024 px) are played; the particle material is scaled to the grid. Not yet seen in game.
 - Particles were invisible or very hard to see because their size was set on the X axis only. It is now set on all three axes.
 - A particle effect no longer fails with `ArgumentOutOfRangeException` when the frames of its sprite sheet do not fit a grid. The sheet is left out.
 - `Sledge.Formats.dll` and `Sledge.Formats.Texture.dll` are copied to `rml_libs` instead of `rml_mods`.

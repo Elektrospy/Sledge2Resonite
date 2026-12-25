@@ -14,9 +14,9 @@ the folder layout.
 
 ## Status (25 December 2026)
 
-Open rows: **A3, A13, B3, C3, D1** (reopened: round 2 fixes or an unresolved question, re-tick after a run), **E4, E5, E6** and **F1 to F6**.
+Open rows: **A3, A13, B3 (bottom face rotation only), C3, D1** (reopened: round 2 fixes or an unresolved question, re-tick after a run), **E4, E5, E6** and **F1 to F6**.
 A2 is ticked, but write down below which way the red band moved (design document question 7): ______
-The smoke sky came out blank on 23 December (log: every `Sky face` line 1.000); fixed in code, so **retest B1 to B3** with a new build.
+The smoke sky came out blank on 23 December; fixed in code, and the retest was reported successful on 25 December.
 366 unit tests pass and the engine compile check passes (25 December). The release build has not been run.
 Section F has the rows of stages 13 and 14 (F1 to F5, not run); section G has the particle rows (not run since the size fix).
 

@@ -238,6 +238,7 @@ internal static class ParticleImporter
 
             await default(ToWorld);
             material = slot.GetComponent<IAssetProvider<Material>>();
+            CropToSheet(material, sheet, materialPath);
             if (material == null)
             {
                 ModLog.Error($"The converter of {materialPath} created no material");
@@ -256,6 +257,28 @@ internal static class ParticleImporter
         }
 
         return (material, sheet);
+    }
+
+    /// <summary>
+    /// Scales the texture to the part the grid of the sheet covers, so the cells of the animator match the frames. The
+    /// grid starts at the top of the image, which is V = 1, so the unused strip is skipped with a vertical offset.
+    /// </summary>
+    private static void CropToSheet(IAssetProvider<Material> material, SpriteSheet sheet, string materialPath)
+    {
+        if (sheet == null || (sheet.UsedWidth >= 0.999f && sheet.UsedHeight >= 0.999f))
+        {
+            return;
+        }
+
+        if (material is not UnlitMaterial unlit)
+        {
+            ModLog.Info($"The sprite sheet of {materialPath} does not fill its texture, which only the unlit material is adjusted for; the frames drift");
+            return;
+        }
+
+        float2 scale = unlit.TextureScale.Value, offset = unlit.TextureOffset.Value;
+        unlit.TextureScale.Value = new float2(scale.x * sheet.UsedWidth, scale.y * sheet.UsedHeight);
+        unlit.TextureOffset.Value = new float2(offset.x, offset.y + ((1f - sheet.UsedHeight) * scale.y));
     }
 
     /// <summary>

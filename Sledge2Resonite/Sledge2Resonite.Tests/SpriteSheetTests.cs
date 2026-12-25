@@ -79,14 +79,38 @@ internal static class SpriteSheetTests
 
         TestRunner.Add("sprite sheet: frames that do not fit one grid give no sheet", () =>
         {
-            // The second frame is half as wide as the first one, which sets the cell size.
+            // The second frame is shorter than the first one, which sets the cell size.
             byte[] data = Vtf(4, 2, 0, [0, 1]);
             byte[] right = BitConverter.GetBytes(0.5f);
             int at = data.AsSpan().LastIndexOf(right);
             BitConverter.GetBytes(0.375f).CopyTo(data, at);
             SpriteSheet sheet = SpriteSheet.Read(data, out string problem);
             Assert.Null(sheet);
-            Assert.Equal("its frames are not equal cells of a grid", problem);
+            Assert.Equal("its frames are not equal cells of a grid (a 4x2 grid from the first frame; sequence 0 has a frame from 0.25,0 to 0.5,0.375)", problem);
+        });
+
+        TestRunner.Add("sprite sheet: a grid that does not fill the texture", () =>
+        {
+            // 5 x 5 cells of 200 pixels in a texture of 1024, inset by half a pixel, 24 frames.
+            byte[] data = Vtf(5, 5, 1, [Enumerable.Range(0, 24).ToArray()]);
+            for (int cell = 0; cell < 24; cell++)
+            {
+                float left = ((cell % 5 * 200) + 0.5f) / 1024f, top = ((cell / 5 * 200) + 0.5f) / 1024f;
+                float[] rect = [left, top, left + (199f / 1024f), top + (199f / 1024f)];
+                for (int image = 0; image < 4; image++)
+                {
+                    // Sheet data at 88, header 12, sequence 16, then 68 bytes a frame: duration and four rectangles.
+                    Buffer.BlockCopy(rect, 0, data, 88 + 12 + 16 + (cell * 68) + 4 + (image * 16), 16);
+                }
+            }
+
+            SpriteSheet sheet = SpriteSheet.Read(data, out string problem);
+            Assert.Null(problem);
+            Assert.Equal(5, sheet.Columns);
+            Assert.Equal(5, sheet.Rows);
+            Assert.Equal(24, sheet.Sequences[0].Cells.Count);
+            Assert.Equal(1000f / 1024f, sheet.UsedWidth);
+            Assert.Equal(1000f / 1024f, sheet.UsedHeight);
         });
 
         TestRunner.Add("sheet playback: frames a second become cycles over the life", () =>

@@ -17,6 +17,12 @@ internal sealed record SheetSequence(int Number, bool Clamp, IReadOnlyList<int> 
 /// </summary>
 internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSequence> Sequences)
 {
+    /// <summary>The share of the texture width the grid covers, from the left. Below 1 when there is an unused strip.</summary>
+    public float UsedWidth { get; init; } = 1f;
+
+    /// <summary>The share of the texture height the grid covers, from the top.</summary>
+    public float UsedHeight { get; init; } = 1f;
+
     private const uint SheetResource = 0x10;
     private const int MaxCellsPerSide = 64;
     private const int MaxSequences = 64;
@@ -95,6 +101,12 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
         }
 
         var result = BuildSequences(sequences, columns, rows, out problem);
+        if (result.Count == 0 && TryGetPaddedGrid(sequences, out SpriteSheet padded))
+        {
+            problem = null;
+            return padded;
+        }
+
         // An empty list means a frame did not fit the grid (problem says so): there is no usable sheet then.
         return result.Count == 0 ? null : new SpriteSheet(columns, rows, result);
     }
@@ -170,6 +182,55 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
         return true;
     }
 
+    /// <summary>
+    /// A grid that does not fill the texture, such as cells of 200 pixels in a texture of 1024. The distance between
+    /// the frames gives the cell size; the material then has to be scaled to the part the grid covers.
+    /// </summary>
+    private static bool TryGetPaddedGrid(List<(int Number, bool Clamp, List<float[]> Frames)> sequences, out SpriteSheet sheet)
+    {
+        sheet = null;
+        var frames = sequences.SelectMany(s => s.Frames).ToList();
+        float cellWidth = Pitch(frames, 0), cellHeight = Pitch(frames, 1);
+        if (!(cellWidth >= 1f / MaxCellsPerSide && cellHeight >= 1f / MaxCellsPerSide && cellWidth <= 1f && cellHeight <= 1f))
+        {
+            return false;
+        }
+
+        int columns = (int)MathF.Floor((1f / cellWidth) + Tolerance), rows = (int)MathF.Floor((1f / cellHeight) + Tolerance);
+        float usedWidth = MathF.Min(columns * cellWidth, 1f), usedHeight = MathF.Min(rows * cellHeight, 1f);
+
+        // The rectangles as parts of the covered area, where they have to fit a plain grid.
+        var scaled = sequences.Select(s => (s.Number, s.Clamp, s.Frames
+            .Select(r => new[] { r[0] / usedWidth, r[1] / usedHeight, r[2] / usedWidth, r[3] / usedHeight }).ToList())).ToList();
+        var result = BuildSequences(scaled, columns, rows, out _);
+        if (result.Count == 0)
+        {
+            return false;
+        }
+
+        sheet = new SpriteSheet(columns, rows, result) { UsedWidth = usedWidth, UsedHeight = usedHeight };
+        return true;
+    }
+
+    /// <summary>The smallest distance between two frame positions on one axis (0 = left, 1 = top), or the frame size.</summary>
+    private static float Pitch(List<float[]> frames, int axis)
+    {
+        float size = frames[0][axis + 2] - frames[0][axis];
+        float[] starts = frames.Select(r => r[axis]).Order().ToArray();
+
+        // The first position that is clearly further on than the lowest one.
+        foreach (float start in starts)
+        {
+            if (start - starts[0] > size / 2f)
+            {
+                return start - starts[0];
+            }
+        }
+
+        // Only one column or row: the rectangle is inset by the same amount on both sides.
+        return frames[0][axis + 2] + frames[0][axis];
+    }
+
     private static List<SheetSequence> BuildSequences(
         List<(int Number, bool Clamp, List<float[]> Frames)> sequences,
         int columns, int rows, out string problem)
@@ -183,7 +244,8 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
             {
                 if (!TryGetCell(rect, columns, rows, out int cell))
                 {
-                    problem = "its frames are not equal cells of a grid";
+                    problem = FormattableString.Invariant(
+                        $"its frames are not equal cells of a grid (a {columns}x{rows} grid from the first frame; sequence {number} has a frame from {rect[0]:0.####},{rect[1]:0.####} to {rect[2]:0.####},{rect[3]:0.####})");
                     return new List<SheetSequence>();
                 }
 

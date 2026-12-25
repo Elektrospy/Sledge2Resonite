@@ -116,6 +116,8 @@ Cycles over a particle's life: 1 with `animation_fit_lifetime`; with frames per 
 
 When a sequence starts at the first cell, leaves cells unused and runs at most once, the cycles are multiplied by frames ÷ cells, because the animator counts cycles of the whole grid.
 
+A grid that does not fill its texture is read too; the unlit particle material is then scaled and offset to the covered part (not yet checked in game).
+
 Limits: sheets whose frames are not equal grid cells are not used, so a particle can show the whole texture. Other sequence layouts, unused cells in looping sheets and stop-on-last-frame animations are approximated and logged.
 
 ## Approximations
