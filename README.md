@@ -91,6 +91,8 @@ Settings with a fixed set of choices (`textureSaveFormat`, `animatedTextureMode`
   * Distance in meters between the items of that grid. Raise it if big items overlap
 * pcfSystemLimit (default 30)
   * The most particle effects imported from one `.pcf` file, 0 imports all of them. A game's file can hold hundreds
+* pcfImportDialog (default true)
+  * A `.pcf` file with several effects opens a dialog to choose which ones to import; `pcfSystemLimit` then only says how many start ticked.
 * pcfNameFilter (default empty)
   * Import only the particle systems whose name contains one of these words, separated by commas (for example `impact_concrete, flashlight`). A system that is a child of another is imported on its own when its name matches. Empty imports every effect (the systems that no other system has as a child)
 * Generate frame atlas

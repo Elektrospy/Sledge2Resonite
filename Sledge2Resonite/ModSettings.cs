@@ -20,6 +20,9 @@ internal static class ModSettings
         }
     }
 
+    /// <summary>Ask which effects to import when a .pcf file has several.</summary>
+    public static bool PcfImportDialog => Get(Sledge2Resonite.PcfImportDialogKey);
+
     /// <summary>The most particle effects imported from one .pcf file (0 or less: all of them).</summary>
     public static int PcfSystemLimit => Get(Sledge2Resonite.PcfSystemLimitKey);
 

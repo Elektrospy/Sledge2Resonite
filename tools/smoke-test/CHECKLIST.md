@@ -109,3 +109,4 @@ Use a build with the size fix and import each `.pcf` again (effects imported ear
 | G5 | `npc_baby_headcrab.pcf` | No exception; burst of goop. Lifetime is 5 s (known gap) | [ ] |
 | G6 | `c0a0x_vatslimeleak.pcf` | 4 of 4 effects; leak falls downward | [ ] |
 | G7 | fire, sparks, muzzle flash | Files still to be chosen | [ ] |
+| G8 | `c4a4a_nihilanth.pcf` | The dialog opens in front of you, the list scrolls, Select all and none work, Import builds only the ticked effects, Cancel and closing import nothing. A file with one effect opens no dialog | [ ] |

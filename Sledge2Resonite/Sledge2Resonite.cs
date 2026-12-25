@@ -34,6 +34,10 @@ public class Sledge2Resonite : ResoniteMod
         new("pcfSystemLimit", "Most particle effects imported from one .pcf file (0 imports all of them)", () => 30);
 
     [AutoRegisterConfigKey]
+    internal static readonly ModConfigurationKey<bool> PcfImportDialogKey =
+        new("pcfImportDialog", "Ask which effects to import when a .pcf file has several", () => true);
+
+    [AutoRegisterConfigKey]
     internal static readonly ModConfigurationKey<string> PcfNameFilterKey =
         new("pcfNameFilter", "Import only particle systems whose name contains one of these words (separated by commas), empty imports every effect", () => string.Empty);
 

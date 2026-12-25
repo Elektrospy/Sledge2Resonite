@@ -43,13 +43,13 @@ internal static class ParticleImporter
             return;
         }
 
-        PcfSelectionResult selection = PcfSelection.Select(file, ModSettings.PcfNameFilter, ModSettings.PcfSystemLimit);
-        if (!ReportSelection(selection, file, name, progress))
+        IReadOnlyList<PcfSystem> roots = await ChooseEffectsAsync(file, name, progress);
+        if (roots == null)
         {
             return;
         }
 
-        List<ParticlePlan> plans = selection.Roots.Select(root => ParticlePlanner.PlanEffect(file, root)).ToList();
+        List<ParticlePlan> plans = roots.Select(root => ParticlePlanner.PlanEffect(file, root)).ToList();
         ReportPlans(plans);
         progress.Report(ImportPhases.Load.End, $"{plans.Count} effects read");
 
@@ -92,6 +92,28 @@ internal static class ParticleImporter
             progress.Fail("The particle file could not be read: " + ex.Message);
             return null;
         }
+    }
+
+    /// <summary>The effects to import: chosen in the dialog when there are several, else by the settings. Null: none.</summary>
+    private static async Task<IReadOnlyList<PcfSystem>> ChooseEffectsAsync(PcfFile file, string name, ImportProgress progress)
+    {
+        IReadOnlyList<PcfSystem> candidates = PcfDialogRules.Candidates(file, ModSettings.PcfNameFilter);
+        if (PcfDialogRules.NeedsDialog(candidates.Count, ModSettings.PcfImportDialog))
+        {
+            ModLog.Info($"{name}: {candidates.Count} effects, waiting for the choice in the import dialog");
+            await default(ToWorld);
+            IReadOnlyList<PcfSystem> chosen = await PcfImportDialog.AskAsync(name, file, candidates, ModSettings.PcfSystemLimit);
+            if (chosen == null)
+            {
+                ModLog.Info($"{name}: import cancelled");
+                progress.Done("Import cancelled");
+            }
+
+            return chosen;
+        }
+
+        PcfSelectionResult selection = PcfSelection.Select(file, ModSettings.PcfNameFilter, ModSettings.PcfSystemLimit);
+        return ReportSelection(selection, file, name, progress) ? selection.Roots : null;
     }
 
     private static bool ReportSelection(PcfSelectionResult selection, PcfFile file, string name, ImportProgress progress)

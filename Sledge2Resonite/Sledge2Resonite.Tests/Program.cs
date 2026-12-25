@@ -22,6 +22,7 @@ BigPixelOpsTests.Register();
 DmxTests.Register();
 ParticlePlanTests.Register();
 SpriteSheetTests.Register();
+PcfDialogTests.Register();
 DetailBlendTests.Register();
 ProxyFolderTests.Register();
 HdrTests.Register();
