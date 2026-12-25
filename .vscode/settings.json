@@ -78,5 +78,9 @@
   "C_Cpp_Runner.showCompilationTime": false,
   "C_Cpp_Runner.useLinkTimeOptimization": false,
   "C_Cpp_Runner.msvcSecureNoWarnings": false,
-  "csharp-dev-tools.build.configuration": "Release"
+  "csharp-dev-tools.build.configuration": "Release",
+  "csharp-dev-tools.solutionViewer.selectedWorkspaceSolutions": [
+    "Sledge2Resonite/Sledge2Resonite.sln",
+    "sledge-formats/Sledge.Formats.sln"
+  ]
 }

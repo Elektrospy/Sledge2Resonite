@@ -14,6 +14,10 @@ internal static class SkyHdrTests
     private const string ValveHdrTop = "\"sky\"\n{\n\t\"$hdrcompressedTexture\" \"skybox/sky_day01_01_hdrup\"\t\n\t\"$nofog\" \"1\"\n\t\"$ignorez\" \"1\"\n" +
                                        "\t\"$basetexture\" \"skybox/sky_day01_01up\"\n\t//\"$basetexturetransform\" \"center 0 0 scale 1 2 rotate 0 translate 0 0\"\n}\n";
 
+    private const string LdrFace = "\"unlitgeneric\"\n{\n\t\"$basetexture\" \"skybox/smokeskybk\"\n}\n";
+
+    private const string SolidFace = "\"unlitgeneric\"\n{\n\t\"$color\" \"{ 0 0 0 }\"\n}\n";
+
     private static float[] Image(int width, int height, Func<int, int, float> value)
     {
         var pixels = new float[width * height * 4];
@@ -44,6 +48,20 @@ internal static class SkyHdrTests
 
     public static void Register()
     {
+        TestRunner.Add("Sky HDR: a sky without HDR textures, or with an incomplete set, is built from the 8 bit ones", () =>
+        {
+            SkyFaceMaterial hdr = SkyFaceMaterial.FromVmt(Vmt.Parse(ValveHdrFace, "sky_day01_01_hdrbk"));
+            SkyFaceMaterial ldr = SkyFaceMaterial.FromVmt(Vmt.Parse(LdrFace, "smokeskybk"));
+            SkyFaceMaterial solid = SkyFaceMaterial.FromVmt(Vmt.Parse(SolidFace, "greenscreenbk"));
+
+            Assert.True(SkyFaces.UsesHdr(new[] { hdr, hdr }, 2));
+            Assert.True(SkyFaces.UsesHdr(new[] { hdr, solid }, 1));
+            Assert.False(SkyFaces.UsesHdr(new[] { ldr, ldr }, 0));
+            Assert.False(SkyFaces.UsesHdr(new[] { hdr, ldr }, 0));
+            Assert.False(SkyFaces.UsesHdr(new[] { hdr, hdr }, 0));
+            Assert.False(SkyFaces.UsesHdr(new[] { solid }, 0));
+        });
+
         // --- the material of a face --------------------------------------------------------------
         TestRunner.Add("Sky face material: a Valve HDR face names both textures and the half height transform", () =>
         {

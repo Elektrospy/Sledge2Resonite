@@ -260,6 +260,16 @@ internal static class SkyFaces
     }
 
     /// <summary>The four faces around the horizon (not the top and the bottom).</summary>
+    /// <summary>
+    /// Whether a sky is built from its HDR textures: it has a textured face, every textured face names an HDR texture and
+    /// that many were loaded (<paramref name="loadedHdrTextures"/>, 0 when HDR is off). Otherwise the 8 bit sky is built.
+    /// </summary>
+    public static bool UsesHdr(IEnumerable<SkyFaceMaterial> faces, int loadedHdrTextures)
+    {
+        List<SkyFaceMaterial> textured = faces.Where(f => f.HasTexture).ToList();
+        return textured.Count > 0 && textured.All(f => f.HdrTexture != null) && loadedHdrTextures == textured.Count;
+    }
+
     public static bool IsSide(SkyFace face) => face is SkyFace.Front or SkyFace.Back or SkyFace.Left or SkyFace.Right;
 
     /// <summary>

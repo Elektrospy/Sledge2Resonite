@@ -89,7 +89,9 @@ internal static class SkyImporter
         Dictionary<SkyFace, VtfFile> hdrTextures = ModSettings.SkyPreferHdr ? TryLoadHdr(set, faces) : null;
 
         BitmapCube cube;
-        if (hdrTextures != null)
+        // An empty set of HDR textures must not take the HDR branch: every face would fall back to its solid color and the
+        // sky would show blank.
+        if (SkyFaces.UsesHdr(faces.Select(f => f.Material), hdrTextures?.Count ?? 0))
         {
             progress.Report(ImportPhases.Textures.Start, "Building the HDR cubemap");
             float hdrGain = await Task.Run(() => MatchHdrToLdr(set.Name, faces, hdrTextures));

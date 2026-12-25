@@ -114,6 +114,8 @@ The sheet comes from the sheet resource inside the base texture (`.vtf` 7.3 or n
 
 Cycles over a particle's life: 1 with `animation_fit_lifetime`; with frames per second, rate ÷ frames × lifetime; otherwise rate × lifetime.
 
+When a sequence starts at the first cell, leaves cells unused and runs at most once, the cycles are multiplied by frames ÷ cells, because the animator counts cycles of the whole grid.
+
 Limits: sheets whose frames are not equal grid cells are not used. Other sequence layouts, unused cells in looping sheets and stop-on-last-frame animations are approximated and logged.
 
 ## Approximations

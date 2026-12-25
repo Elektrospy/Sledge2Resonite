@@ -7,6 +7,8 @@
 - Mapping documentation (`doc/material-mapping.md`, `doc/particle-mapping.md`, `doc/texture-mapping.md`).
 
 ### Fixed
+- A sky without usable HDR textures is built from its 8 bit textures again; it came out blank.
+- A particle sprite sheet animation that runs once no longer plays into the unused cells of its sheet. A looping one still does, and the log says so.
 - Particle sprite sheets play: the sheet is read from the VTF (or built from its frames) and a `TextureSheetAnimator` is set up. All particle modules are now added to the particle style, so that they take part in the simulation.
 - Particle alpha set by `Remap Noise to Scalar` is converted, so effects such as blood drips are no longer almost invisible.
 - Importing a particle file (`.pcf`) no longer spawns material orbs. The materials the effects use are still converted and kept under the `Materials` slot of the import.
