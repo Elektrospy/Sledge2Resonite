@@ -100,8 +100,8 @@ internal static class ParticleBuilder
         lifetimeInitializer.MinValue.Value = lifetime.Min;
         lifetimeInitializer.MaxValue.Value = lifetime.Max;
         var sizeInitializer = c.Style.AddModule<SizeRangeInitializer>(slot);
-        sizeInitializer.MinValue.Value = new float3(plan.Size.Min);
-        sizeInitializer.MaxValue.Value = new float3(plan.Size.Max);
+        sizeInitializer.MinValue.Value = new float3(plan.Size.Min, plan.Size.Min, plan.Size.Min);
+        sizeInitializer.MaxValue.Value = new float3(plan.Size.Max, plan.Size.Max, plan.Size.Max);
         SetSpeed(c.Style.AddModule<SpeedRangeInitializer>(slot), plan, who, notes);
         var angularSpeed = c.Style.AddModule<AngularVelocityRangeInitializer>(slot);
         angularSpeed.MinValue.Value = plan.Spin.Min;

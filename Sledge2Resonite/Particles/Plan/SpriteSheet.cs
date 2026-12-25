@@ -95,7 +95,8 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
         }
 
         var result = BuildSequences(sequences, columns, rows, out problem);
-        return result == null ? null : new SpriteSheet(columns, rows, result);
+        // An empty list means a frame did not fit the grid (problem says so): there is no usable sheet then.
+        return result.Count == 0 ? null : new SpriteSheet(columns, rows, result);
     }
 
     private static List<(int Number, bool Clamp, List<float[]> Frames)> ReadSequences(

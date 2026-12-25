@@ -26,9 +26,9 @@ public sealed class DmxFormatException : Exception
 
 /// <summary>
 /// What differs between the versions of the binary encoding. All version dependent decisions are in this one place, so
-/// a wrong assumption is a one line fix. **Written from memory of Valve's format and of the `datamodel` library, not yet
-/// checked against a real .pcf file**: version 2 (Source 2013 games) and 5 (CS:GO, Portal 2) are the ones in use. The tests only
-/// check that the reader and a test writer agree.
+/// a wrong assumption is a one line fix. Written from memory of Valve's format and of the `datamodel` library. Version 2
+/// (Source 2013 games) is checked against real Black Mesa .pcf files. Version 5 (CS:GO, Portal 2) is **not checked against a real
+/// file**; for it the tests only check that the reader and a test writer agree.
 /// </summary>
 internal readonly record struct DmxEncoding(
     int Version,

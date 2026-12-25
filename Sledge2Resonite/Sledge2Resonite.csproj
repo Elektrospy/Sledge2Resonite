@@ -86,15 +86,16 @@
   <Target Name="CopyToMods" AfterTargets="Build" Condition="'$(CopyToMods)' == 'true'">
     <PropertyGroup>
       <ModsDir>$(AppPath)$(ModLoaderShort)_mods/</ModsDir>
+      <LibsDir>$(AppPath)$(ModLoaderShort)_libs/</LibsDir>
     </PropertyGroup>
-    <MakeDir Directories="$(ModsDir)" Condition="!Exists('$(ModsDir)')" />
+    <MakeDir Directories="$(ModsDir);$(LibsDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModsDir)">
       <Output TaskParameter="CopiedFiles" ItemName="CopiedModFile" />
     </Copy>
-    <Copy SourceFiles="$(OutputPath)Sledge.Formats.dll" DestinationFolder="$(ModsDir)" Condition="Exists('$(OutputPath)Sledge.Formats.dll')">
+    <Copy SourceFiles="$(OutputPath)Sledge.Formats.dll" DestinationFolder="$(LibsDir)" Condition="Exists('$(OutputPath)Sledge.Formats.dll')">
       <Output TaskParameter="CopiedFiles" ItemName="CopiedModFile" />
     </Copy>
-    <Copy SourceFiles="$(OutputPath)Sledge.Formats.Texture.dll" DestinationFolder="$(ModsDir)" Condition="Exists('$(OutputPath)Sledge.Formats.Texture.dll')">
+    <Copy SourceFiles="$(OutputPath)Sledge.Formats.Texture.dll" DestinationFolder="$(LibsDir)" Condition="Exists('$(OutputPath)Sledge.Formats.Texture.dll')">
       <Output TaskParameter="CopiedFiles" ItemName="CopiedModFile" />
     </Copy>
     <!-- Full destination paths, one per line. -->

@@ -7,6 +7,9 @@
 - Mapping documentation (`doc/material-mapping.md`, `doc/particle-mapping.md`, `doc/texture-mapping.md`).
 
 ### Fixed
+- Particles were invisible or very hard to see because their size was set on the X axis only. It is now set on all three axes.
+- A particle effect no longer fails with `ArgumentOutOfRangeException` when the frames of its sprite sheet do not fit a grid. The sheet is left out.
+- `Sledge.Formats.dll` and `Sledge.Formats.Texture.dll` are copied to `rml_libs` instead of `rml_mods`.
 - A sky without usable HDR textures is built from its 8 bit textures again; it came out blank.
 - A particle sprite sheet animation that runs once no longer plays into the unused cells of its sheet. A looping one still does, and the log says so.
 - Particle sprite sheets play: the sheet is read from the VTF (or built from its frames) and a `TextureSheetAnimator` is set up. All particle modules are now added to the particle style, so that they take part in the simulation.

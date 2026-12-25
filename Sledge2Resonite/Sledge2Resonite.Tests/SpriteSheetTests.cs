@@ -77,6 +77,18 @@ internal static class SpriteSheetTests
             Assert.Equal(true, problem != null);
         });
 
+        TestRunner.Add("sprite sheet: frames that do not fit one grid give no sheet", () =>
+        {
+            // The second frame is half as wide as the first one, which sets the cell size.
+            byte[] data = Vtf(4, 2, 0, [0, 1]);
+            byte[] right = BitConverter.GetBytes(0.5f);
+            int at = data.AsSpan().LastIndexOf(right);
+            BitConverter.GetBytes(0.375f).CopyTo(data, at);
+            SpriteSheet sheet = SpriteSheet.Read(data, out string problem);
+            Assert.Null(sheet);
+            Assert.Equal("its frames are not equal cells of a grid", problem);
+        });
+
         TestRunner.Add("sheet playback: frames a second become cycles over the life", () =>
         {
             var notes = new List<string>();

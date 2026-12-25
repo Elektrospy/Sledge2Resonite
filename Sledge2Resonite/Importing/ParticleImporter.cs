@@ -298,7 +298,7 @@ internal static class ParticleImporter
         AtlasLayout atlas = TextureFactory.GetAtlasLayout(vtf);
         if (!atlas.IsAtlas)
         {
-            ModLog.Info($"No sprite sheet in {texture}: it has no sheet data, and one frame or 'Generate frame atlas' is off");
+            ModLog.Info($"No sprite sheet in {texture}: it has no usable sheet data, and one frame or 'Generate frame atlas' is off");
             return (null, null);
         }
 
