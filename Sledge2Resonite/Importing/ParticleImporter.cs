@@ -271,10 +271,16 @@ internal static class ParticleImporter
             await default(ToWorld);
             CropToSheet(material, sheet, materialPath);
 
-            // A particle sprite is always blended in Source, also when the material does not say so.
-            if (material is UnlitMaterial particle && particle.BlendMode.Value == BlendMode.Opaque)
+            // A particle sprite is always blended in Source and takes the particle's colour, also when the material does
+            // not say so. A texture without alpha (a beam on black) can only be added.
+            if (material is UnlitMaterial particle)
             {
-                particle.BlendMode.Value = BlendMode.Alpha;
+                if (particle.BlendMode.Value == BlendMode.Opaque)
+                {
+                    particle.BlendMode.Value = HasAlpha(vmt) ? BlendMode.Alpha : BlendMode.Additive;
+                }
+
+                particle.UseVertexColors.Value = true;
             }
 
             if (sheet == null && ropeMaterials != null)
@@ -344,6 +350,26 @@ internal static class ParticleImporter
         unlit.Texture.Target = texture;
         ModLog.Info($"Sprite sheet of {materialPath} repacked into {sheet.Columns}x{sheet.Rows} equal cells");
         return true;
+    }
+
+    private static bool HasAlpha(Vmt vmt)
+    {
+        string texture = vmt.GetString("$basetexture");
+        if (texture == null || !SledgeAssetCache.TryGetTextureByPath(texture, out VtfFile vtf))
+        {
+            return true;
+        }
+
+        byte[] pixels = vtf.GetBaseImage().GetBgra32Data();
+        for (int i = 3; i < pixels.Length; i += 4)
+        {
+            if (pixels[i] < 255)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

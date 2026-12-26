@@ -109,9 +109,10 @@ internal static class ParticleBuilder
     /// </summary>
     private static void SpreadAlongPath(Slot slot, ParticleSystemHelper.BaseParticleSystemComponents<UnlitMaterial> c, ParticleEmitter first, ParticlePlan plan, string who, List<string> notes)
     {
-        int points = plan.PathPoints;
-        float rate = first.Rate.Value / points;
-        float burstMax = MathF.Ceiling(first.BurstOnActivatedMax.Value / (float)points), burstMin = MathF.Ceiling(first.BurstOnActivatedMin.Value / (float)points);
+        // A straight ribbon needs only its two ends; sprites need every place.
+        int points = plan.Renderer == ParticleRendererKind.Rope ? 2 : plan.PathPoints;
+        float rate = first.Rate.Value / plan.PathPoints;
+        float burstMax = MathF.Ceiling(first.BurstOnActivatedMax.Value / (float)plan.PathPoints), burstMin = MathF.Ceiling(first.BurstOnActivatedMin.Value / (float)plan.PathPoints);
         Vector3 origin = Vector3.Zero;
         for (int i = 0; i < points; i++)
         {

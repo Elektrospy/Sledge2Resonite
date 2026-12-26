@@ -10,6 +10,8 @@
 - Mapping documentation (`doc/material-mapping.md`, `doc/particle-mapping.md`, `doc/texture-mapping.md`).
 
 ### Fixed
+- Particle materials use the particle colour; a texture without alpha is added, not alpha blended.
+- A rope on a path has two emitters instead of one per particle.
 - Particle materials are no longer opaque.
 - Rope textures run along the ribbon.
 - Path particles start in order, with one ribbon per pass, instead of at random places on the line.
