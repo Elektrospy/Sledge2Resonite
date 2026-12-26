@@ -10,6 +10,7 @@
 - Mapping documentation (`doc/material-mapping.md`, `doc/particle-mapping.md`, `doc/texture-mapping.md`).
 
 ### Fixed
+- Sprite trails were twice too wide: Source draws them one radius wide, and no wider than they are long (also with gravity, approximately).
 - Particle materials use the particle colour; a texture without alpha is added, not alpha blended.
 - A rope on a path has two emitters instead of one per particle.
 - Particle materials are no longer opaque.

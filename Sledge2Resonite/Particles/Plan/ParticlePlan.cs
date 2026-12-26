@@ -134,16 +134,29 @@ internal sealed class ParticlePlan
     public int PathPoints { get; set; } = 10;
 
     /// <summary>
-    /// The widest sprite of a trail, in metres, or null for no limit. Source never draws a sprite trail wider than
-    /// twice its length, which is speed times trail seconds. Unknown without a start speed or with gravity.
+    /// The width of a sprite trail. Source draws it one radius wide (half the width of the sprite), and never wider than
+    /// it is long, which is speed times trail seconds. The speed changes with gravity, so the limit is applied to the
+    /// width at birth and at death, and the size goes in a straight line between the two.
     /// </summary>
-    public float? TrailWidthLimit()
+    /// <param name="lifetime">The mean life of a particle in seconds.</param>
+    /// <returns>The size range in metres and the factors on it at birth and at death.</returns>
+    public (float Min, float Max, float Start, float End) TrailWidths(float lifetime)
     {
+        float min = Size.Min / 2f, max = Size.Max / 2f, mean = (min + max) / 2f;
+        float start = SizeOverLife.Count > 0 ? SizeOverLife[0].Value : 1f;
+        float end = SizeOverLife.Count > 0 ? SizeOverLife[^1].Value : 1f;
+
         float local = LocalVelocity is { } v ? (v.Min.Length() + v.Max.Length()) / 2f : 0f;
         float speed = MathF.Max((MathF.Abs(Speed.Min) + MathF.Abs(Speed.Max)) / 2f, local);
-        return Renderer == ParticleRendererKind.Trail && speed > 0f && Gravity == Vector3.Zero
-            ? 2f * speed * (TrailSeconds.Min + TrailSeconds.Max) / 2f
-            : null;
+        float fall = Gravity.Length() * lifetime;
+        if (mean > 0f && (speed > 0f || fall > 0f))
+        {
+            float seconds = (TrailSeconds.Min + TrailSeconds.Max) / 2f;
+            start = MathF.Min(start, speed * seconds / mean);
+            end = MathF.Min(end, MathF.Sqrt((speed * speed) + (fall * fall)) * seconds / mean);
+        }
+
+        return (min, max, start, end);
     }
 
     /// <summary>The path's length in metres: the file has no position for the second control point.</summary>

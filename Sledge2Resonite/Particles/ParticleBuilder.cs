@@ -162,11 +162,10 @@ internal static class ParticleBuilder
         lifetimeInitializer.MinValue.Value = lifetime.Min;
         lifetimeInitializer.MaxValue.Value = lifetime.Max;
         var sizeInitializer = c.Style.AddModule<SizeRangeInitializer>(slot);
-        float limit = plan.TrailWidthLimit() ?? float.MaxValue;
-        float smallest = MathF.Min(plan.Size.Min, limit), largest = MathF.Min(plan.Size.Max, limit);
-        if (largest < plan.Size.Max)
+        float smallest = plan.Size.Min, largest = plan.Size.Max;
+        if (plan.Renderer == ParticleRendererKind.Trail)
         {
-            notes.Add($"{who}: the trail width is limited to {limit:0.###} m, as Source limits it by the trail length.");
+            (smallest, largest, _, _) = plan.TrailWidths((lifetime.Min + lifetime.Max) / 2f);
         }
 
         sizeInitializer.MinValue.Value = new float3(smallest, smallest, smallest);
@@ -203,8 +202,18 @@ internal static class ParticleBuilder
             }
         }
 
-        // A limited trail stays at the limit in Source while the radius grows.
-        if (plan.SizeOverLife.Count > 0 && !(plan.TrailWidthLimit() < plan.Size.Max))
+        if (plan.Renderer == ParticleRendererKind.Trail)
+        {
+            float life = plan.Lifetime is { } range ? (range.Min + range.Max) / 2f : DefaultLifetimeCap;
+            (_, _, float start, float end) = plan.TrailWidths(life);
+            if (start != 1f || end != 1f)
+            {
+                var width = c.Style.AddModule<UniformSizeOverLifetimeStartEnd>(slot);
+                width.StartSize.Value = start;
+                width.EndSize.Value = end;
+            }
+        }
+        else if (plan.SizeOverLife.Count > 0)
         {
             var size = c.Style.AddModule<UniformSizeOverLifetimeStartEnd>(slot);
             size.StartSize.Value = plan.SizeOverLife[0].Value;

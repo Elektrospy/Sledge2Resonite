@@ -128,6 +128,10 @@ Each emitter has its own `Emitter` child slot.
 
 `Position Along Path ...` becomes a `LineEmitter` of 1 m (the file has no end point; edit `Point1`). Bulge and the particle order along the path are not applied.
 
+## Trail width
+
+One radius, limited by speed times trail length at birth and at death, linear between (`ParticlePlan.TrailWidths`).
+
 ## Approximations
 
 | Source behaviour | In Resonite |

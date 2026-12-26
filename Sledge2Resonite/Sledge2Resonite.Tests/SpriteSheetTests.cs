@@ -169,12 +169,22 @@ internal static class SpriteSheetTests
             Assert.Equal("1,2", $"{turned[0]},{turned[4]}");
         });
 
-        TestRunner.Add("trail width: twice speed times length, unknown without speed", () =>
+        TestRunner.Add("trail width: one radius, and no more than speed times length", () =>
         {
-            var plan = new ParticlePlan { Renderer = ParticleRendererKind.Trail, TrailLength = new FloatRange(0.1f, 0.3f) };
-            Assert.Null(plan.TrailWidthLimit());
+            var plan = new ParticlePlan
+            {
+                Renderer = ParticleRendererKind.Trail,
+                Size = FloatRange.Constant(2f),
+                TrailLength = FloatRange.Constant(0.25f),
+            };
+            var still = plan.TrailWidths(1f);
+            Assert.Equal(1f, still.Max);
+            Assert.Equal(1f, still.End);
+
             plan.Speed = FloatRange.Constant(2f);
-            Assert.Equal(0.8f, plan.TrailWidthLimit().Value);
+            var slow = plan.TrailWidths(1f);
+            Assert.Equal(0.5f, slow.Start);
+            Assert.Equal(0.5f, slow.End);
         });
 
         TestRunner.Add("sheet playback: frames a second become cycles over the life", () =>
