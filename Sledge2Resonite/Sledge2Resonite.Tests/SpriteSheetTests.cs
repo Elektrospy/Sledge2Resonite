@@ -143,6 +143,25 @@ internal static class SpriteSheetTests
             Assert.Equal(0.36f, plan.TrailSeconds.Max);
         });
 
+        TestRunner.Add("sprite sheet: a small still sprite keeps the grid", () =>
+        {
+            // 4 x 4 cells: an animation over the first 15, and one sprite half as wide inside the last cell.
+            byte[] data = Vtf(4, 4, 1, [Enumerable.Range(0, 15).ToArray(), [15]]);
+            float[] rect = [0.75f, 0.75f, 0.875f, 1f];
+            for (int image = 0; image < 4; image++)
+            {
+                // Data at 88, header 12, sequence 16 and 15 frames of 68 bytes, sequence 16, then the frame's duration.
+                Buffer.BlockCopy(rect, 0, data, 88 + 12 + 16 + (15 * 68) + 16 + 4 + (image * 16), 16);
+            }
+
+            SpriteSheet sheet = SpriteSheet.Read(data, out string problem);
+            Assert.Null(problem);
+            Assert.Equal(4, sheet.Columns);
+            Assert.Equal(4, sheet.Rows);
+            Assert.Null(sheet.Sources);
+            Assert.Equal(15, sheet.Sequences[1].Cells[0]);
+        });
+
         TestRunner.Add("sheet playback: frames a second become cycles over the life", () =>
         {
             var notes = new List<string>();

@@ -246,12 +246,20 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
     {
         problem = null;
         var result = new List<SheetSequence>();
+
+        // A few still sprites smaller than a cell (antlion_goop3: 3 among 82 frames) do not make the grid wrong: each one
+        // takes the cell it lies in. Anything more uneven is left to the repacking.
+        int all = sequences.Sum(s => s.Frames.Count);
+        int fitting = sequences.Sum(s => s.Frames.Count(r => TryGetCell(r, columns, rows, out _)));
+        bool mostlyGrid = fitting * 10 >= all * 9;
+
         foreach ((int number, bool clamp, List<float[]> frames) in sequences)
         {
             var cells = new List<int>(frames.Count);
             foreach (float[] rect in frames)
             {
-                if (!TryGetCell(rect, columns, rows, out int cell))
+                if (!TryGetCell(rect, columns, rows, out int cell)
+                    && !(mostlyGrid && frames.Count == 1 && TryGetContainingCell(rect, columns, rows, out cell)))
                 {
                     problem = FormattableString.Invariant(
                         $"its frames are not equal cells of a grid (a {columns}x{rows} grid from the first frame; sequence {number} has a frame from {rect[0]:0.####},{rect[1]:0.####} to {rect[2]:0.####},{rect[3]:0.####})");
@@ -265,6 +273,15 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
         }
 
         return result;
+    }
+
+    private static bool TryGetContainingCell(float[] rect, int columns, int rows, out int cell)
+    {
+        float left = rect[0] * columns, top = rect[1] * rows, right = rect[2] * columns, bottom = rect[3] * rows;
+        int column = (int)MathF.Floor(left + Tolerance), row = (int)MathF.Floor(top + Tolerance);
+        cell = (row * columns) + column;
+        return column >= 0 && column < columns && row >= 0 && row < rows
+               && right <= column + 1 + Tolerance && bottom <= row + 1 + Tolerance;
     }
 
     private static bool TryGetCell(float[] rect, int columns, int rows, out int cell)

@@ -10,6 +10,10 @@
 - Mapping documentation (`doc/material-mapping.md`, `doc/particle-mapping.md`, `doc/texture-mapping.md`).
 
 ### Fixed
+- `antlion_goop3` keeps its 9x9 grid: a few small still sprites take the cell they lie in.
+- Particle systems no longer keep an unused material and duplicate initializers.
+- Ropes on a control point path get a line of start positions instead of one point.
+- The libraries go to `rml_mods/Sledge2Resonite/`; the mod loads them from there.
 - Sprite sheets with uneven frames are repacked into equal cells instead of showing the whole texture.
 - The `.pcf` import dialog faces the user and has a scroll bar.
 - The handle of that scroll bar no longer sits above the window.

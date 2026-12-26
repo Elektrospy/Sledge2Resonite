@@ -71,6 +71,7 @@ internal static class ParticleBuilder
             c.System.MaxParticleCount.Value = plan.MaxParticles;
         }
 
+        RemoveDefaultInitializers(c.Style);
         SetMaterial(c, plan, materialFor, who, notes);
         ParticleEmitter emitter = AddEmitter(slot, c.System, plan, who, notes);
         SetEmission(emitter, plan, who, notes);
@@ -90,7 +91,28 @@ internal static class ParticleBuilder
             notes.Add($"{who}: the random start offset is replaced by its middle (the sphere is moved, not blurred).");
         }
 
+        // The set up made a material of its own, which is unused once the converted one is in place.
+        if (c.Renderer.Material.Target != (IAssetProvider<Material>)c.Material)
+        {
+            c.Material.Destroy();
+        }
+
         SetChildren(slot, plan, materialFor, sheetFor, notes);
+    }
+
+    /// <summary>The set up adds initializers that are all added again from the plan.</summary>
+    private static void RemoveDefaultInitializers(ParticleStyle style)
+    {
+        for (int i = style.Modules.Count - 1; i >= 0; i--)
+        {
+            var module = style.Modules[i];
+            if (module is LifetimeRangeInitializer or ColorRangeInitializer or UniformSizeRangeInitializer
+                or SpeedRangeInitializer or AngularVelocityRangeInitializer)
+            {
+                style.Modules.RemoveAt(i);
+                ((Component)module).Destroy();
+            }
+        }
     }
 
     private static FloatRange SetInitializers(ParticleSystemHelper.BaseParticleSystemComponents<UnlitMaterial> c, Slot slot, ParticlePlan plan, string who, List<string> notes)
@@ -220,6 +242,15 @@ internal static class ParticleBuilder
         (Vector3 min, Vector3 max)? offset = plan.PositionOffset;
         Vector3 centre = offset == null ? Vector3.Zero : (offset.Value.min + offset.Value.max) / 2f;
         Vector3 spread = offset == null ? Vector3.Zero : offset.Value.max - offset.Value.min;
+
+        if (plan.AlongPath)
+        {
+            var line = system.AddEmitter<LineEmitter>(OffsetSlot(slot, centre));
+            line.Point0.Value = float3.Zero;
+            line.Point1.Value = float3.Forward * ParticlePlan.DefaultPathLength;
+            notes.Add($"{who}: the particles start on a straight line of {ParticlePlan.DefaultPathLength} m (Point1 of the emitter); the file has no end point, and a bulge is not applied.");
+            return line;
+        }
 
         if (shape.Kind == EmissionShapeKind.Box)
         {

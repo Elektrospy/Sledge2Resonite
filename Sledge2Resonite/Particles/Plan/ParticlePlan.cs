@@ -127,6 +127,12 @@ internal sealed class ParticlePlan
     /// <summary>The control point (Source's attachment point of an effect) the emission shape and offset are relative to. 0 is the effect root.</summary>
     public int EmissionControlPoint { get; set; }
 
+    /// <summary>The particles start along a path between two control points ("Position Along Path ...").</summary>
+    public bool AlongPath { get; set; }
+
+    /// <summary>The path's length in metres: the file has no position for the second control point.</summary>
+    public const float DefaultPathLength = 1f;
+
     /// <summary>Per particle trail length in seconds ("Trail Length Random"), null when not set. Not checked against real effects.</summary>
     public FloatRange? TrailLength { get; set; }
 

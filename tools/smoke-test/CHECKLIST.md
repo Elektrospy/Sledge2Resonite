@@ -111,4 +111,4 @@ Use a build with the size fix and import each `.pcf` again (effects imported ear
 | G7 | fire, sparks, muzzle flash | Files still to be chosen | [ ] |
 | G8 | `c4a4a_nihilanth.pcf` | The dialog opens in front of you, the list scrolls, Select all and none work, Import builds only the ticked effects, Cancel and closing import nothing. A file with one effect opens no dialog. The panel faces you; the scroll bar moves with the list and moves it | [x] |
 | G9 | `c4a3x_interloper_particles.pcf` | `aneurysm_explode_b` shows one goop frame per particle, animated; each system has an `Emitter` child slot | [ ] |
-| G10 | `blooddrip1_fast.pcf`, `c1a0x_particles.pcf` (`bloodleak_ceiling_d`), `c4a4a_nihilanth.pcf` (`nihilanth_heal_beam_b`) | Trails follow the drops without extra sprites; the texture lies along the trail the right way; the rope is one ribbon | [ ] |
+| G10 | `blooddrip1_fast.pcf`, `c4a3x_interloper_particles.pcf` (`bloodleak_ceiling_d`), `c4a4a_nihilanth.pcf` (`nihilanth_heal_beam_b`) | Trails follow the drops without extra sprites; the texture lies along the trail the right way; the rope is one ribbon | [ ] |

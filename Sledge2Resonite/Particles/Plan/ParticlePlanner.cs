@@ -346,6 +346,8 @@ internal static class ParticlePlanner
             p.Sequence = new IntRange(Math.Min(min, max), Math.Max(min, max));
         };
         rules[(Initializers, "Position Within Sphere Random")] = ApplyPositionWithinSphereRandom;
+        rules[(Initializers, "Position Along Path Sequential")] = (p, _) => p.AlongPath = true;
+        rules[(Initializers, "Position Along Path Random")] = (p, _) => p.AlongPath = true;
         rules[(Initializers, "Position Within Box Random")] = (p, f) =>
         {
             if (p.Shape.Kind != EmissionShapeKind.Point)

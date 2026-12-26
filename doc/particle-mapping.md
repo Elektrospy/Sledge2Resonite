@@ -124,6 +124,10 @@ Limits: sheets whose frames are not equal grid cells are repacked: each frame is
 
 Each emitter has its own `Emitter` child slot.
 
+## Paths
+
+`Position Along Path ...` becomes a `LineEmitter` of 1 m (the file has no end point; edit `Point1`). Bulge and the particle order along the path are not applied.
+
 ## Approximations
 
 | Source behaviour | In Resonite |
