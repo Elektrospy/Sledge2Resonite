@@ -129,7 +129,9 @@ Each emitter has its own `Emitter` child slot.
 | Source behaviour | In Resonite |
 | --- | --- |
 | `lifetime from sequence` | not converted, 5 s |
-| Trail or rope renderer | trails or ribbons, sprites drawn as well |
+| `render_sprite_trail` | trails of the path lasting the trail length (default 0.1 s), no sprites; `min length`, `max length` and `length fade in time` not applied |
+| `render_rope` | a ribbon through the particles; subdivision and texture scroll not applied |
+| Sprite sheet on a trail or rope | first frame only |
 | Rates that start late or stop | run all the time |
 | Delayed bursts | happen at the start |
 | Child start delay | children start with the parent |

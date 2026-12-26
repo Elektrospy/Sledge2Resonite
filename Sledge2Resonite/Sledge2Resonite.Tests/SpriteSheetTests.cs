@@ -135,6 +135,14 @@ internal static class SpriteSheetTests
             Assert.Equal("1,2,3,2,2,2,2,2", string.Join(",", Enumerable.Range(0, 8).Select(i => atlas[i * 4])));
         });
 
+        TestRunner.Add("trail length: from the file, else Source's 0.1 s", () =>
+        {
+            var plan = new ParticlePlan();
+            Assert.Equal(0.1f, plan.TrailSeconds.Min);
+            plan.TrailLength = new FloatRange(0.14f, 0.36f);
+            Assert.Equal(0.36f, plan.TrailSeconds.Max);
+        });
+
         TestRunner.Add("sheet playback: frames a second become cycles over the life", () =>
         {
             var notes = new List<string>();

@@ -130,6 +130,15 @@ internal sealed class ParticlePlan
     /// <summary>Per particle trail length in seconds ("Trail Length Random"), null when not set. Not checked against real effects.</summary>
     public FloatRange? TrailLength { get; set; }
 
+    /// <summary>The trail length Source gives a particle without "Trail Length Random", in seconds.</summary>
+    public const float DefaultTrailSeconds = 0.1f;
+
+    /// <summary>
+    /// How long a trail lasts. Source draws speed times trail length behind a particle, which is what a trail that keeps
+    /// the last so many seconds of the path covers.
+    /// </summary>
+    public FloatRange TrailSeconds => TrailLength ?? new FloatRange(DefaultTrailSeconds, DefaultTrailSeconds);
+
     /// <summary>Longest and shortest trail the renderer draws, in metres (null when the renderer is no trail).</summary>
     public (float Min, float Max)? TrailLimits { get; set; }
 

@@ -80,6 +80,11 @@ internal static class ParticleBuilder
         SetForces(c, slot, plan, who, notes);
 
         SetRenderer(c.Style, slot, plan, materialFor, sheetFor, lifetime, who, notes);
+        if (plan.Renderer is ParticleRendererKind.Trail or ParticleRendererKind.Rope)
+        {
+            c.Renderer.Enabled = false;
+        }
+
         if (plan.PositionOffset != null && plan.Shape.Kind == EmissionShapeKind.Sphere)
         {
             notes.Add($"{who}: the random start offset is replaced by its middle (the sphere is moved, not blurred).");
@@ -315,13 +320,9 @@ internal static class ParticleBuilder
         {
             case ParticleRendererKind.Trail:
             case ParticleRendererKind.Rope:
-                {
-                    // The trail module draws the trails; the billboards of the system stay, as Source particles with a trail
-                    // renderer draw no sprite and the plan cannot tell the two apart yet.
-                    TrailRendererModuleMaterial(style, slot, plan, materialFor, plan.Renderer == ParticleRendererKind.Rope);
-                    notes.Add($"{who}: drawn as {(plan.Renderer == ParticleRendererKind.Rope ? "ribbons" : "trails")} with the default trail settings; Source's length and width limits are not applied, and the sprites are drawn as well.");
-                    break;
-                }
+                // Trails and ribbons take no TextureSheetAnimator, so nothing more is set up.
+                AddTrails(style, slot, plan, materialFor, sheetFor, who, notes);
+                return;
 
             case ParticleRendererKind.ModelPlaceholder:
                 notes.Add($"{who}: Source draws models here, which are not imported; sprites are drawn instead.");
@@ -353,24 +354,63 @@ internal static class ParticleBuilder
         animator.AnimationCycleCount.Value = playback.CycleCount;
     }
 
-    private static void TrailRendererModuleMaterial(ParticleStyle style, Slot slot, ParticlePlan plan, Func<string, IAssetProvider<Material>> materialFor, bool ribbons)
+    /// <summary>
+    /// A sprite trail becomes a trail behind each particle, a rope becomes a ribbon through the particles. Source draws no
+    /// sprite for either; the caller switches the sprite renderer off.
+    /// </summary>
+    private static void AddTrails(ParticleStyle style, Slot slot, ParticlePlan plan, Func<string, IAssetProvider<Material>> materialFor, Func<string, SpriteSheet> sheetFor, string who, List<string> notes)
     {
-        IAssetProvider<Material> material = materialFor != null && !string.IsNullOrEmpty(plan.Material) ? materialFor(plan.Material) : null;
-        if (ribbons)
+        IAssetProvider<Material> material = null;
+        if (!string.IsNullOrEmpty(plan.Material))
         {
-            var module = style.AddModule<ParticleRibbonsModule>(slot);
+            material = FirstFrameMaterial(slot, materialFor?.Invoke(plan.Material), sheetFor?.Invoke(plan.Material), who, notes);
+        }
+
+        if (plan.Renderer == ParticleRendererKind.Rope)
+        {
+            var ribbons = style.AddModule<ParticleRibbonsModule>(slot);
             if (material != null)
             {
-                module.Material.Target = material;
+                ribbons.Material.Target = material;
             }
+
+            notes.Add($"{who}: the rope is a ribbon through the particles; subdivision and texture scrolling are not applied.");
+            return;
         }
-        else
+
+        var trails = style.AddModule<ParticleTrailsModule>(slot);
+        if (material != null)
         {
-            var module = style.AddModule<ParticleTrailsModule>(slot);
-            if (material != null)
-            {
-                module.Material.Target = material;
-            }
+            trails.Material.Target = material;
         }
+
+        // The engine default of 0.2 m between points is longer than most of these trails.
+        trails.MinVertexDistance.Value = 0.01f;
+        trails.ParticleColorInheritance.Value = global::PhotonDust.TrailParticleInheritance.ContinuousWholeTrail;
+        trails.ParticleSizeInheritance.Value = global::PhotonDust.TrailParticleInheritance.ContinuousWholeTrail;
+
+        var length = style.AddModule<TrailLifetimeRangeInitializer>(slot);
+        length.MinValue.Value = plan.TrailSeconds.Min;
+        length.MaxValue.Value = plan.TrailSeconds.Max;
+        notes.Add($"{who}: drawn as trails of the particle's path; Source's shortest and longest length and its length fade in are not applied.");
+    }
+
+    /// <summary>A trail cannot play a sprite sheet, so it gets a copy of the material that shows the first frame only.</summary>
+    private static IAssetProvider<Material> FirstFrameMaterial(Slot slot, IAssetProvider<Material> material, SpriteSheet sheet, string who, List<string> notes)
+    {
+        if (sheet == null || sheet.Columns * sheet.Rows <= 1 || material is not UnlitMaterial source)
+        {
+            return material;
+        }
+
+        var copy = slot.AttachComponent<UnlitMaterial>();
+        copy.CopyValues(source);
+        float2 scale = source.TextureScale.Value, offset = source.TextureOffset.Value;
+        copy.TextureScale.Value = new float2(scale.x / sheet.Columns, scale.y / sheet.Rows);
+
+        // The first frame is at the top left of the image, and the top is V = 1.
+        copy.TextureOffset.Value = new float2(offset.x, offset.y + (scale.y * (sheet.Rows - 1) / sheet.Rows));
+        notes.Add($"{who}: the trail shows the first frame of the sprite sheet, it is not animated.");
+        return copy;
     }
 }

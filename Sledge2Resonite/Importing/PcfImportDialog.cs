@@ -12,6 +12,7 @@ namespace Sledge2Resonite.Importing;
 internal static class PcfImportDialog
 {
     private const float PanelScale = 0.0007f;
+    private const float HandleSize = 32f;
 
     /// <summary>
     /// Shows the panel and waits for the answer. Returns the ticked effects, or null when the user cancels or closes the
@@ -74,6 +75,14 @@ internal static class PcfImportDialog
         return answer.Task;
     }
 
+    private static void Stretch(RectTransform rect, float2 anchorMin, float2 anchorMax, float2 offsetMin, float2 offsetMax)
+    {
+        rect.AnchorMin.Value = anchorMin;
+        rect.AnchorMax.Value = anchorMax;
+        rect.OffsetMin.Value = offsetMin;
+        rect.OffsetMax.Value = offsetMax;
+    }
+
     /// <summary>
     /// A vertical slider tied to the list both ways. The list is at its top at 0, a vertical slider at its top at 1.
     /// </summary>
@@ -81,8 +90,16 @@ internal static class PcfImportDialog
     {
         ui.Style.MinHeight = -1f;
         ui.Style.FlexibleHeight = 1f;
-        Slider<float> slider = ui.Slider<float>(32f, 1f, 0f, 1f);
+        Slider<float> slider = ui.Slider<float>(HandleSize, 1f, 0f, 1f, false, out Image track, out Image fill, out Image handle);
         slider.SlideDirection.Value = Slider<float>.Direction.Vertical;
+
+        // The engine lays a slider out for horizontal use. Without these the handle sits half a track too high.
+        slider.AnchorOffset.Value = new float2(0.5f, 0f);
+        float inset = HandleSize / 2f;
+        Stretch(track.Slot.Parent.GetComponent<RectTransform>(), float2.Zero, float2.One, float2.Zero, float2.Zero);
+        Stretch(track.RectTransform, new float2(0.5f, 0f), new float2(0.5f, 1f), new float2(-4f, inset), new float2(4f, -inset));
+        Stretch(handle.Slot.Parent.GetComponent<RectTransform>(), float2.Zero, float2.One, new float2(0f, inset), new float2(0f, -inset));
+        fill.Slot.ActiveSelf = false;
         slider.Value.OnValueChange += value =>
         {
             float position = 1f - value.Value;
