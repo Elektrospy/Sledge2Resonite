@@ -161,7 +161,8 @@ internal static class ParticleImporter
         {
             float fraction = ImportPhases.Textures.Start + ((ImportPhases.Textures.End - ImportPhases.Textures.Start) * i / materialPaths.Count);
             progress.Report(fraction, $"Converting material {materialPaths[i]}");
-            (IAssetProvider<Material> material, SpriteSheet sheet) = await ConvertMaterialAsync(materialPaths[i], content, materialsRoot);
+            (IAssetProvider<Material> material, SpriteSheet sheet) = await ConvertMaterialAsync(materialPaths[i], content, materialsRoot,
+                plans.Any(p => p.Renderer == ParticleRendererKind.Rope && string.Equals(p.Material, materialPaths[i], StringComparison.OrdinalIgnoreCase)) ? materials : null);
             if (material != null)
             {
                 materials[materialPaths[i]] = material;
@@ -222,7 +223,7 @@ internal static class ParticleImporter
     /// Returns null, with a line in the log, when the material cannot be found or converted; the effect then gets the
     /// placeholder material of the engine.
     /// </summary>
-    private static async Task<(IAssetProvider<Material>, SpriteSheet)> ConvertMaterialAsync(string materialPath, ContentManager content, Slot parent)
+    private static async Task<(IAssetProvider<Material>, SpriteSheet)> ConvertMaterialAsync(string materialPath, ContentManager content, Slot parent, Dictionary<string, IAssetProvider<Material>> ropeMaterials)
     {
         Slot slot = null;
         IAssetProvider<Material> material = null;
@@ -269,6 +270,17 @@ internal static class ParticleImporter
 
             await default(ToWorld);
             CropToSheet(material, sheet, materialPath);
+
+            // A particle sprite is always blended in Source, also when the material does not say so.
+            if (material is UnlitMaterial particle && particle.BlendMode.Value == BlendMode.Opaque)
+            {
+                particle.BlendMode.Value = BlendMode.Alpha;
+            }
+
+            if (sheet == null && ropeMaterials != null)
+            {
+                await AddRopeMaterialAsync(material, vmt, slot, materialPath, ropeMaterials);
+            }
             if (material == null)
             {
                 ModLog.Error($"The converter of {materialPath} created no material");
@@ -287,6 +299,31 @@ internal static class ParticleImporter
         }
 
         return (material, sheet);
+    }
+
+    /// <summary>
+    /// Source runs a rope's texture from top to bottom, a ribbon from left to right: ropes get a copy of the material with
+    /// the texture turned a quarter, stored under "rope:" and the material path.
+    /// </summary>
+    private static async Task AddRopeMaterialAsync(IAssetProvider<Material> material, Vmt vmt, Slot slot, string materialPath, Dictionary<string, IAssetProvider<Material>> materials)
+    {
+        if (material is not UnlitMaterial source || !SledgeAssetCache.TryGetTextureByPath(vmt.GetString("$basetexture"), out VtfFile vtf))
+        {
+            return;
+        }
+
+        await default(ToBackground);
+        var image = vtf.GetBaseImage();
+        byte[] turned = SheetRepack.Turn(image.GetBgra32Data(), image.Width, image.Height);
+        var bitmap = BitmapFactory.CreateBgra32(turned, image.Height, image.Width, TextureFactory.GetColorProfile(TextureRole.Albedo), true, null);
+        await default(ToWorld);
+        Slot ropeSlot = slot.AddSlot("Rope");
+        StaticTexture2D texture = await TextureFactory.AttachBitmapAsync(ropeSlot, bitmap);
+        await default(ToWorld);
+        var copy = ropeSlot.AttachComponent<UnlitMaterial>();
+        copy.CopyValues(source);
+        copy.Texture.Target = texture;
+        materials["rope:" + materialPath] = copy;
     }
 
     /// <summary>Replaces the texture of the material with the frames of the sheet laid out in equal cells.</summary>

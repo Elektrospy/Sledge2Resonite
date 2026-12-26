@@ -130,6 +130,22 @@ internal sealed class ParticlePlan
     /// <summary>The particles start along a path between two control points ("Position Along Path ...").</summary>
     public bool AlongPath { get; set; }
 
+    /// <summary>The start positions along the path ("particles to map from start to end").</summary>
+    public int PathPoints { get; set; } = 10;
+
+    /// <summary>
+    /// The widest sprite of a trail, in metres, or null for no limit. Source never draws a sprite trail wider than
+    /// twice its length, which is speed times trail seconds. Unknown without a start speed or with gravity.
+    /// </summary>
+    public float? TrailWidthLimit()
+    {
+        float local = LocalVelocity is { } v ? (v.Min.Length() + v.Max.Length()) / 2f : 0f;
+        float speed = MathF.Max((MathF.Abs(Speed.Min) + MathF.Abs(Speed.Max)) / 2f, local);
+        return Renderer == ParticleRendererKind.Trail && speed > 0f && Gravity == Vector3.Zero
+            ? 2f * speed * (TrailSeconds.Min + TrailSeconds.Max) / 2f
+            : null;
+    }
+
     /// <summary>The path's length in metres: the file has no position for the second control point.</summary>
     public const float DefaultPathLength = 1f;
 

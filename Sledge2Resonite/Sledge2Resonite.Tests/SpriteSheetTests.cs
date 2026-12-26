@@ -162,6 +162,21 @@ internal static class SpriteSheetTests
             Assert.Equal(15, sheet.Sequences[1].Cells[0]);
         });
 
+        TestRunner.Add("turning an image: the top row becomes the right column", () =>
+        {
+            // 2 x 1 pixels (a, b) become 1 x 2 (a above b).
+            byte[] turned = SheetRepack.Turn([1, 0, 0, 0, 2, 0, 0, 0], 2, 1);
+            Assert.Equal("1,2", $"{turned[0]},{turned[4]}");
+        });
+
+        TestRunner.Add("trail width: twice speed times length, unknown without speed", () =>
+        {
+            var plan = new ParticlePlan { Renderer = ParticleRendererKind.Trail, TrailLength = new FloatRange(0.1f, 0.3f) };
+            Assert.Null(plan.TrailWidthLimit());
+            plan.Speed = FloatRange.Constant(2f);
+            Assert.Equal(0.8f, plan.TrailWidthLimit().Value);
+        });
+
         TestRunner.Add("sheet playback: frames a second become cycles over the life", () =>
         {
             var notes = new List<string>();

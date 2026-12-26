@@ -75,6 +75,10 @@ internal static class ParticleBuilder
         SetMaterial(c, plan, materialFor, who, notes);
         ParticleEmitter emitter = AddEmitter(slot, c.System, plan, who, notes);
         SetEmission(emitter, plan, who, notes);
+        if (plan.AlongPath)
+        {
+            SpreadAlongPath(slot, c, emitter, plan, who, notes);
+        }
 
         FloatRange lifetime = SetInitializers(c, slot, plan, who, notes);
         SetOverLifetime(c, slot, plan, who, notes);
@@ -98,6 +102,36 @@ internal static class ParticleBuilder
         }
 
         SetChildren(slot, plan, materialFor, sheetFor, notes);
+    }
+
+    /// <summary>
+    /// One point emitter for each place on the path, in order, so a ribbon runs through them in order and not at random.
+    /// </summary>
+    private static void SpreadAlongPath(Slot slot, ParticleSystemHelper.BaseParticleSystemComponents<UnlitMaterial> c, ParticleEmitter first, ParticlePlan plan, string who, List<string> notes)
+    {
+        int points = plan.PathPoints;
+        float rate = first.Rate.Value / points;
+        float burstMax = MathF.Ceiling(first.BurstOnActivatedMax.Value / (float)points), burstMin = MathF.Ceiling(first.BurstOnActivatedMin.Value / (float)points);
+        Vector3 origin = Vector3.Zero;
+        for (int i = 0; i < points; i++)
+        {
+            ParticleEmitter emitter = i == 0 ? first : c.System.AddEmitter<PointEmitter>(OffsetSlot(slot, origin));
+            emitter.Slot.LocalPosition += float3.Forward * (ParticlePlan.DefaultPathLength * i / (points - 1));
+            emitter.Rate.Value = rate;
+            emitter.BurstOnStart.Value = first.BurstOnStart.Value;
+            emitter.BurstOnActivatedMax.Value = burstMax;
+            emitter.BurstOnActivatedMin.Value = burstMin;
+        }
+
+        if (plan.Renderer == ParticleRendererKind.Rope)
+        {
+            // A new ribbon after each pass, so the end of one is not joined to the start of the next.
+            var splitter = c.Style.AddModule<SequenceRibbonSplitter>(slot);
+            splitter.MinSequenceCount.Value = points;
+            splitter.MaxSequenceCount.Value = points;
+        }
+
+        notes.Add($"{who}: {points} emitters on a straight line of {ParticlePlan.DefaultPathLength} m; the file has no end point, and a bulge is not applied.");
     }
 
     /// <summary>The set up adds initializers that are all added again from the plan.</summary>
@@ -127,8 +161,15 @@ internal static class ParticleBuilder
         lifetimeInitializer.MinValue.Value = lifetime.Min;
         lifetimeInitializer.MaxValue.Value = lifetime.Max;
         var sizeInitializer = c.Style.AddModule<SizeRangeInitializer>(slot);
-        sizeInitializer.MinValue.Value = new float3(plan.Size.Min, plan.Size.Min, plan.Size.Min);
-        sizeInitializer.MaxValue.Value = new float3(plan.Size.Max, plan.Size.Max, plan.Size.Max);
+        float limit = plan.TrailWidthLimit() ?? float.MaxValue;
+        float smallest = MathF.Min(plan.Size.Min, limit), largest = MathF.Min(plan.Size.Max, limit);
+        if (largest < plan.Size.Max)
+        {
+            notes.Add($"{who}: the trail width is limited to {limit:0.###} m, as Source limits it by the trail length.");
+        }
+
+        sizeInitializer.MinValue.Value = new float3(smallest, smallest, smallest);
+        sizeInitializer.MaxValue.Value = new float3(largest, largest, largest);
         SetSpeed(c.Style.AddModule<SpeedRangeInitializer>(slot), plan, who, notes);
         var angularSpeed = c.Style.AddModule<AngularVelocityRangeInitializer>(slot);
         angularSpeed.MinValue.Value = plan.Spin.Min;
@@ -161,7 +202,8 @@ internal static class ParticleBuilder
             }
         }
 
-        if (plan.SizeOverLife.Count > 0)
+        // A limited trail stays at the limit in Source while the radius grows.
+        if (plan.SizeOverLife.Count > 0 && !(plan.TrailWidthLimit() < plan.Size.Max))
         {
             var size = c.Style.AddModule<UniformSizeOverLifetimeStartEnd>(slot);
             size.StartSize.Value = plan.SizeOverLife[0].Value;
@@ -242,15 +284,6 @@ internal static class ParticleBuilder
         (Vector3 min, Vector3 max)? offset = plan.PositionOffset;
         Vector3 centre = offset == null ? Vector3.Zero : (offset.Value.min + offset.Value.max) / 2f;
         Vector3 spread = offset == null ? Vector3.Zero : offset.Value.max - offset.Value.min;
-
-        if (plan.AlongPath)
-        {
-            var line = system.AddEmitter<LineEmitter>(OffsetSlot(slot, centre));
-            line.Point0.Value = float3.Zero;
-            line.Point1.Value = float3.Forward * ParticlePlan.DefaultPathLength;
-            notes.Add($"{who}: the particles start on a straight line of {ParticlePlan.DefaultPathLength} m (Point1 of the emitter); the file has no end point, and a bulge is not applied.");
-            return line;
-        }
 
         if (shape.Kind == EmissionShapeKind.Box)
         {
@@ -394,7 +427,7 @@ internal static class ParticleBuilder
         IAssetProvider<Material> material = null;
         if (!string.IsNullOrEmpty(plan.Material))
         {
-            material = FirstFrameMaterial(slot, materialFor?.Invoke(plan.Material), sheetFor?.Invoke(plan.Material), who, notes);
+            material = FirstFrameMaterial(slot, (plan.Renderer == ParticleRendererKind.Rope ? materialFor?.Invoke("rope:" + plan.Material) : null) ?? materialFor?.Invoke(plan.Material), sheetFor?.Invoke(plan.Material), who, notes);
         }
 
         if (plan.Renderer == ParticleRendererKind.Rope)

@@ -346,7 +346,20 @@ internal static class ParticlePlanner
             p.Sequence = new IntRange(Math.Min(min, max), Math.Max(min, max));
         };
         rules[(Initializers, "Position Within Sphere Random")] = ApplyPositionWithinSphereRandom;
-        rules[(Initializers, "Position Along Path Sequential")] = (p, _) => p.AlongPath = true;
+        rules[(Initializers, "Position Along Path Sequential")] = (p, f) =>
+        {
+            p.AlongPath = true;
+            p.PathPoints = Math.Clamp((int)f.Float("particles to map from start to end", 10f), 2, 32);
+        };
+        rules[(Initializers, "Remap Initial Distance to Control Point to Scalar")] = (p, f) =>
+        {
+            // Field 3 is the radius. Nothing moves the particles away from the point here, so the range is the output.
+            if (f.Int("output field", 3) == 3)
+            {
+                float a = f.Float("output minimum"), b = f.Float("output maximum", 1f);
+                p.Size = new FloatRange(SourceSpace.RadiusToSize(MathF.Min(a, b)), SourceSpace.RadiusToSize(MathF.Max(a, b)));
+            }
+        };
         rules[(Initializers, "Position Along Path Random")] = (p, _) => p.AlongPath = true;
         rules[(Initializers, "Position Within Box Random")] = (p, f) =>
         {

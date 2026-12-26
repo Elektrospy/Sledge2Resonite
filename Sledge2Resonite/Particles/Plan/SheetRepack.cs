@@ -57,6 +57,21 @@ internal static class SheetRepack
         return new SpriteSheet(columns, rows, result) { Sources = sources };
     }
 
+    /// <summary>Turns an image a quarter clockwise; the result is <paramref name="height"/> wide.</summary>
+    public static byte[] Turn(byte[] bgra, int width, int height)
+    {
+        var turned = new byte[width * height * 4];
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                Buffer.BlockCopy(bgra, ((y * width) + x) * 4, turned, ((x * height) + height - 1 - y) * 4, 4);
+            }
+        }
+
+        return turned;
+    }
+
     /// <summary>Copies the frames of <paramref name="bgra"/> into the cells. The row order of the image is kept.</summary>
     public static byte[] Copy(byte[] bgra, int width, int height, SpriteSheet sheet, out int atlasWidth, out int atlasHeight)
     {

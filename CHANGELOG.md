@@ -10,6 +10,10 @@
 - Mapping documentation (`doc/material-mapping.md`, `doc/particle-mapping.md`, `doc/texture-mapping.md`).
 
 ### Fixed
+- Particle materials are no longer opaque.
+- Rope textures run along the ribbon.
+- Path particles start in order, with one ribbon per pass, instead of at random places on the line.
+- Sprite trails are no wider than twice their length, and the radius from "Remap Initial Distance to Control Point to Scalar" is used.
 - `antlion_goop3` keeps its 9x9 grid: a few small still sprites take the cell they lie in.
 - Particle systems no longer keep an unused material and duplicate initializers.
 - Ropes on a control point path get a line of start positions instead of one point.
