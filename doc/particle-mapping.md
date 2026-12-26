@@ -118,7 +118,11 @@ When a sequence starts at the first cell, leaves cells unused and runs at most o
 
 A grid that does not fill its texture is read too; the unlit particle material is then scaled and offset to the covered part (not yet checked in game).
 
-Limits: sheets whose frames are not equal grid cells are not used, so a particle can show the whole texture. Other sequence layouts, unused cells in looping sheets and stop-on-last-frame animations are approximated and logged.
+Limits: sheets whose frames are not equal grid cells are repacked: each frame is stretched into an equal cell of a new texture, one row per animation when there are several. Other sequence layouts, unused cells in looping sheets and stop-on-last-frame animations are approximated and logged.
+
+## Emitters
+
+Each emitter has its own `Emitter` child slot.
 
 ## Approximations
 

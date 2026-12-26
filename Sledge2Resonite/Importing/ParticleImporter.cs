@@ -1,4 +1,6 @@
 using Elements.Core;
+using Elements.Assets;
+using Sledge2Resonite.Importing;
 using FrooxEngine;
 using Sledge.Formats.Texture.Vtf;
 using Sledge2Resonite.Content;
@@ -260,6 +262,12 @@ internal static class ParticleImporter
 
             await default(ToWorld);
             material = slot.GetComponent<IAssetProvider<Material>>();
+            if (sheet?.Sources != null && !await RepackSheetAsync(material, sheet, vmt, slot, materialPath))
+            {
+                sheet = null;
+            }
+
+            await default(ToWorld);
             CropToSheet(material, sheet, materialPath);
             if (material == null)
             {
@@ -279,6 +287,26 @@ internal static class ParticleImporter
         }
 
         return (material, sheet);
+    }
+
+    /// <summary>Replaces the texture of the material with the frames of the sheet laid out in equal cells.</summary>
+    private static async Task<bool> RepackSheetAsync(IAssetProvider<Material> material, SpriteSheet sheet, Vmt vmt, Slot slot, string materialPath)
+    {
+        if (material is not UnlitMaterial unlit || !SledgeAssetCache.TryGetTextureByPath(vmt.GetString("$basetexture"), out VtfFile vtf))
+        {
+            ModLog.Info($"The uneven sprite sheet of {materialPath} could not be repacked, it is not played");
+            return false;
+        }
+
+        await default(ToBackground);
+        var image = vtf.GetBaseImage();
+        byte[] atlas = SheetRepack.Copy(image.GetBgra32Data(), image.Width, image.Height, sheet, out int width, out int height);
+        var bitmap = BitmapFactory.CreateBgra32(atlas, width, height, TextureFactory.GetColorProfile(TextureRole.Albedo), true, null);
+        StaticTexture2D texture = await TextureFactory.AttachBitmapAsync(slot, bitmap);
+        TextureFilterConfigurator.Apply(texture, vtf);
+        unlit.Texture.Target = texture;
+        ModLog.Info($"Sprite sheet of {materialPath} repacked into {sheet.Columns}x{sheet.Rows} equal cells");
+        return true;
     }
 
     /// <summary>

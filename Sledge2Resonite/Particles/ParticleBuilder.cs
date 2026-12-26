@@ -254,16 +254,12 @@ internal static class ParticleBuilder
         return system.AddEmitter<PointEmitter>(pointSlot);
     }
 
+    /// <summary>Every emitter gets a slot of its own below the system, so it can be moved by itself.</summary>
     private static Slot OffsetSlot(Slot slot, Vector3 position)
     {
-        if (position == Vector3.Zero)
-        {
-            return slot;
-        }
-
-        Slot child = slot.AddSlot("Emitter", true);
-        child.LocalPosition = new float3(position.X, position.Y, position.Z);
-        return child;
+        Slot emitterSlot = slot.AddSlot("Emitter", true);
+        emitterSlot.LocalPosition = new float3(position.X, position.Y, position.Z);
+        return emitterSlot;
     }
 
     private static void SetEmission(ParticleEmitter emitter, ParticlePlan plan, string who, List<string> notes)

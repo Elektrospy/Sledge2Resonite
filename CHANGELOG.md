@@ -3,11 +3,14 @@
 ## Unreleased
 
 ### Added
+- Every particle emitter has its own slot.
 - Import dialog for `.pcf` files with more than one effect (setting `pcfImportDialog`). Compiled, not yet run in game.
 - Particle effects: `.pcf` files are a registered import extension; `ParticleImporter` imports the dropped file with the new settings `pcfSystemLimit` (default 30) and `pcfNameFilter` (empty imports every effect). The DMX reader (`DmxReader`, `DmxEncoding`), the PCF view (`PcfFile`, `PcfSystem`, `PcfFunction`), the plan (`ParticlePlan`) and a statistics/dump tool are in place; checked against three real Black Mesa `.pcf` files (DMX encoding 2). In game, the look of the effects is not verified yet.
 - Mapping documentation (`doc/material-mapping.md`, `doc/particle-mapping.md`, `doc/texture-mapping.md`).
 
 ### Fixed
+- Sprite sheets with uneven frames are repacked into equal cells instead of showing the whole texture.
+- The `.pcf` import dialog faces the user and has a scroll bar.
 - Particle sprite sheets whose cells do not fill the texture (`fireball_bw`: 200 px cells in 1024 px) are played; the particle material is scaled to the grid. Not yet seen in game.
 - Particles were invisible or very hard to see because their size was set on the X axis only. It is now set on all three axes.
 - A particle effect no longer fails with `ArgumentOutOfRangeException` when the frames of its sprite sheet do not fit a grid. The sheet is left out.

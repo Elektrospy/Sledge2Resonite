@@ -23,6 +23,9 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
     /// <summary>The share of the texture height the grid covers, from the top.</summary>
     public float UsedHeight { get; init; } = 1f;
 
+    /// <summary>Set when the sheet fits no grid: what to copy into each cell first (see <see cref="SheetRepack"/>).</summary>
+    public IReadOnlyList<float[]> Sources { get; init; }
+
     private const uint SheetResource = 0x10;
     private const int MaxCellsPerSide = 64;
     private const int MaxSequences = 64;
@@ -105,6 +108,12 @@ internal sealed record SpriteSheet(int Columns, int Rows, IReadOnlyList<SheetSeq
         {
             problem = null;
             return padded;
+        }
+
+        if (result.Count == 0 && SheetRepack.Plan(sequences) is { } repacked && repacked.Columns <= MaxCellsPerSide && repacked.Rows <= MaxCellsPerSide)
+        {
+            problem = null;
+            return repacked;
         }
 
         // An empty list means a frame did not fit the grid (problem says so): there is no usable sheet then.

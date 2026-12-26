@@ -77,7 +77,7 @@ internal static class SpriteSheetTests
             Assert.Equal(true, problem != null);
         });
 
-        TestRunner.Add("sprite sheet: frames that do not fit one grid give no sheet", () =>
+        TestRunner.Add("sprite sheet: uneven frames are marked for repacking", () =>
         {
             // The second frame is shorter than the first one, which sets the cell size.
             byte[] data = Vtf(4, 2, 0, [0, 1]);
@@ -85,8 +85,9 @@ internal static class SpriteSheetTests
             int at = data.AsSpan().LastIndexOf(right);
             BitConverter.GetBytes(0.375f).CopyTo(data, at);
             SpriteSheet sheet = SpriteSheet.Read(data, out string problem);
-            Assert.Null(sheet);
-            Assert.Equal("its frames are not equal cells of a grid (a 4x2 grid from the first frame; sequence 0 has a frame from 0.25,0 to 0.5,0.375)", problem);
+            Assert.Null(problem);
+            Assert.Equal(2, sheet.Sources.Count);
+            Assert.Equal(0.375f, sheet.Sources[1][3]);
         });
 
         TestRunner.Add("sprite sheet: a grid that does not fill the texture", () =>
@@ -111,6 +112,27 @@ internal static class SpriteSheetTests
             Assert.Equal(24, sheet.Sequences[0].Cells.Count);
             Assert.Equal(1000f / 1024f, sheet.UsedWidth);
             Assert.Equal(1000f / 1024f, sheet.UsedHeight);
+        });
+
+        TestRunner.Add("sheet repack: a row per animation, uneven frames stretched into equal cells", () =>
+        {
+            float[] left = [0f, 0f, 0.5f, 1f], right = [0.5f, 0f, 1f, 0.5f];
+            SpriteSheet sheet = SheetRepack.Plan([(0, false, [left, right]), (1, false, [right])]);
+            Assert.Equal(2, sheet.Columns);
+            Assert.Equal(2, sheet.Rows);
+
+            // A 2 x 2 image: each pixel's first byte names it.
+            byte[] image = new byte[16];
+            for (int i = 0; i < 4; i++)
+            {
+                image[i * 4] = (byte)(i + 1);
+            }
+
+            byte[] atlas = SheetRepack.Copy(image, 2, 2, sheet, out int width, out int height);
+            Assert.Equal(2, width);
+            Assert.Equal(4, height);
+            // Cells are 1 x 2 pixels. Left frame: pixels 1 and 3. Right frame: pixel 2, stretched over both rows.
+            Assert.Equal("1,2,3,2,2,2,2,2", string.Join(",", Enumerable.Range(0, 8).Select(i => atlas[i * 4])));
         });
 
         TestRunner.Add("sheet playback: frames a second become cycles over the life", () =>
